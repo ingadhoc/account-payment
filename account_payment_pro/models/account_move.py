@@ -94,8 +94,9 @@ class AccountMove(models.Model):
                 )
             )
 
-            payment.amount = abs(payment.payment_difference)
-            payment.amount_exact = abs(payment.payment_difference)
+            # payment_difference is in the debt currency (B2): the adjustment converts it
+            # to the payment currency (A) before setting amount/amount_exact.
+            payment.action_adjust_amount_for_difference()
             payment.action_post()
             rec.write({"matched_payment_ids": [(4, payment.id)]})
 
