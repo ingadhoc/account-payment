@@ -1,3 +1,4 @@
+from odoo import Command
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.tests import new_test_user, tagged
 
@@ -44,3 +45,52 @@ class TestLoanRegister(AccountTestInvoicingCommon):
 
         self.assertEqual(self.company.loan_terms, "<p>Company terms</p>")
         self.assertIn("Only this loan", wizard._prepare_loan_move_data()["loan_description"])
+
+    def _loan_installments(self, loan):
+        return loan.line_ids.filtered("date_maturity").sorted("date_maturity")
+
+    def _pay(self, line):
+        """Reconcile one loan installment against a manual counterpart entry."""
+        counterpart = self.env["account.move"].create(
+            {
+                "move_type": "entry",
+                "journal_id": self.company_data["default_journal_misc"].id,
+                "line_ids": [
+                    Command.create(
+                        {
+                            "account_id": line.account_id.id,
+                            "partner_id": line.partner_id.id,
+                            "credit": line.debit,
+                        }
+                    ),
+                    Command.create(
+                        {
+                            "account_id": self.company_data["default_account_revenue"].id,
+                            "debit": line.debit,
+                        }
+                    ),
+                ],
+            }
+        )
+        counterpart.action_post()
+        (line + counterpart.line_ids.filtered(lambda x: x.account_id == line.account_id)).reconcile()
+
+    def test_refinance_leaves_out_the_paid_installments(self):
+        """Refinancing a loan with an installment already paid takes only what is still owed."""
+        wizard = self._new_wizard({"installment_id": self.card.installment_ids.id})
+        wizard.action_register_loan()
+        loan = self.env["account.move"].search(
+            [("journal_id", "=", self.company._get_loan_setting("loan_journal_id").id)], order="id desc", limit=1
+        )
+        installments = self._loan_installments(loan)
+        self._pay(installments[0])
+        self.assertTrue(installments[0].reconciled)
+
+        debt_report = self.env["account.loan.debt.report"].create({"partner_id": self.invoice.partner_id.id})
+        refinance = (
+            self.env["account.loan.register"]
+            .with_context(**debt_report.action_refinancial_loan()["context"])
+            .create({"card_id": self.card.id, "installment_id": self.card.installment_ids.id})
+        )
+        self.assertEqual(refinance.move_line_ids, installments[1:])
+        self.assertEqual(refinance.amount, sum(installments[1:].mapped("amount_residual")))
