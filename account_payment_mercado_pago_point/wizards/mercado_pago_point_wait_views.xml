@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mp_point_wait_view_form" model="ir.ui.view">
+        <field name="name">mercado_pago.point.wait.form</field>
+        <field name="model">mercado_pago.point.wait</field>
+        <field name="arch" type="xml">
+            <form js_class="mp_point_wait_form">
+                <div class="d-flex justify-content-center my-4" invisible="mp_order_status not in ('created', 'at_terminal')">
+                    <div class="spinner-border text-primary" style="width: 4rem; height: 4rem; border-width: 0.4rem;" role="status">
+                        <span class="visually-hidden">Waiting for the payment…</span>
+                    </div>
+                </div>
+                <div class="alert alert-info" role="status" invisible="mp_order_status not in ('created', 'at_terminal')">
+                    The amount was sent to the terminal. This window closes by itself when Mercado Pago confirms the payment. If it does not, click <b>Check</b>.
+                </div>
+                <div class="alert alert-warning" role="status" invisible="mp_order_status not in ('canceled', 'expired', 'failed')">
+                    The order did not go through. You can retry or close this window.
+                </div>
+                <group>
+                    <group>
+                        <field name="payment_id"/>
+                        <field name="terminal_id"/>
+                        <field name="amount"/>
+                    </group>
+                    <group>
+                        <field name="mp_order_status"/>
+                        <field name="mp_order"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_check" string="Check" type="object" class="btn-primary"
+                            invisible="mp_order_status in ('canceled', 'expired', 'failed')"/>
+                    <button name="action_retry" string="Retry" type="object" class="btn-primary"
+                            invisible="mp_order_status not in ('canceled', 'expired', 'failed')"/>
+                    <button name="action_cancel_order" string="Cancel order" type="object"
+                            invisible="mp_order_status not in ('created', 'at_terminal')"/>
+                    <button string="Close" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

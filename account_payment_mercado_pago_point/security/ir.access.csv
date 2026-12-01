@@ -1,0 +1,6 @@
+id,name,model_id,group_id/id,operation,domain
+mp_point_terminal_comp_rule,Mercado Pago Point terminal: multi-company,mercado_pago.point.terminal,,crud,"[('company_id', 'in', company_ids)]"
+access_mp_point_terminal_readonly,Mercado Pago Point terminal: allowed users (readonly),mercado_pago.point.terminal,account.group_account_readonly,r,"['|', ('user_ids', '=', False), ('user_ids', 'in', [user.id])]"
+access_mp_point_terminal_user,Mercado Pago Point terminal: allowed users,mercado_pago.point.terminal,account.group_account_invoice,r,"['|', ('user_ids', '=', False), ('user_ids', 'in', [user.id])]"
+access_mp_point_terminal_manager,Mercado Pago Point terminal: managers,mercado_pago.point.terminal,account.group_account_manager,crud,
+access_mp_point_wait_user,mercado_pago.point.wait user,mercado_pago.point.wait,account.group_account_invoice,crud,
