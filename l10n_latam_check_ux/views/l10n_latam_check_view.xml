@@ -95,6 +95,10 @@
             </xpath>
         </field>
     </record>
+    <!-- third party checks carry an outstanding line too (see _l10n_latam_check_liquidity_lines) -->
+    <record id="l10n_latam_check.action_own_check" model="ir.actions.act_window">
+        <field name="domain">[('outstanding_line_id', '!=', False), ('payment_method_code', '=', 'own_checks')]</field>
+    </record>
     <record id="l10n_latam_check.action_third_party_check" model="ir.actions.act_window">
         <field name="domain">[('payment_method_code', '=', 'new_third_party_checks'), ('payment_state', '!=', 'draft')]</field>
     </record>
