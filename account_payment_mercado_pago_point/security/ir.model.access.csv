@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_mp_point_terminal_readonly,mercado_pago.point.terminal readonly,model_mercado_pago_point_terminal,account.group_account_readonly,1,0,0,0
+access_mp_point_terminal_user,mercado_pago.point.terminal user,model_mercado_pago_point_terminal,account.group_account_invoice,1,0,0,0
+access_mp_point_terminal_manager,mercado_pago.point.terminal manager,model_mercado_pago_point_terminal,account.group_account_manager,1,1,1,1
+access_mp_point_wait_user,mercado_pago.point.wait user,model_mercado_pago_point_wait,account.group_account_invoice,1,1,1,1
