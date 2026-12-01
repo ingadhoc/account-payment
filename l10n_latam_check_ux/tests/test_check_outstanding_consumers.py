@@ -12,6 +12,7 @@ party checks start carrying an outstanding line. Part of the harness of task
 
 from odoo import fields
 from odoo.tests import tagged
+from odoo.tools.safe_eval import safe_eval
 
 from .common import LatamCheckCommon
 
@@ -145,3 +146,23 @@ class TestOutstandingAccountConsumers(LatamCheckCommon):
 
         self.deferred_check_account.write({"reconcile": True})
         self.assertEqual(payment.l10n_latam_new_check_ids.mapped("issue_state"), ["handed", "handed"])
+
+
+@tagged("post_install", "-at_install")
+class TestOwnChecksAction(LatamCheckCommon):
+    """The "Own Checks" menu filters by ``outstanding_line_id``, which third party checks also carry."""
+
+    def test_own_checks_action_excludes_third_party_checks(self):
+        """Sin el filtro por defecto, el menu de cheques propios no muestra cheques de terceros."""
+        own = self._create_own_check_payment([20], numbers=["00030001"])
+        own.action_post()
+        received = self._receive_third_party_checks([40], numbers=["00030101"])
+        received.action_post()
+        third_party = received.l10n_latam_new_check_ids
+        self.assertTrue(third_party.outstanding_line_id, "Third party checks keep their outstanding line")
+
+        action = self.env["ir.actions.act_window"]._for_xml_id("l10n_latam_check.action_own_check")
+        listed = self.env["l10n_latam.check"].search(safe_eval(action["domain"]))
+
+        self.assertIn(own.l10n_latam_new_check_ids, listed)
+        self.assertNotIn(third_party, listed)
