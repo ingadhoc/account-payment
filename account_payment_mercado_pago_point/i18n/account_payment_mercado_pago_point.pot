@@ -1,0 +1,451 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* account_payment_mercado_pago_point
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0+e\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-01 20:27+0000\n"
+"PO-Revision-Date: 2026-12-01 20:27+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: account_payment_mercado_pago_point
+#: model_terms:ir.ui.view,arch_db:account_payment_mercado_pago_point.mp_point_wait_view_form
+msgid "<span class=\"visually-hidden\">Waiting for the payment…</span>"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__active
+msgid "Active"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__user_ids
+msgid "Allowed users"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_wait__amount
+msgid "Amount"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/account_payment.py:0
+msgid "Amount %(amount)s sent to terminal %(terminal)s (order %(order)s)."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model_terms:ir.ui.view,arch_db:account_payment_mercado_pago_point.mp_point_wait_view_form
+msgid "Cancel order"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/mercado_pago_point_request.py:0
+msgid "Cannot connect with Mercado Pago: %s"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/mercado_pago_point_request.py:0
+msgid "Cannot decode Mercado Pago response: %s"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/wizards/mercado_pago_point_wait.py:0
+msgid "Charge on the terminal"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model_terms:ir.ui.view,arch_db:account_payment_mercado_pago_point.mp_point_wait_view_form
+msgid "Check"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model_terms:ir.ui.view,arch_db:account_payment_mercado_pago_point.mp_point_terminal_view_form
+msgid "Check in Mercado Pago"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model_terms:ir.ui.view,arch_db:account_payment_mercado_pago_point.view_account_payment_form
+msgid "Check terminal"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/account_payment.py:0
+msgid "Choose a Mercado Pago Point terminal."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model_terms:ir.ui.view,arch_db:account_payment_mercado_pago_point.mp_point_wait_view_form
+msgid "Close"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__company_id
+msgid "Company"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,help:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__company_id
+msgid "Company related to this journal"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__create_uid
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_wait__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__create_date
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_wait__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_wait__currency_id
+msgid "Currency"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_account_journal__display_name
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_account_payment__display_name
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_account_payment_method__display_name
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_account_payment_register__display_name
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__display_name
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_wait__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model_terms:ir.ui.view,arch_db:account_payment_mercado_pago_point.mp_point_terminal_view_form
+msgid "Force PDV"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,help:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__mp_terminal
+msgid ""
+"Found in Mercado Pago from the serial number, e.g. "
+"NEWLAND_N950__N950NCB801293324."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_account_journal__id
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_account_payment__id
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_account_payment_method__id
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_account_payment_register__id
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__id
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_wait__id
+msgid "ID"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model,name:account_payment_mercado_pago_point.model_account_journal
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__journal_id
+msgid "Journal"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__write_uid
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_wait__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__write_date
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_wait__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:account.payment.method,name:account_payment_mercado_pago_point.account_payment_method_mp_point_in
+msgid "Mercado Pago Point"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model,name:account_payment_mercado_pago_point.model_mercado_pago_point_terminal
+msgid "Mercado Pago Point terminal"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.actions.act_window,name:account_payment_mercado_pago_point.mp_point_terminal_action
+#: model:ir.ui.menu,name:account_payment_mercado_pago_point.mp_point_terminal_menu
+msgid "Mercado Pago Point terminals"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model_terms:ir.ui.view,arch_db:account_payment_mercado_pago_point.mp_point_terminal_view_form
+msgid "Mercado Pago account"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/account_payment.py:0
+msgid ""
+"Mercado Pago charged %(charged)s on order %(order)s, but the payment is "
+"%(amount)s. The payment was not posted: check the charge in Mercado Pago."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/account_payment.py:0
+msgid "Mercado Pago confirmed order %s. Payment posted."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_account_payment__mp_order
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_wait__mp_order
+msgid "Mercado Pago order"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/account_payment.py:0
+msgid "Mercado Pago order %(order)s ended as %(status)s."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_account_payment__mp_payment
+msgid "Mercado Pago payment"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/mercado_pago_point_request.py:0
+msgid "Mercado Pago returned an error (%(code)s): %(detail)s"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__mp_terminal
+msgid "Mercado Pago terminal ID"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__mp_point_webhook_url
+msgid "Mercado Pago webhook URL"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__name
+msgid "Name"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/wizards/mercado_pago_point_wait.py:0
+msgid "Only a canceled, expired or failed order can be retried."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/mercado_pago_point_terminal.py:0
+msgid ""
+"Only accounting administrators can manage Mercado Pago Point terminals."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__operating_mode
+msgid "Operating Mode"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/mercado_pago_point_terminal.py:0
+msgid ""
+"Order %s marked as paid. In a few seconds, click Check in the payment "
+"window."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model,name:account_payment_mercado_pago_point.model_account_payment_register
+msgid "Pay"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_wait__payment_id
+msgid "Payment"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,help:account_payment_mercado_pago_point.field_account_payment__mp_payment
+msgid "Payment ID in Mercado Pago, the one shown in its account statement."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model,name:account_payment_mercado_pago_point.model_account_payment_method
+msgid "Payment Methods"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model,name:account_payment_mercado_pago_point.model_account_payment
+msgid "Payments"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_account_payment__mp_terminal_id
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_account_payment_register__mp_terminal_id
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_wait__terminal_id
+msgid "Point terminal"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_account_journal__mp_point_terminal_ids
+msgid "Point terminals"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__mp_point_webhook_secret
+msgid "Production secret key"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__mp_point_access_token
+msgid "Production user token"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model_terms:ir.ui.view,arch_db:account_payment_mercado_pago_point.mp_point_wait_view_form
+msgid "Retry"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,help:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__mp_serial
+msgid "Serial number written on the back of the terminal (after S/N:)."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.actions.server,name:account_payment_mercado_pago_point.mp_point_terminal_action_simulate_payment
+msgid "Simulate payment (test)"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_wait__mp_order_status
+msgid "Status"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,field_description:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__mp_serial
+msgid "Terminal S/N"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/account_payment.py:0
+msgid "The amount must be positive."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model_terms:ir.ui.view,arch_db:account_payment_mercado_pago_point.mp_point_wait_view_form
+msgid ""
+"The amount was sent to the terminal. This window closes by itself when "
+"Mercado Pago confirms the payment. If it does not, click <b>Check</b>."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/wizards/mercado_pago_point_wait.py:0
+msgid "The order cannot be canceled in status %s."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model_terms:ir.ui.view,arch_db:account_payment_mercado_pago_point.mp_point_wait_view_form
+msgid "The order did not go through. You can retry or close this window."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,help:account_payment_mercado_pago_point.field_mercado_pago_point_wait__currency_id
+msgid "The payment's currency."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/mercado_pago_point_request.py:0
+msgid "The terminal has no Mercado Pago access token."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/account_payment.py:0
+msgid ""
+"The terminal has no Mercado Pago terminal ID: check it in Mercado Pago."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/mercado_pago_point_terminal.py:0
+msgid "The terminal has no payment waiting for Mercado Pago."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/mercado_pago_point_terminal.py:0
+msgid "The terminal serial number is not registered on Mercado Pago."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/account_payment.py:0
+msgid ""
+"This payment has an order on the Mercado Pago terminal: cancel it before "
+"deleting it."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/account_payment.py:0
+msgid ""
+"This payment has an order on the Mercado Pago terminal: cancel it before "
+"changing it."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/account_payment.py:0
+msgid "This payment has no Mercado Pago order."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/account_payment.py:0
+#: code:addons/account_payment_mercado_pago_point/models/mercado_pago_point_terminal.py:0
+msgid "Unexpected Mercado Pago response: %s"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model.fields,help:account_payment_mercado_pago_point.field_mercado_pago_point_terminal__user_ids
+msgid "Users that can charge with this terminal. Empty means everybody."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#: model:ir.model,name:account_payment_mercado_pago_point.model_mercado_pago_point_wait
+msgid "Waiting for Mercado Pago Point"
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/account_payment.py:0
+#: code:addons/account_payment_mercado_pago_point/wizards/account_payment_register.py:0
+msgid "With Mercado Pago Point, charge one payment at a time."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/wizards/account_payment_register.py:0
+msgid "With Mercado Pago Point, the payment difference cannot be written off."
+msgstr ""
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/mercado_pago_point_terminal.py:0
+msgid "You are not allowed to charge with Mercado Pago Point terminals."
+msgstr ""
