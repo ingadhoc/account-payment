@@ -120,7 +120,7 @@ class AccountLoanRegister(models.TransientModel):
         if self.env.context.get("refinancial_loan_move_ids"):
             loan_move_ids = self.env["account.move"].browse(self.env.context.get("refinancial_loan_move_ids")).exists()
             res["refinancial_loan_move_ids"] = [Command.set(loan_move_ids.ids)]
-            amls = loan_move_ids.mapped("line_ids").filtered("debit")
+            amls = loan_move_ids.mapped("line_ids").filtered(lambda x: x.debit and not x.reconciled)
             res["move_line_ids"] = [Command.set(amls.ids)]
             res["amount"] = loan_move_ids._get_total_debit() + sum(amls.mapped("amount_residual"))
 
@@ -128,7 +128,7 @@ class AccountLoanRegister(models.TransientModel):
             amls = (
                 self.env["account.move.line"]
                 .browse(self.env.context.get("active_ids", []))
-                .filtered(lambda x: x.debit and x.account_id.account_type == "asset_receivable")
+                .filtered(lambda x: x.debit and not x.reconciled and x.account_id.account_type == "asset_receivable")
             )
             res["move_line_ids"] = [Command.set(amls.ids)]
             res["amount"] = sum(amls.mapped("amount_residual"))
