@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <function model="mercado_pago.point.terminal" name="_create_demo_data"/>
+</odoo>
