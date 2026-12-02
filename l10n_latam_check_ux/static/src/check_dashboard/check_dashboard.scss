@@ -15,7 +15,8 @@
     .o_check_dashboard_card_due_week {
         border-left-color: $warning;
     }
-    .o_check_dashboard_card_rejected {
+    .o_check_dashboard_card_rejected,
+    .o_check_dashboard_card_observations {
         border-left-color: $danger;
     }
 }

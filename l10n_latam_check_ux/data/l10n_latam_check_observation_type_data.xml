@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- One record per rule of l10n_latam.check._get_observation_rules (task 80898). Not noupdate: the texts are
+         ours and follow the module. -->
+    <record id="check_observation_wrong_account" model="l10n_latam.check.observation.type">
+        <field name="code">wrong_account</field>
+        <field name="sequence">10</field>
+        <field name="name">Wrong Account</field>
+        <field name="description">The line of the check in the journal entry of its last operation is not on the account of the payment method of that operation.</field>
+        <field name="suggested_action">Check the line of the check in the journal entry of the operation and set the account of the payment method back from Journal Items.</field>
+    </record>
+    <record id="check_observation_operation_without_date" model="l10n_latam.check.observation.type">
+        <field name="code">operation_without_date</field>
+        <field name="sequence">20</field>
+        <field name="name">Operation Without Operation Date</field>
+        <field name="description">A posted operation of the check has no operation date, so the check may not show where it is.</field>
+        <field name="suggested_action">Create a support ticket to sort the operations of the check out. Do not reset the operation to draft: that moves it to the end of the chain.</field>
+        <field name="suggest_ticket" eval="True"/>
+    </record>
+    <record id="check_observation_current_journal_mismatch" model="l10n_latam.check.observation.type">
+        <field name="code">current_journal_mismatch</field>
+        <field name="sequence">30</field>
+        <field name="name">Current Journal Does Not Match the Last Operation</field>
+        <field name="description">The journal the check is shown in is not the one of its last posted operation.</field>
+        <field name="suggested_action">Create a support ticket to recompute where the check is.</field>
+        <field name="suggest_ticket" eval="True"/>
+    </record>
+    <record id="check_observation_duplicated_number" model="l10n_latam.check.observation.type">
+        <field name="code">duplicated_number</field>
+        <field name="sequence">40</field>
+        <field name="name">Duplicated Number</field>
+        <field name="description">Another third party check of the same company has the same number, issuer and bank account.</field>
+        <field name="suggested_action">Check whether it is the same check loaded twice.</field>
+    </record>
+    <record id="check_observation_expired_on_hand" model="l10n_latam.check.observation.type">
+        <field name="code">expired_on_hand</field>
+        <field name="sequence">50</field>
+        <field name="name">Expired in Portfolio</field>
+        <field name="description">The check is in portfolio and its payment date is more than 90 days ago.</field>
+        <field name="suggested_action">Deposit it, endorse it or return it to the customer.</field>
+    </record>
+    <record id="check_observation_rejected_unresolved" model="l10n_latam.check.observation.type">
+        <field name="code">rejected_unresolved</field>
+        <field name="sequence">60</field>
+        <field name="name">Rejected and Unresolved</field>
+        <field name="description">The check has been in the rejected checks journal for more than 90 days.</field>
+        <field name="suggested_action">Return it to the customer or record how it was solved.</field>
+    </record>
+    <record id="check_observation_deposit_not_credited" model="l10n_latam.check.observation.type">
+        <field name="code">deposit_not_credited</field>
+        <field name="sequence">70</field>
+        <field name="name">Deposited and Not Credited</field>
+        <field name="description">The check was deposited more than 30 days ago and its deposit is still not reconciled with the bank statement.</field>
+        <field name="suggested_action">Reconcile the deposit with the bank statement. If the bank did not credit it, it may have been rejected.</field>
+    </record>
+</odoo>
