@@ -40,9 +40,9 @@ class TestCheckStateActions(LatamCheckCommon):
         checks.invalidate_recordset()
         return endorsement
 
-    def _reject(self, checks):
+    def _reject(self, checks, **vals):
         action = checks.action_check_reject()
-        wizard = self._wizard_from_action(action, {"date": self.today})
+        wizard = self._wizard_from_action(action, {"date": self.today, **vals})
         self.assertEqual(
             wizard.rejected_journal_id, self.rejected_journal, "The journal flagged as rejected is proposed"
         )
@@ -119,6 +119,32 @@ class TestCheckStateActions(LatamCheckCommon):
             payment.action_post()
             self.assertFalse(payment.l10n_latam_check_operation)
 
+    def test_rejected_checks_stay_in_the_rejected_journal_until_returned(self):
+        """Without "Return to Customer Now", rejecting leaves the checks rejected, and Return to Customer returns them."""
+        deposited, endorsed = self._receive([100.0, 200.0], ["00080121", "00080122"])
+        self._deposit(deposited)
+        self._endorse(endorsed)
+        checks = deposited + endorsed
+
+        wizard = self._wizard_from_action(
+            checks.action_check_reject(), {"date": self.today, "return_to_customer": False}
+        )
+        self.assertNotIn("customer debit", wizard.case_description)
+        wizard.action_confirm()
+        checks.invalidate_recordset()
+        self.assertEqual(checks.mapped("check_state"), ["rejected", "rejected"])
+        self.assertEqual(checks.current_journal_id, self.rejected_journal)
+        self.assertNotIn("returned", checks.operation_ids.mapped("l10n_latam_check_operation"), "No customer debit yet")
+
+        payment = (
+            self.env["account.payment"]
+            .with_context(**checks.action_check_return()["context"])
+            .create({"partner_id": self.partner.id})
+        )
+        payment.action_post()
+        checks.invalidate_recordset()
+        self.assertEqual(checks.mapped("check_state"), ["returned", "returned"])
+
     def test_check_in_the_rejected_journal_is_rejected(self):
         """The rejected checks journal is of type cash: the flag goes before "in portfolio"."""
         check = self._receive([100.0], ["00080011"])
@@ -143,10 +169,10 @@ class TestCheckStateActions(LatamCheckCommon):
     # ------------------------------------------------------------------
     def test_checks_in_portfolio_of_one_journal_accept_every_portfolio_action(self):
         checks = self._receive([100.0, 200.0, 300.0], ["00080031", "00080032", "00080033"])
-        for action in ("deposit", "transfer", "endorse"):
+        for action in ("deposit", "transfer", "endorse", "reject"):
             with self.subTest(action=action):
                 self.assertEqual(checks._get_check_action_errors(action), [])
-        # returning a check in portfolio becomes an option of rejecting it, with task 78297
+        # returning a check in portfolio is an option of rejecting it (task 78297)
         self.assertTrue(checks._get_check_action_errors("return"))
 
     def test_action_that_does_not_apply_names_the_check_and_opens_nothing(self):
@@ -165,12 +191,58 @@ class TestCheckStateActions(LatamCheckCommon):
             with self.subTest(action=action), self.assertRaisesRegex(UserError, "different journals"):
                 getattr(check_a + check_b, action)()
 
-    def test_reject_only_applies_to_deposited_or_endorsed_checks(self):
+    def test_reject_applies_until_the_check_is_rejected(self):
         check = self._receive([100.0], ["00080061"])
-        with self.assertRaises(UserError):
-            check.action_check_reject()
+        self.assertEqual(check.action_check_reject()["res_model"], "account.check.reject.wizard", "In portfolio")
         self._endorse(check)
-        self.assertEqual(check.action_check_reject()["res_model"], "account.check.reject.wizard")
+        self.assertEqual(check.action_check_reject()["res_model"], "account.check.reject.wizard", "Endorsed")
+        self._reject(check, return_to_customer=False)
+        with self.assertRaisesRegex(UserError, "00080061"):
+            check.action_check_reject()
+        returned = self._receive([100.0], ["00080062"])
+        self._reject(returned)
+        self.assertEqual(returned.check_state, "returned")
+        with self.assertRaisesRegex(UserError, "00080062"):
+            returned.action_check_reject()
+
+    def test_reject_checks_in_portfolio(self):
+        """A check in portfolio goes straight to the rejected checks journal, without the manual transfer (task 78297)."""
+        returned, kept, deposited = self._receive([100.0, 200.0, 300.0], ["00080131", "00080132", "00080133"])
+
+        with self.subTest("returned to the customer in the same step"):
+            self._reject(returned)
+            self.assertEqual(returned.check_state, "returned")
+            self.assertEqual(
+                returned._get_operations().mapped("l10n_latam_check_operation"),
+                ["received", "rejection_out", "rejection_in", "returned"],
+            )
+            customer_return = returned.operation_ids.filtered(lambda p: p.l10n_latam_check_operation == "returned")
+            self.assertEqual(customer_return.partner_id, self.partner)
+            self.assertEqual(customer_return.amount, 100.0)
+            for operation in returned.operation_ids:
+                self.assert_move_balanced(operation.move_id)
+
+        with self.subTest("kept in the rejected checks journal, along with a deposited one"):
+            self._deposit(deposited)
+            checks = kept + deposited
+            wizard = self._wizard_from_action(
+                checks.action_check_reject(), {"date": self.today, "return_to_customer": False}
+            )
+            self.assertIn("1 check(s) in portfolio", wizard.case_description)
+            self.assertIn("1 deposited check(s)", wizard.case_description)
+            wizard.action_confirm()
+            checks.invalidate_recordset()
+            self.assertEqual(checks.mapped("check_state"), ["rejected", "rejected"])
+            self.assertEqual(checks.current_journal_id, self.rejected_journal)
+            self.assertNotIn("returned", kept.operation_ids.mapped("l10n_latam_check_operation"), "No customer debit")
+
+    def test_reject_check_in_portfolio_needs_another_journal(self):
+        check = self._receive([100.0], ["00080081"])
+        wizard = self._wizard_from_action(
+            check.action_check_reject(), {"date": self.today, "rejected_journal_id": self.third_party_journal.id}
+        )
+        with self.assertRaisesRegex(UserError, "already in the journal"):
+            wizard.action_confirm()
 
     def test_own_check_actions(self):
         payment = self._create_own_check_payment([100.0, 200.0], numbers=["00080071", "00080072"])

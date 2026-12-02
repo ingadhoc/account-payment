@@ -42,9 +42,9 @@
                 <button name="action_check_endorse" type="object" string="Endorse"
                         invisible="check_state != 'on_hand'"/>
                 <button name="action_check_return" type="object" string="Return to Customer"
-                        invisible="check_state not in ('on_hand', 'rejected')"/>
+                        invisible="check_state != 'rejected'"/>
                 <button name="action_check_reject" type="object" string="Reject"
-                        invisible="check_state not in ('deposited', 'endorsed') or not can_reject"/>
+                        invisible="check_state not in ('on_hand', 'deposited', 'endorsed') or not can_reject"/>
                 <button name="action_check_debit" type="object" string="Debit"
                         invisible="check_state != 'handed' or not check_add_debit_button"/>
                 <button name="action_check_void" type="object" string="Void" data-hotkey="v"
@@ -190,7 +190,7 @@
                 <button name="action_check_return" type="object" string="Return to Customer"
                         invisible="(context.get('check_state_on_hand') or context.get('check_state_deposited') or context.get('check_state_endorsed') or context.get('check_state_returned')) and not context.get('check_state_rejected')"/>
                 <button name="action_check_reject" type="object" string="Reject"
-                        invisible="(context.get('check_state_on_hand') or context.get('check_state_rejected') or context.get('check_state_returned')) and not (context.get('check_state_deposited') or context.get('check_state_endorsed'))"/>
+                        invisible="(context.get('check_state_rejected') or context.get('check_state_returned')) and not (context.get('check_state_on_hand') or context.get('check_state_deposited') or context.get('check_state_endorsed'))"/>
             </xpath>
             <list position="attributes">
                 <attribute name="js_class">l10n_latam_third_party_check_list</attribute>
