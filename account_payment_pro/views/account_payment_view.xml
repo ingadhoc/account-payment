@@ -60,6 +60,9 @@
 
 
         <field name="partner_id" position="before">
+            <!-- in the view so that a default_skip_to_pay_autofill of the context applies from the first onchange: without
+                 it the debt of the partner is loaded and moves the amount before the record is saved -->
+            <field name="skip_to_pay_autofill" invisible="1"/>
             <field name="company_id" options="{'no_create': True}" domain="[('id', 'in', allowed_company_ids)]" groups="base.group_multi_company" readonly="state != 'draft' or context.get('default_company_id')"/>
         </field>
 
