@@ -12,6 +12,84 @@ class AccountPayment(models.Model):
     l10n_latam_move_check_ids_operation_date = fields.Datetime(
         string="Operation Date",
     )
+    # Not stored: it is only shown on the operations list of a check, and computing it keeps the history labeled
+    # without a migration (task 80427)
+    l10n_latam_check_operation = fields.Selection(
+        selection=[
+            ("received", "Received"),
+            ("deposit_out", "Deposit (out)"),
+            ("deposit_in", "Deposit (in)"),
+            ("rejection_out", "Rejection (out)"),
+            ("rejection_in", "Rejection (in)"),
+            ("transfer_out", "Transfer (out)"),
+            ("transfer_in", "Transfer (in)"),
+            ("endorsement", "Endorsement"),
+            ("returned", "Returned to Customer"),
+            ("vendor_recovery", "Recovered from Vendor"),
+        ],
+        string="Check Operation",
+        compute="_compute_l10n_latam_check_operation",
+        help="What the payment did with the third party checks it moves.",
+    )
+    # The two payments of a deposit, a transfer or a rejection are one operation: on the operations list of a
+    # check they get the same color, to read them as a pair (task 80427)
+    l10n_latam_check_pair_color = fields.Integer(
+        string="Operation Pair",
+        compute="_compute_l10n_latam_check_pair_color",
+        help="Same color on the two payments of one internal transfer of checks.",
+    )
+
+    @api.depends_context("l10n_latam_check_pair_colors")
+    def _compute_l10n_latam_check_pair_color(self):
+        # The colors come from the action that opens the operations list (l10n_latam.check
+        # action_view_check_operations), so consecutive pairs of that list never share one
+        # "<payment id>:<color>,...": a string, because a context dependency has to be hashable
+        pairs = self.env.context.get("l10n_latam_check_pair_colors") or ""
+        colors = {int(pid): int(color) for pid, color in (pair.split(":") for pair in pairs.split(",") if pair)}
+        for rec in self:
+            rec.l10n_latam_check_pair_color = colors.get(rec._origin.id, 0)
+
+    @api.depends(
+        "payment_method_code",
+        "l10n_latam_move_check_ids",
+        "payment_type",
+        "partner_type",
+        "is_internal_transfer",
+        "journal_id.type",
+        "journal_id.l10n_latam_rejected_checks",
+        "destination_journal_id.type",
+        "destination_journal_id.l10n_latam_rejected_checks",
+    )
+    def _compute_l10n_latam_check_operation(self):
+        for rec in self:
+            # A payment moves third party checks when it receives new ones or moves existing ones, own checks are
+            # never moved. Not by payment method: the inbound side of a deposit takes the method of the bank
+            moves_third_party_checks = (
+                rec.payment_method_code == "new_third_party_checks" or rec.l10n_latam_move_check_ids
+            )
+            rec.l10n_latam_check_operation = (
+                rec._get_l10n_latam_check_operation() if moves_third_party_checks else False
+            )
+
+    def _get_l10n_latam_check_operation(self):
+        self.ensure_one()
+        outbound = self.payment_type == "outbound"
+        if self.is_internal_transfer:
+            # both payments of the transfer are named after where the checks go
+            destination = self.destination_journal_id if outbound else self.journal_id
+            if destination.l10n_latam_rejected_checks:
+                kind = "rejection"
+            elif destination.type == "bank":
+                kind = "deposit"
+            else:
+                kind = "transfer"
+            return "%s_%s" % (kind, "out" if outbound else "in")
+        if self.payment_method_code == "new_third_party_checks":
+            return "received"
+        if outbound:
+            # same criteria as the check state: some journals have no specific "return" method
+            return "returned" if self.partner_type == "customer" else "endorsement"
+        return "vendor_recovery" if self.partner_type == "supplier" else "received"
 
     @api.constrains("l10n_latam_move_check_ids_operation_date", "state")
     def _check_last_operation_on_state_change(self):

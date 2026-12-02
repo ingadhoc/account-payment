@@ -72,7 +72,12 @@ class LatamCheckCommon(AccountInvariantsMixin, TransactionCase):
         cls.manual_out_line = cls._add_method_line(
             cls.bank_journal, cls.manual_out_method, "Manual", cls.manual_outstanding_account
         )
-        cls._add_method_line(cls.bank_journal, cls.manual_in_method, "Manual", cls.manual_outstanding_account)
+        # The bank journal is born with a manual inbound line without outstanding account: an inbound payment takes
+        # it, and in 20.0 such a payment is posted without journal entry (deposits would have no bank move)
+        manual_in_line = cls.bank_journal.inbound_payment_method_line_ids.filtered(
+            lambda line: line.payment_method_id == cls.manual_in_method
+        )[:1] or cls._add_method_line(cls.bank_journal, cls.manual_in_method, "Manual", cls.manual_outstanding_account)
+        manual_in_line.payment_account_id = cls.manual_outstanding_account
         # needed to move a deposited check out of the bank journal (rejections)
         cls._add_method_line(
             cls.bank_journal, cls.return_third_party_method, "Return Third Party Checks", cls.third_party_account
