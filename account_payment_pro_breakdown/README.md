@@ -23,11 +23,11 @@ Payments that do not use the breakdown behave as before.
 - **Back to draft**: the entry follows the breakdown again on the next posting, and editing the payment in draft keeps the parts while they still add up.
 
 ### Posting Checks
-A payment with a breakdown cannot be posted when the amounts do not add up to the payment, a debt of the breakdown is no longer selected, a debt receives more than it owes now, or the payment has a write-off or withholdings.
+A payment with a breakdown cannot be posted when the amounts do not add up to the payment, a debt of the breakdown is no longer selected, a debt receives more than it owes now, or the payment has a write-off.
 
 ## Known Limits
 
-- **Write-off and withholdings**: a payment with any of them cannot be broken down yet.
+- **Write-off**: a payment with a write-off cannot be broken down yet.
 - **Payment bundle**: not supported.
 
 ## Usage
