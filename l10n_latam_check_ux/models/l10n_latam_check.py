@@ -23,10 +23,9 @@ CHECK_ACTION_STATES = {
     "deposit": ("on_hand",),
     "transfer": ("on_hand",),
     "endorse": ("on_hand",),
-    # returning a check in portfolio becomes an option of rejecting it, with task 78297
+    # returning a check in portfolio is an option of rejecting it (task 78297)
     "return": ("rejected",),
-    # rejecting a check in portfolio comes with task 78297
-    "reject": ("deposited", "endorsed"),
+    "reject": ("on_hand", "deposited", "endorsed"),
     "debit": ("handed",),
     "void": ("handed",),
 }
@@ -242,6 +241,7 @@ class l10nLatamAccountPaymentCheck(models.Model):
         "operation_ids.payment_method_line_id",
         "current_journal_id",
         "original_journal_id",
+        "check_state",
     )
     def _compute_can_reject(self):
         for rec in self:
@@ -271,8 +271,10 @@ class l10nLatamAccountPaymentCheck(models.Model):
             endorsed = last_op.payment_method_code == "out_third_party_checks"
             # Case B: deposited/transferred to another journal (check is in a different journal than original)
             deposited = rec.current_journal_id != rec.original_journal_id
+            # Case C: still in portfolio, it goes straight to the rejected checks journal (task 78297)
+            on_hand = rec.check_state == "on_hand"
 
-            rec.can_reject = endorsed or deposited
+            rec.can_reject = endorsed or deposited or on_hand
 
     # ------------------------------------------------------------------
     # List actions: each one is offered only for the states of the matrix
