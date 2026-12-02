@@ -8,6 +8,13 @@
             <form  position="attributes">
                 <attribute name="edit">True</attribute>
             </form>
+            <!-- What each observation of the check means and what to do (task 80898) -->
+            <xpath expr="//sheet" position="before">
+                <field name="has_observations" invisible="1"/>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not has_observations">
+                    <field name="observations_message" readonly="1" nolabel="1"/>
+                </div>
+            </xpath>
             <field name="amount" position="attributes">
                 <attribute name="readonly">True</attribute>
             </field>
@@ -122,7 +129,12 @@
                 <filter string="Last 90 days" name="last_90_days" domain="[('payment_date', '&gt;=', (context_today() - relativedelta(days=90)).strftime('%Y-%m-%d'))]" />
                 <separator/>
                 <filter string="Due This Week" name="due_week" domain="[('payment_date', '&gt;=', context_today().strftime('%Y-%m-%d')), ('payment_date', '&lt;=', (context_today() + relativedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter string="With Observations" name="has_observations" domain="[('has_observations', '=', True)]"/>
             </xpath>
+            <filter name="groupby_issue_state" position="after">
+                <filter name="groupby_observation" string="Observation" context="{'group_by': 'observation_type_ids'}"/>
+            </filter>
             <!-- guide mode of the own check list (task 80427) -->
             <filter name="checks_handed" position="attributes">
                 <attribute name="context">{'check_state_handed': True}</attribute>
@@ -160,9 +172,12 @@
                 <filter string="Returned" name="check_state_returned" domain="[('check_state', '=', 'returned')]"
                         context="{'check_state_returned': True}"/>
                 <separator/>
+                <filter string="With Observations" name="has_observations" domain="[('has_observations', '=', True)]"/>
+                <separator/>
             </filter>
             <filter name="groupby_current_journal" position="after">
                 <filter name="groupby_check_state" string="State" context="{'group_by': 'check_state'}"/>
+                <filter name="groupby_observation" string="Observation" context="{'group_by': 'observation_type_ids'}"/>
             </filter>
         </field>
     </record>
@@ -224,5 +239,16 @@
         <field name="binding_view_types">list</field>
         <field name="state">code</field>
         <field name="code">action = records.action_view_check_operations()</field>
+    </record>
+
+    <!-- Review the observations of the selected checks without waiting for the scheduled action (task 80898) -->
+    <record id="action_update_check_observations" model="ir.actions.server">
+        <field name="name">Review Observations</field>
+        <field name="model_id" ref="l10n_latam_check.model_l10n_latam_check"/>
+        <field name="binding_model_id" ref="l10n_latam_check.model_l10n_latam_check"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[Command.link(ref('account.group_account_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">records.action_update_check_observations()</field>
     </record>
 </odoo>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Daily review of the observations of every check (task 80898) -->
+    <record id="ir_cron_update_check_observations" model="ir.cron">
+        <field name="name">Checks: Review Observations</field>
+        <field name="model_id" ref="l10n_latam_check.model_l10n_latam_check"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_update_check_observations()</field>
+        <field name="user_id" ref="base.user_root"/>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="nextcall" eval="(DateTime.now().replace(hour=4, minute=0) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+</odoo>

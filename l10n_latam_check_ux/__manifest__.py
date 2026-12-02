@@ -34,6 +34,8 @@
         "base_bank",
     ],
     "data": [
+        "data/l10n_latam_check_observation_type_data.xml",
+        "data/ir_cron_data.xml",
         "wizards/account_check_action_wizard_view.xml",
         "wizards/checks_to_date_view.xml",
         "wizards/account_check_reject_wizard_view.xml",

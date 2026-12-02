@@ -1,7 +1,10 @@
+from collections import defaultdict
 from datetime import timedelta
 
-from odoo import _, api, fields, models
+from markupsafe import Markup
+from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import split_every
 
 THIRD_PARTY_CHECK_STATES = [
     ("on_hand", "In Portfolio"),
@@ -30,6 +33,13 @@ CHECK_ACTION_STATES = {
     "debit": ("handed",),
     "void": ("handed",),
 }
+
+# Days after which a check is flagged by the follow-up observations (task 80898), fixed by decision of the task
+OBSERVATION_EXPIRED_ON_HAND_DAYS = 90
+OBSERVATION_REJECTED_UNRESOLVED_DAYS = 90
+OBSERVATION_DEPOSIT_NOT_CREDITED_DAYS = 30
+# Checks reviewed by the scheduled action between two commits
+OBSERVATION_BATCH_SIZE = 500
 
 
 class l10nLatamAccountPaymentCheck(models.Model):
@@ -65,6 +75,22 @@ class l10nLatamAccountPaymentCheck(models.Model):
     outstanding_line_id = fields.Many2one(check_company=False)
     user_can_write = fields.Boolean(
         compute="_compute_user_can_write",
+    )
+    observation_type_ids = fields.Many2many(
+        comodel_name="l10n_latam.check.observation.type",
+        string="Observations",
+        readonly=True,
+        copy=False,
+        help="Situations to review on the check, found by the daily review or by Review Observations.",
+    )
+    has_observations = fields.Boolean(
+        compute="_compute_has_observations",
+        store=True,
+        index=True,
+    )
+    observations_message = fields.Html(
+        compute="_compute_observations_message",
+        sanitize=False,
     )
     check_state = fields.Selection(
         selection=THIRD_PARTY_CHECK_STATES + OWN_CHECK_STATES,
@@ -117,6 +143,214 @@ class l10nLatamAccountPaymentCheck(models.Model):
         if journal.type == "cash":
             return "on_hand"
         return False
+
+    # ------------------------------------------------------------------
+    # observations (task 80898)
+    # ------------------------------------------------------------------
+    def _get_observation_rules(self):
+        """Code of each observation type and the method that returns, among the given checks, the ones it flags.
+
+        Integrity rules look at every check whose original payment is posted, also the ones that already left (returned,
+        endorsed); follow-up rules only at the checks in the state they name.
+        """
+        return {
+            "wrong_account": self._get_observation_wrong_account,
+            "operation_without_date": self._get_observation_operation_without_date,
+            "current_journal_mismatch": self._get_observation_current_journal_mismatch,
+            "duplicated_number": self._get_observation_duplicated_number,
+            "expired_on_hand": self._get_observation_expired_on_hand,
+            "rejected_unresolved": self._get_observation_rejected_unresolved,
+            "deposit_not_credited": self._get_observation_deposit_not_credited,
+        }
+
+    def _get_observation_line(self):
+        """The line of the check in the journal entry of its last operation, when it is posted.
+
+        The link from a line to its checks is the inverse of ``outstanding_line_id``: each operation takes it over, so
+        only the line of the last operation is still known. A draft operation also takes it over, so the line has to be
+        the one of the last posted operation.
+        """
+        self.ensure_one()
+        line = self.outstanding_line_id
+        last_operation = self._get_last_operation()
+        if line.move_id.state != "posted" or not line.payment_id or line.payment_id != last_operation:
+            return self.env["account.move.line"]
+        return line
+
+    def _get_observation_wrong_account(self):
+        def is_wrong(check):
+            line = check._get_observation_line()
+            if not line:
+                return False
+            payment = line.payment_id
+            return line.account_id != (payment.outstanding_account_id or payment.journal_id.default_account_id)
+
+        return self.filtered(is_wrong)
+
+    def _get_observation_operation_without_date(self):
+        return self.filtered(
+            lambda check: any(
+                operation.state not in ("draft", "canceled") and not operation.l10n_latam_move_check_ids_operation_date
+                for operation in check.payment_id + check.operation_ids
+            )
+        )
+
+    def _get_observation_current_journal_mismatch(self):
+        """Same rule as the core ``_compute_current_journal``, against the stored journal."""
+
+        def expected_journal(check):
+            last_operation = check._get_last_operation()
+            return (
+                last_operation.journal_id if last_operation.payment_type == "inbound" else self.env["account.journal"]
+            )
+
+        return self.filtered(
+            lambda check: check.payment_method_line_id.code == "new_third_party_checks"
+            and check.current_journal_id != expected_journal(check)
+        )
+
+    def _get_observation_duplicated_number(self):
+        """The duplicates the core warns about when posting a receipt (``l10n_latam_check_warning_msg``), for the checks
+        that got in without that control, e.g. imported: same company, issuer, number and bank account."""
+        candidates = self.filtered(
+            lambda check: check.payment_method_line_id.code == "new_third_party_checks"
+            and check.name
+            and check.issuer_vat
+        )
+        if not candidates:
+            return candidates
+        groups = self.env["l10n_latam.check"]._read_group(
+            [
+                ("payment_method_line_id.code", "=", "new_third_party_checks"),
+                ("payment_id.state", "not in", ("draft", "canceled")),
+                ("payment_id.company_id", "in", candidates.payment_id.company_id.ids),
+                ("name", "in", list(set(candidates.mapped("name")))),
+                ("issuer_vat", "in", list(set(candidates.mapped("issuer_vat")))),
+            ],
+            ["payment_id.company_id", "issuer_vat", "name", "bank_account_id"],
+            having=[("__count", ">", 1)],
+        )
+        duplicated = {(company.id, vat, name, bank_account.id) for company, vat, name, bank_account in groups}
+        return candidates.filtered(
+            lambda check: (check.payment_id.company_id.id, check.issuer_vat, check.name, check.bank_account_id.id)
+            in duplicated
+        )
+
+    def _get_observation_expired_on_hand(self):
+        limit = fields.Date.context_today(self) - timedelta(days=OBSERVATION_EXPIRED_ON_HAND_DAYS)
+        return self.filtered(
+            lambda check: check.check_state == "on_hand" and check.payment_date and check.payment_date < limit
+        )
+
+    def _get_observation_rejected_unresolved(self):
+        """Rejected since the operation that took the check to the rejected checks journal: the last one."""
+        limit = fields.Date.context_today(self) - timedelta(days=OBSERVATION_REJECTED_UNRESOLVED_DAYS)
+        return self.filtered(lambda check: check.check_state == "rejected" and check._get_last_operation().date < limit)
+
+    def _get_observation_deposit_not_credited(self):
+        """The bank reconciles the deposit against an outstanding account: the line of the check stays there, open,
+        until the deposit is matched with the bank statement. Banks that use the liquidity account itself as
+        outstanding account are left out."""
+        limit = fields.Date.context_today(self) - timedelta(days=OBSERVATION_DEPOSIT_NOT_CREDITED_DAYS)
+
+        def not_credited(check):
+            if check.check_state != "deposited":
+                return False
+            line = check._get_observation_line()
+            return (
+                line
+                and line.account_id.reconcile
+                and line.account_id != check.current_journal_id.default_account_id
+                and not line.reconciled
+                and line.payment_id.date < limit
+            )
+
+        return self.filtered(not_credited)
+
+    def _update_check_observations(self):
+        """Evaluate the observation rules and write them only on the checks where they change.
+
+        It is not a compute: some rules depend on today and others go through the entries of every operation. The
+        scheduled action runs it every day, and "Review Observations" on the selected checks.
+        """
+        types = self.env["l10n_latam.check.observation.type"].sudo().search([])
+        type_by_code = {observation_type.code: observation_type for observation_type in types}
+        reviewed = self.filtered(lambda check: check.payment_id.state not in ("draft", "canceled"))
+        found = defaultdict(lambda: types.browse())
+        for code, rule in reviewed._get_observation_rules().items():
+            observation_type = type_by_code.get(code)
+            if not observation_type:
+                continue
+            for check in rule():
+                found[check] |= observation_type
+        # checks whose original payment is not posted anymore lose their observations
+        to_write = defaultdict(lambda: self.browse())
+        for check in self:
+            new_types = found[check]
+            if check.observation_type_ids != new_types:
+                to_write[new_types] |= check
+        for new_types, checks in to_write.items():
+            checks.write({"observation_type_ids": [Command.set(new_types.ids)]})
+
+    @api.model
+    def _cron_update_check_observations(self):
+        """Review the observations of every check with its original payment posted, of every company, in batches.
+
+        A run that is cut by the time limit goes on from the last check reviewed, kept in a system parameter.
+        """
+        params = self.env["ir.config_parameter"].sudo()
+        cursor_key = "l10n_latam_check_ux.observations_last_check_id"
+        last_id = params.get_int(cursor_key)
+        checks = (
+            self.sudo()
+            .with_context(active_test=False)
+            .search(
+                [
+                    ("id", ">", last_id),
+                    "|",
+                    ("payment_id.state", "not in", ("draft", "canceled")),
+                    ("has_observations", "=", True),
+                ],
+                order="id",
+            )
+        )
+        cron = self.env["ir.cron"]
+        cron._commit_progress(remaining=len(checks))
+        for batch_ids in split_every(OBSERVATION_BATCH_SIZE, checks.ids):
+            self.sudo().browse(batch_ids)._update_check_observations()
+            params.set_int(cursor_key, batch_ids[-1])
+            if not cron._commit_progress(len(batch_ids)):
+                return
+        params.set_int(cursor_key, 0)
+
+    def action_update_check_observations(self):
+        """Review Observations, on the list: see the result after fixing something, without waiting for the
+        scheduled action."""
+        self._update_check_observations()
+        return True
+
+    @api.depends("observation_type_ids")
+    def _compute_has_observations(self):
+        for rec in self:
+            rec.has_observations = bool(rec.observation_type_ids)
+
+    @api.depends("observation_type_ids")
+    def _compute_observations_message(self):
+        for rec in self:
+            if not rec.observation_type_ids:
+                rec.observations_message = False
+                continue
+            items = Markup("").join(
+                Markup("<li><strong>%s</strong>: %s %s</li>")
+                % (observation.name, observation.description or "", observation.suggested_action or "")
+                for observation in rec.observation_type_ids
+            )
+            message = Markup("<ul class='mb-0'>%s</ul>") % items
+            if any(rec.observation_type_ids.mapped("suggest_ticket")):
+                message += Markup("<p class='mb-0'>%s</p>") % _(
+                    "If you do not know how to solve it, create a support ticket."
+                )
+            rec.observations_message = message
 
     def _compute_user_can_write(self):
         for rec in self:
@@ -532,7 +766,22 @@ class l10nLatamAccountPaymentCheck(models.Model):
             due["amounts"].append({"currency_id": currency.id, "amount": amount})
         if "rejected" in cards:
             cards["rejected"].update(self._get_dashboard_rejected_warning())
-        return list(cards.values()) + [due]
+        # A check with observations still counts in its state card (task 80898)
+        observations = {
+            "key": "observations",
+            "label": _("With Observations"),
+            "count": 0,
+            "amounts": [],
+            "filters": ["has_observations", "groupby_observation"],
+        }
+        for currency, count, amount in self._read_group(
+            base_domain + [("has_observations", "=", True)],
+            ["payment_id.currency_id"],
+            ["__count", "amount:sum"],
+        ):
+            observations["count"] += count
+            observations["amounts"].append({"currency_id": currency.id, "amount": amount})
+        return list(cards.values()) + [due, observations]
 
     @api.model
     def _get_dashboard_rejected_warning(self):
