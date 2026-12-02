@@ -340,7 +340,8 @@ class AccountPayment(models.Model):
         Solo aplica cuando hay líneas con múltiples monedas.
         """
         for rec in self:
-            if not rec.counterpart_currency_id:
+            # a payment that only registers a movement never gets the debt loaded (see _compute_to_pay_move_lines)
+            if not rec.counterpart_currency_id or rec.skip_to_pay_autofill:
                 continue
             if rec.company_id.reconcile_on_company_currency:
                 continue  # con reconcile no filtramos, la moneda es informativa
