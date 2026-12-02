@@ -18,13 +18,11 @@ class AccountPayment(models.Model):
     )
     breakdown_mismatch = fields.Boolean(compute="_compute_breakdown_difference")
 
-    @api.depends("breakdown_ids.amount", "counterpart_currency_amount", "counterpart_currency_id")
+    @api.depends("breakdown_ids.amount", "payment_total", "counterpart_currency_id")
     def _compute_breakdown_difference(self):
         for payment in self:
             payment.breakdown_difference = (
-                payment.counterpart_currency_amount - sum(payment.breakdown_ids.mapped("amount"))
-                if payment.breakdown_ids
-                else 0.0
+                payment.payment_total - sum(payment.breakdown_ids.mapped("amount")) if payment.breakdown_ids else 0.0
             )
             payment.breakdown_mismatch = bool(payment.counterpart_currency_id) and not (
                 payment.counterpart_currency_id.is_zero(payment.breakdown_difference)
@@ -46,14 +44,7 @@ class AccountPayment(models.Model):
             return _("Only payments to a partner that use Payment Pro can be broken down.")
         if not self._get_breakdown_debts():
             return _("Select the debts to pay first.")
-        if self._has_write_off():
-            return _("Payments with write-off can't be broken down yet.")
         return False
-
-    def _has_write_off(self):
-        # Until it is decided what the total to break down is when the counterpart covers more than the cash.
-        self.ensure_one()
-        return bool(self.write_off_amount)
 
     def _get_breakdown_label(self):
         """Name the payment in a message: a draft payment has no number yet."""
@@ -93,14 +84,6 @@ class AccountPayment(models.Model):
                         "In the breakdown of %(payment)s these debts receive more than they owe: %(debts)s",
                         payment=label,
                         debts=", ".join(exceeded.move_id.mapped("display_name")),
-                    )
-                )
-            if payment._has_write_off():
-                raise UserError(
-                    _(
-                        "%(payment)s has a breakdown and write-off, which can't be combined yet. "
-                        "Remove the breakdown or the write-off.",
-                        payment=label,
                     )
                 )
 
