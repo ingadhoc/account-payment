@@ -1,7 +1,10 @@
+import logging
 import uuid
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+
+_logger = logging.getLogger(__name__)
 
 ACTIVE_STATUSES = ("created", "at_terminal")
 KO_STATUSES = ("canceled", "expired", "failed")
@@ -116,6 +119,24 @@ class AccountPayment(models.Model):
         if self.state != "draft":
             return
         mp_payments = order.get("transactions", {}).get("payments") or []
+        charged = mp_payments[0].get("amount") if mp_payments else None
+        if charged is None or self.currency_id.compare_amounts(float(charged), self.amount):
+            _logger.warning(
+                "Mercado Pago Point: order %s charged %s, payment %s is %s",
+                self.mp_order,
+                charged,
+                self.id,
+                self.amount,
+            )
+            raise UserError(
+                _(
+                    "Mercado Pago charged %(charged)s on order %(order)s, but the payment is %(amount)s. "
+                    "The payment was not posted: check the charge in Mercado Pago.",
+                    charged=charged,
+                    order=self.mp_order,
+                    amount=self._mp_point_format_amount(),
+                )
+            )
         # reference_id is the payment ID of the account statement; the orders API one (PAY...) is the fallback.
         mp_payment = mp_payments and (mp_payments[0].get("reference_id") or mp_payments[0].get("id"))
         if mp_payment:
