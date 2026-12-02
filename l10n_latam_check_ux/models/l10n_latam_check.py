@@ -21,7 +21,8 @@ OWN_CHECK_STATES = [
 # state filters of the search leave none of its states: keep their invisible in line with this.
 CHECK_ACTION_STATES = {
     "deposit": ("on_hand",),
-    "transfer": ("on_hand",),
+    # a rejected check can be moved to another journal that is not a bank, e.g. back to portfolio (task 80801)
+    "transfer": ("on_hand", "rejected"),
     "endorse": ("on_hand",),
     # returning a check in portfolio is an option of rejecting it (task 78297)
     "return": ("rejected",),
