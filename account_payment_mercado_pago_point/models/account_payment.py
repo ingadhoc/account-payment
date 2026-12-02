@@ -4,6 +4,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 ACTIVE_STATUSES = ("created", "at_terminal")
+KO_STATUSES = ("canceled", "expired", "failed")
 # Editing these while an order waits on the terminal would post something different from what was charged.
 MP_LOCKED_FIELDS = {"amount", "currency_id", "journal_id", "payment_method_line_id", "mp_terminal_id", "payment_type"}
 
@@ -141,6 +142,25 @@ class AccountPayment(models.Model):
         wait = self.env["mercado_pago.point.wait"].create({"payment_id": self.id, "mp_order_status": status})
         return wait._action_open()
 
+    def _mp_point_sync_order(self):
+        """Bring the order status; free the payment if the order ended without being charged."""
+        self.ensure_one()
+        status = self._mp_point_get_order().get("status")
+        if status in KO_STATUSES:
+            self._mp_point_end_order(status)
+            # An open wait window shows the final status and offers to retry.
+            self.env["mercado_pago.point.wait"].search([("payment_id", "=", self.id)]).mp_order_status = status
+        return status
+
     def action_mp_point_open_wait(self):
         self.ensure_one()
-        return self._mp_point_wait_action(self._mp_point_get_order().get("status"))
+        status = self._mp_point_sync_order()
+        if not self.mp_order:
+            # Freed: the form reloads with the payment editable.
+            return True
+        return self._mp_point_wait_action(status)
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_mp_point_pending_order(self):
+        if self.filtered(lambda p: p.state == "draft" and p.mp_order):
+            raise UserError(_("This payment has an order on the Mercado Pago terminal: cancel it before deleting it."))

@@ -3,7 +3,8 @@ import hmac
 import logging
 import re
 
-from odoo import http
+from odoo import SUPERUSER_ID, http
+from odoo.exceptions import UserError
 from odoo.http import request
 
 _logger = logging.getLogger(__name__)
@@ -40,7 +41,13 @@ class MercadoPagoPointWebhook(http.Controller):
             _logger.error("Mercado Pago Point: bad signature for order %s", order_id)
             return http.Response(status=401)
 
-        # Only wakes up the open wait window: it runs "Check" in the user's session.
+        # Free the payment if the order ended without being charged, even with no wait window open.
+        # A processed order is posted from the user's session, by the wait window.
+        if payment.state == "draft":
+            try:
+                payment.with_user(SUPERUSER_ID)._mp_point_sync_order()
+            except UserError as error:
+                _logger.warning("Mercado Pago Point: cannot sync order %s: %s", order_id, error)
         # Whoever has this payment's wait window open is subscribed to its channel.
         request.env["bus.bus"].sudo()._sendone(
             f"mp_point_payment_{payment.id}", "mp_point_wait_check", {"payment_id": payment.id}

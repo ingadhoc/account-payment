@@ -1,9 +1,7 @@
 from odoo import _, fields, models
 from odoo.exceptions import UserError
 
-from ..models.account_payment import ACTIVE_STATUSES
-
-KO_STATUSES = ("canceled", "expired", "failed")
+from ..models.account_payment import ACTIVE_STATUSES, KO_STATUSES
 
 
 class MercadoPagoPointWait(models.TransientModel):
