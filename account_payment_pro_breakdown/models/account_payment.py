@@ -30,6 +30,13 @@ class AccountPayment(models.Model):
                 payment.counterpart_currency_id.is_zero(payment.breakdown_difference)
             )
 
+    def _get_breakdown_debts(self):
+        """Return the selected lines that represent payable debts in the direction of the payment."""
+        self.ensure_one()
+        if self.payment_type == "inbound":
+            return self.to_pay_move_line_ids.filtered(lambda line: line.amount_residual > 0)
+        return self.to_pay_move_line_ids.filtered(lambda line: line.amount_residual < 0)
+
     def _get_breakdown_unavailable_reason(self):
         """Return why the amount of this payment can't be broken down, or False when it can."""
         self.ensure_one()
@@ -37,16 +44,16 @@ class AccountPayment(models.Model):
             return _("Only draft payments can be broken down.")
         if not self.use_payment_pro or self.is_internal_transfer:
             return _("Only payments to a partner that use Payment Pro can be broken down.")
-        if not self.to_pay_move_line_ids:
+        if not self._get_breakdown_debts():
             return _("Select the debts to pay first.")
-        if self._has_write_off_or_withholdings():
-            return _("Payments with write-off or withholdings can't be broken down yet.")
+        if self._has_write_off():
+            return _("Payments with write-off can't be broken down yet.")
         return False
 
-    def _has_write_off_or_withholdings(self):
+    def _has_write_off(self):
         # Until it is decided what the total to break down is when the counterpart covers more than the cash.
         self.ensure_one()
-        return bool(self.write_off_amount or self._prepare_move_withholding_lines({}))
+        return bool(self.write_off_amount)
 
     def _get_breakdown_label(self):
         """Name the payment in a message: a draft payment has no number yet."""
@@ -68,7 +75,7 @@ class AccountPayment(models.Model):
                         difference=currency.format(payment.breakdown_difference),
                     )
                 )
-            if not_selected := payment.breakdown_ids.move_line_id - payment.to_pay_move_line_ids:
+            if not_selected := payment.breakdown_ids.move_line_id - payment._get_breakdown_debts():
                 raise UserError(
                     _(
                         "The breakdown of %(payment)s has debts that are no longer selected: %(debts)s. "
@@ -88,14 +95,18 @@ class AccountPayment(models.Model):
                         debts=", ".join(exceeded.move_id.mapped("display_name")),
                     )
                 )
-            if payment._has_write_off_or_withholdings():
+            if payment._has_write_off():
                 raise UserError(
                     _(
-                        "%(payment)s has a breakdown and write-off or withholdings, which can't be combined yet. "
-                        "Remove the breakdown or the write-off and withholdings.",
+                        "%(payment)s has a breakdown and write-off, which can't be combined yet. "
+                        "Remove the breakdown or the write-off.",
                         payment=label,
                     )
                 )
+
+    def _check_before_post(self):
+        super()._check_before_post()
+        self.filtered(lambda payment: payment.state == "draft")._check_breakdown()
 
     def action_post(self):
         to_post = self.filtered(lambda payment: payment.state == "draft")
@@ -209,6 +220,17 @@ class AccountPayment(models.Model):
                 if to_reconcile.company_id - self.env.companies:
                     to_reconcile = to_reconcile.sudo()
                 to_reconcile.reconcile()
+            # Selected credit notes are left out of the breakdown, so reconcile them with any remaining open debt.
+            for account in payment.to_pay_move_line_ids.mapped("account_id"):
+                remaining = payment.to_pay_move_line_ids.filtered(
+                    lambda line, acc=account: not line.reconciled and line.account_id == acc
+                )
+                if remaining.filtered(lambda line: line.amount_residual > 0) and remaining.filtered(
+                    lambda line: line.amount_residual < 0
+                ):
+                    if remaining.company_id - self.env.companies:
+                        remaining = remaining.sudo()
+                    remaining.reconcile()
         return super()._reconcile_after_post()
 
     def remove_all(self):

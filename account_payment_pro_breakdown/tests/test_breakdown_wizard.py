@@ -3,6 +3,8 @@
 # directory
 ##############################################################################
 
+from unittest.mock import patch
+
 from odoo import fields
 from odoo.exceptions import UserError
 from odoo.tests import Form, tagged
@@ -57,8 +59,21 @@ class TestBreakdownWizard(BreakdownCommon):
 
     def test_not_offered_with_write_off(self):
         self.payment.write_off_amount = 10
-        with self.assertRaisesRegex(UserError, "write-off or withholdings"):
+        with self.assertRaisesRegex(UserError, "write-off"):
             self.payment.action_open_breakdown_wizard()
+
+    def test_withholdings_do_not_block_breakdown(self):
+        with patch.object(type(self.payment), "_prepare_move_withholding_lines", return_value=[{"balance": -2000.0}]):
+            self._break_down(self.payment, [60000, 40000])
+        self.assertEqual(self.payment.breakdown_ids.mapped("amount"), [60000, 40000])
+
+    def test_credit_note_is_excluded_from_wizard(self):
+        invoice = self._debt(100000)
+        credit_note = self._debt(30000, "out_refund")
+        payment = self._payment(70000, invoice + credit_note)
+        action = payment.action_open_breakdown_wizard()
+        wizard = Form(self.env[action["res_model"]].with_context(**action["context"])).save()
+        self.assertEqual(wizard.line_ids.move_line_id, invoice)
 
     def test_tab_edits_show_the_difference(self):
         self._break_down(self.payment, [60000, 40000])

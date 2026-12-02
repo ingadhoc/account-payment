@@ -116,6 +116,14 @@ class TestBreakdownPosting(BreakdownCommon):
         self.assertEqual(counterparts.mapped("balance"), [-333330.33, -333330.33, -333340.34])
         self.assertResiduals(debts, [666.67, 666.67, 666.66], field="amount_residual_currency")
 
+    def test_credit_note_reconciles_with_remaining_debt(self):
+        invoice = self._debt(100000)
+        credit_note = self._debt(30000, "out_refund")
+        payment = self._payment(70000, invoice + credit_note)
+        self._break_down(payment, [70000])
+        payment.action_post()
+        self.assertResiduals(invoice + credit_note, [0, 0])
+
 
 @tagged("post_install", "-at_install")
 class TestBreakdownBlocks(BreakdownCommon):
@@ -154,3 +162,15 @@ class TestBreakdownBlocks(BreakdownCommon):
         self._break_down(self.payment, [70000, 40000])
         self.payment.action_post()
         self.assertResiduals(self.debts, [10000, 40000])
+
+    def test_failed_post_does_not_consume_receiptbook_number(self):
+        if "receiptbook_id" not in self.payment._fields or not self.payment.receiptbook_id:
+            self.skipTest("account_payment_pro_receiptbook is not installed")
+        sequence = self.payment.receiptbook_id.sequence_id
+        expected_number = sequence.get_next_char(sequence.number_next_actual)
+        self.payment.amount = 110000
+        with self.assertRaisesRegex(UserError, "does not add up"):
+            self.payment.action_post()
+        self._break_down(self.payment, [70000, 40000])
+        self.payment.action_post()
+        self.assertIn(expected_number, self.payment.name)
