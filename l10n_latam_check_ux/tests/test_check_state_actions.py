@@ -379,7 +379,7 @@ class TestCheckStateActions(LatamCheckCommon):
         third_party_checks = self.env["l10n_latam.check"].search(
             [("payment_method_line_id.code", "=", "new_third_party_checks"), ("company_id", "=", self.company.id)]
         )
-        state_cards = [card for key, card in cards.items() if key != "due_week"]
+        state_cards = [card for key, card in cards.items() if key not in ("due_week", "observations")]
         self.assertEqual(sum(card["count"] for card in state_cards), len(third_party_checks))
         self.assertEqual(
             sum(amount["amount"] for card in state_cards for amount in card["amounts"]),
