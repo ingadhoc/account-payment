@@ -389,6 +389,14 @@ msgstr "El número de serie de la terminal no está registrado en Mercado Pago."
 #: code:addons/account_payment_mercado_pago_point/models/account_payment.py:0
 msgid ""
 "This payment has an order on the Mercado Pago terminal: cancel it before "
+"deleting it."
+msgstr "Este pago tiene una orden en la terminal de Mercado Pago: cancélela antes de eliminarlo."
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/account_payment.py:0
+msgid ""
+"This payment has an order on the Mercado Pago terminal: cancel it before "
 "changing it."
 msgstr "Este pago tiene una orden en la terminal de Mercado Pago: cancélela antes de modificarlo."
 
