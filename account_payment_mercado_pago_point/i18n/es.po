@@ -191,6 +191,16 @@ msgstr "Cuenta de Mercado Pago"
 #. module: account_payment_mercado_pago_point
 #. odoo-python
 #: code:addons/account_payment_mercado_pago_point/models/account_payment.py:0
+msgid ""
+"Mercado Pago charged %(charged)s on order %(order)s, but the payment is "
+"%(amount)s. The payment was not posted: check the charge in Mercado Pago."
+msgstr ""
+"Mercado Pago cobró %(charged)s en la orden %(order)s, pero el pago es de "
+"%(amount)s. El pago no se publicó: verifique el cobro en Mercado Pago."
+
+#. module: account_payment_mercado_pago_point
+#. odoo-python
+#: code:addons/account_payment_mercado_pago_point/models/account_payment.py:0
 msgid "Mercado Pago confirmed order %s. Payment posted."
 msgstr "Mercado Pago confirmó la orden %s. Pago publicado."
 
