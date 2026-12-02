@@ -21,7 +21,9 @@ class AccountPaymentBreakdownWizard(models.TransientModel):
             current = {breakdown.move_line_id: breakdown.amount for breakdown in payment.breakdown_ids}
             res["line_ids"] = [
                 fields.Command.create({"move_line_id": line.id, "amount": current.get(line, 0.0)})
-                for line in payment.to_pay_move_line_ids.sorted(lambda line: (line.date_maturity or line.date, line.id))
+                for line in payment._get_breakdown_debts().sorted(
+                    lambda line: (line.date_maturity or line.date, line.id)
+                )
             ]
         return res
 

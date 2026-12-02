@@ -56,7 +56,7 @@ class BreakdownCommon(common.TransactionCase):
 
     def _debt(self, amount, move_type="out_invoice", currency=None, date=None):
         """Post an invoice or bill without taxes and return its receivable or payable line."""
-        sale = move_type == "out_invoice"
+        sale = move_type in ("out_invoice", "out_refund")
         invoice = self.env["account.move"].create(
             {
                 "move_type": move_type,
