@@ -32,6 +32,10 @@
         <xpath expr="//list[@name='existing_checks']/field[@name='bank_account_id']" position="before">
             <field name="bank_id" optional="hide"/>
         </xpath>
+        <!-- Opened from the Endorse action of the checks list: without a vendor it would be posted as a transfer -->
+        <xpath expr="//group[@name='group1']/field[@name='partner_id'][2]" position="attributes">
+            <attribute name="required">context.get('l10n_latam_check_endorse')</attribute>
+        </xpath>
         </field>
     </record>
 

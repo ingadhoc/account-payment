@@ -5,9 +5,8 @@
 """Returning third party checks to the customer with payment pro (task 80427)."""
 
 from odoo import Command
-from odoo.tests import Form, tagged
-
 from odoo.addons.l10n_latam_check_ux.tests.common import LatamCheckCommon
+from odoo.tests import Form, tagged
 
 
 @tagged("post_install", "-at_install")
