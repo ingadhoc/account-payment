@@ -8,7 +8,7 @@ class AccountPaymentBreakdownWizard(models.TransientModel):
 
     payment_id = fields.Many2one("account.payment", required=True, readonly=True)
     currency_id = fields.Many2one(related="payment_id.counterpart_currency_id")
-    total_amount = fields.Monetary(related="payment_id.counterpart_currency_amount", string="Payment Amount")
+    total_amount = fields.Monetary(related="payment_id.payment_total", string="Payment Amount")
     line_ids = fields.One2many("account.payment.breakdown.wizard.line", "wizard_id")
     allocated_amount = fields.Monetary(compute="_compute_amounts")
     difference = fields.Monetary(compute="_compute_amounts")
