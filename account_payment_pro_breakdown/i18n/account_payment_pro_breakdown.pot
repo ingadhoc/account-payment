@@ -43,11 +43,11 @@ msgid ""
 "- **Back to draft**: the entry follows the breakdown again on the next posting, and editing the payment in draft keeps the parts while they still add up.\n"
 "\n"
 "### Posting Checks\n"
-"A payment with a breakdown cannot be posted when the amounts do not add up to the payment, a debt of the breakdown is no longer selected, a debt receives more than it owes now, or the payment has a write-off or withholdings.\n"
+"A payment with a breakdown cannot be posted when the amounts do not add up to the payment, a debt of the breakdown is no longer selected, a debt receives more than it owes now, or the payment has a write-off.\n"
 "\n"
 "## Known Limits\n"
 "\n"
-"- **Write-off and withholdings**: a payment with any of them cannot be broken down yet.\n"
+"- **Write-off**: a payment with a write-off cannot be broken down yet.\n"
 "- **Payment bundle**: not supported.\n"
 "\n"
 "## Usage\n"
@@ -61,8 +61,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
 msgid ""
-"%(payment)s has a breakdown and write-off or withholdings, which can't be "
-"combined yet. Remove the breakdown or the write-off and withholdings."
+"%(payment)s has a breakdown and write-off, which can't be combined yet. "
+"Remove the breakdown or the write-off."
 msgstr ""
 
 #. module: account_payment_pro_breakdown
@@ -298,7 +298,7 @@ msgstr ""
 #. module: account_payment_pro_breakdown
 #. odoo-python
 #: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
-msgid "Payments with write-off or withholdings can't be broken down yet."
+msgid "Payments with write-off can't be broken down yet."
 msgstr ""
 
 #. module: account_payment_pro_breakdown
