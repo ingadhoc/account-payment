@@ -157,6 +157,24 @@ class TestCheckStateActions(LatamCheckCommon):
         self.rejected_journal.l10n_latam_rejected_checks = False
         self.assertEqual(check.check_state, "on_hand", "Unflagging the journal recomputes the state")
 
+    def test_transfer_a_rejected_check(self):
+        """A rejected check can be moved to a journal that is not a bank, e.g. back to portfolio (task 80801)."""
+        check = self._receive([100.0], ["00080141"])
+        self._reject(check, return_to_customer=False)
+        self.assertEqual(check.check_state, "rejected")
+
+        with self.assertRaises(ValidationError, msg="A bank is still reached with Deposit only"):
+            self._wizard_from_action(check.action_check_transfer(), {"to_journal_id": self.bank_journal.id})
+
+        self._wizard_from_action(
+            check.action_check_transfer(), {"to_journal_id": self.third_party_journal.id}
+        )._create_payments()
+        check.invalidate_recordset()
+        self.assertEqual(check.current_journal_id, self.third_party_journal)
+        self.assertEqual(check.check_state, "on_hand", "Back in portfolio, it can be deposited or endorsed again")
+        for operation in check.operation_ids:
+            self.assert_move_balanced(operation.move_id)
+
     def test_own_check_state_copies_issue_state(self):
         payment = self._create_own_check_payment([100.0], numbers=["00080021"])
         payment.action_post()
