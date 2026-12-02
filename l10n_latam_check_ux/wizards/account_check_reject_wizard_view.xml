@@ -10,6 +10,7 @@
                     <field name="company_id" invisible="1"/>
                     <field name="date"/>
                     <field name="rejected_journal_id"/>
+                    <field name="return_to_customer"/>
                 </group>
                 <group>
                     <field name="case_description" invisible="not case_description" readonly="1" string="Action Summary"/>

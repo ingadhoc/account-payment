@@ -194,14 +194,11 @@ class TestThirdPartyChecksRejection(LatamCheckCommon):
 
     def test_endorsed_check_rejection(self):
         """Rechazo de un cheque endosado: se recupera del proveedor, se devuelve
-        al cliente (reabriendo la deuda) y todos los asientos balancean.
-
-        Solo se puede rechazar lo que salio de cartera: en cartera no hay nada
-        que rechazar."""
+        al cliente (reabriendo la deuda) y todos los asientos balancean."""
         payment = self._receive_third_party_checks([55], numbers=["00013001"])
         payment.action_post()
         check = payment.l10n_latam_new_check_ids
-        self.assertFalse(check.can_reject, "A check still on hand has nothing to reject")
+        self.assertTrue(check.can_reject, "A check in portfolio can be rejected too (task 78297)")
 
         delivery = self._deliver_third_party_checks(check)
         delivery.action_post()
