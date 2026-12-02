@@ -57,10 +57,10 @@ class TestBreakdownWizard(BreakdownCommon):
         self._break_down(self.payment, [80000, 0])
         self.assertEqual(self.payment.breakdown_ids.move_line_id, self.debts[0])
 
-    def test_not_offered_with_write_off(self):
-        self.payment.write_off_amount = 10
-        with self.assertRaisesRegex(UserError, "write-off"):
-            self.payment.action_open_breakdown_wizard()
+    def test_write_off_included_in_total_amount(self):
+        self.payment.write_off_amount = 20000
+        self._break_down(self.payment, [70000, 50000])
+        self.assertEqual(self.payment.breakdown_ids.mapped("amount"), [70000, 50000])
 
     def test_withholdings_do_not_block_breakdown(self):
         with patch.object(type(self.payment), "_prepare_move_withholding_lines", return_value=[{"balance": -2000.0}]):

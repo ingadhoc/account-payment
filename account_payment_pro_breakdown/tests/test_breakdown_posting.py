@@ -145,7 +145,7 @@ class TestBreakdownBlocks(BreakdownCommon):
 
     def test_write_off_added_after_the_breakdown(self):
         self.payment.write_off_amount = 10
-        with self.assertRaisesRegex(UserError, "can't be combined yet"):
+        with self.assertRaisesRegex(UserError, "does not add up"):
             self.payment.action_post()
 
     def test_back_to_draft_and_edit(self):
