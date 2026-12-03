@@ -4,13 +4,14 @@
         <div class="o_l10n_latam_check_dashboard container-fluid py-2">
             <div class="row g-2">
                 <t t-foreach="this.state.cards" t-as="card" t-key="card.key">
-                    <div class="col-6 col-md-4 col-xl-2">
+                    <!-- flexible width on wide screens: every card fits in one row, Observations included -->
+                    <div class="col-6 col-md-4 col-xl">
                         <a href="#"
-                           t-attf-class="btn w-100 h-100 text-start o_check_dashboard_card o_check_dashboard_card_{{ card.key }} {{ card.count or card.warning ? '' : 'opacity-50' }}"
+                           t-attf-class="btn btn-sm w-100 h-100 text-start py-1 o_check_dashboard_card o_check_dashboard_card_{{ card.key }} {{ card.count or card.warning ? '' : 'opacity-50' }}"
                            t-att-title="card.label"
                            t-on-click.prevent="() => this.applyCard(card)">
                             <div class="small text-uppercase text-truncate" t-out="card.label"/>
-                            <div class="fs-3 fw-bold" t-out="card.count"/>
+                            <div class="fs-5 fw-bold lh-sm" t-out="card.count"/>
                             <t t-foreach="card.amounts" t-as="amount" t-key="amount.currency_id">
                                 <div class="small" t-out="this.formatAmount(amount)"/>
                             </t>
