@@ -1557,7 +1557,6 @@ msgstr ""
 
 #. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_search
-#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_third_party_checks_search
 msgid "Observation"
 msgstr ""
 
@@ -1674,11 +1673,20 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_search
-#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_third_party_checks_search
 msgid "With Observations"
 msgstr ""
 
 #. module: l10n_latam_check_ux
 #: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_wrong_account
 msgid "Wrong Account"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment__l10n_latam_check_pair_color
+msgid "Operation Pair"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment__l10n_latam_check_pair_color
+msgid "Same color on the two payments of one internal transfer of checks."
 msgstr ""

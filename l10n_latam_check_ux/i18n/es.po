@@ -1510,7 +1510,6 @@ msgstr "Nombre"
 
 #. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_search
-#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_third_party_checks_search
 msgid "Observation"
 msgstr "Observación"
 
@@ -1627,7 +1626,6 @@ msgstr "Qué tiene que hacer el usuario para resolverla."
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_search
-#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_third_party_checks_search
 msgid "With Observations"
 msgstr "Con observaciones"
 
@@ -1635,3 +1633,13 @@ msgstr "Con observaciones"
 #: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_wrong_account
 msgid "Wrong Account"
 msgstr "Cuenta que no corresponde"
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment__l10n_latam_check_pair_color
+msgid "Operation Pair"
+msgstr "Par de operaciones"
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment__l10n_latam_check_pair_color
+msgid "Same color on the two payments of one internal transfer of checks."
+msgstr "Mismo color en los dos pagos de una transferencia interna de cheques."
