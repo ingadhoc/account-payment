@@ -312,6 +312,25 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
         self.assertEqual(last_operation.payment_type, "inbound")
         self.assertEqual(last_operation.payment_method_line_id.code, "in_third_party_checks")
 
+        # on the operations list, both payments of each pair share a color, and the deposit and the rejection differ
+        action = check.action_view_check_operations()
+        operations = self.env["account.payment"].with_context(**action["context"]).browse(action["domain"][0][2])
+        rejection = operations & (last_operation | last_operation.paired_internal_transfer_payment_id)
+        deposit = operations.filtered("paired_internal_transfer_payment_id") - rejection
+        self.assertEqual(len(rejection), 2)
+        self.assertEqual(len(deposit), 2)
+        rejection_colors = set(rejection.mapped("l10n_latam_check_pair_color"))
+        deposit_colors = set(deposit.mapped("l10n_latam_check_pair_color"))
+        self.assertEqual(len(rejection_colors), 1)
+        self.assertEqual(len(deposit_colors), 1)
+        self.assertNotIn(0, rejection_colors | deposit_colors)
+        self.assertNotEqual(rejection_colors, deposit_colors)
+        self.assertEqual(
+            set((operations - rejection - deposit).mapped("l10n_latam_check_pair_color")),
+            {0},
+            "The receipt has no pair",
+        )
+
     def test_internal_transfer_own_checks_bank_to_cash(self):
         bank_journal = self.company_bank_journal
         cash_journal = self.env["account.journal"].search(

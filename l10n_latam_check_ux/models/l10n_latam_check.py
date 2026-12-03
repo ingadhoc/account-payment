@@ -397,6 +397,14 @@ class l10nLatamAccountPaymentCheck(models.Model):
                 and x.company_id.root_id == check.company_id.root_id
             )
         operations = operations.sorted(lambda r: r.l10n_latam_move_check_ids_operation_date, reverse=True)
+        # One color per pair of payments of a deposit, transfer or rejection, in list order. The color list has
+        # 11 colors after "no color" (0). account.payment l10n_latam_check_pair_color reads them from the context.
+        pair_colors = {}
+        for operation in operations:
+            pair = operation.paired_internal_transfer_payment_id
+            if pair and operation.id not in pair_colors:
+                color = len(pair_colors) // 2 % 11 + 1
+                pair_colors[operation.id] = pair_colors[pair.id] = color
         return {
             "name": _("Check Operations"),
             "type": "ir.actions.act_window",
@@ -405,7 +413,10 @@ class l10nLatamAccountPaymentCheck(models.Model):
                 (self.env.ref("l10n_latam_check.view_account_third_party_check_operations_tree").id, "list"),
                 (False, "form"),
             ],
-            "context": {"create": False},
+            "context": {
+                "create": False,
+                "l10n_latam_check_pair_colors": ",".join("%s:%s" % item for item in pair_colors.items()),
+            },
             "domain": [("id", "in", operations.ids)],
         }
 
