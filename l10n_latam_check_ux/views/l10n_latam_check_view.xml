@@ -92,6 +92,11 @@
             <xpath expr="//field[@name='issue_state']" position="after">
                 <field name="memo" optional="hide"/>
             </xpath>
+            <!-- Visible by default, to see the observations without grouping by them (task 80898).
+                 The third party list inherits this one, so it gets the column too. -->
+            <field name="partner_id" position="before">
+                <field name="observation_type_ids" widget="many2many_tags" optional="show"/>
+            </field>
             <xpath expr="//field[@name='amount']" position="attributes">
                 <attribute name="sum">Total</attribute>
             </xpath>
@@ -172,12 +177,10 @@
                 <filter string="Returned" name="check_state_returned" domain="[('check_state', '=', 'returned')]"
                         context="{'check_state_returned': True}"/>
                 <separator/>
-                <filter string="With Observations" name="has_observations" domain="[('has_observations', '=', True)]"/>
-                <separator/>
             </filter>
+            <!-- "With Observations" and the Observation group come from the own checks search, which this one inherits -->
             <filter name="groupby_current_journal" position="after">
                 <filter name="groupby_check_state" string="State" context="{'group_by': 'check_state'}"/>
-                <filter name="groupby_observation" string="Observation" context="{'group_by': 'observation_type_ids'}"/>
             </filter>
         </field>
     </record>
