@@ -707,6 +707,12 @@ msgid "Display Name"
 msgstr "Nombre en pantalla"
 
 #. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid "Due Date"
+msgstr "Vencimiento"
+
+#. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.checks_to_date
 msgid "Empresa"
 msgstr ""
@@ -730,6 +736,24 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_to_date_report_wizard__to_date
 msgid "Hasta Fecha"
 msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_check_reject_wizard__return_debt_preview
+msgid ""
+"How the invoices the checks had paid stay once they are returned to the "
+"customer."
+msgstr ""
+"Cómo quedan las facturas que habían pagado los cheques una vez devueltos al "
+"cliente."
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment__l10n_latam_check_return_preview
+msgid ""
+"How the invoices the returned checks had paid stay once this return is "
+"confirmed."
+msgstr ""
+"Cómo quedan las facturas que habían pagado los cheques devueltos una vez "
+"confirmada esta devolución."
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_account__id
@@ -773,6 +797,20 @@ msgstr "Incluir cheques de terceros en cartera"
 #: code:addons/l10n_latam_check_ux/models/account_move.py:0
 msgid "Includes third party checks on hand: %(amount)s"
 msgstr "Incluye cheques de terceros en cartera: %(amount)s"
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid "Invoice"
+msgstr "Factura"
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__return_debt_preview
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment__l10n_latam_check_return_preview
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_reject_wizard_form_view
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_form_inherited
+msgid "Invoices After the Return"
+msgstr "Facturas después de la devolución"
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__issuer_vat
@@ -883,6 +921,12 @@ msgid "No se pudo determinar el importe a debitar para el cheque %s."
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid "Not Paid"
+msgstr "Sin pagar"
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__name
 msgid "Number"
 msgstr "Número"
@@ -891,6 +935,18 @@ msgstr "Número"
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.checks_to_date
 msgid "Número"
 msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid "Open After"
+msgstr "Saldo después"
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid "Open Now"
+msgstr "Saldo actual"
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__operation_ids
@@ -906,6 +962,18 @@ msgstr "Fecha de Operación"
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__outstanding_line_id
 msgid "Outstanding Line"
 msgstr "Línea de Liquidez"
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid "Paid"
+msgstr "Pagada"
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid "Partially Paid"
+msgstr "Parcialmente pagada"
 
 #. module: l10n_latam_check_ux
 #: model:ir.model,name:l10n_latam_check_ux.model_account_payment
@@ -1011,12 +1079,28 @@ msgstr "Estado"
 
 #. module: l10n_latam_check_ux
 #. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid "Status"
+msgstr "Estado"
+
+#. module: l10n_latam_check_ux
+#. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
 msgid ""
 "The Inter-Banks Transfer Account of \"%(source_company)s\" and "
 "\"%(destination_company)s\" must be the same to transfer checks between "
 "them."
 msgstr "La cuenta de transferencias interbancarias de \"%(source_company)s\" y \"%(destination_company)s\" debe ser la misma para transferir cheques entre ellas."
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid ""
+"The checks paid an advance of the receipt: the return takes it and no "
+"invoice is reopened."
+msgstr ""
+"Los cheques pagaron un anticipo del recibo: la devolución lo toma y no se "
+"reabre ninguna factura."
 
 #. module: l10n_latam_check_ux
 #. odoo-python
