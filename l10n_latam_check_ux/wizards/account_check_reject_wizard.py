@@ -46,6 +46,11 @@ class AccountCheckRejectWizard(models.TransientModel):
         compute="_compute_case_description",
         string="Action Summary",
     )
+    return_debt_preview = fields.Html(
+        string="Invoices After the Return",
+        compute="_compute_return_debt_preview",
+        help="How the invoices the checks had paid stay once they are returned to the customer.",
+    )
 
     @api.model
     def default_get(self, fields_list):
@@ -116,6 +121,21 @@ class AccountCheckRejectWizard(models.TransientModel):
                     parts.append(_("%d deposited check(s): bank outgoing transfer will be created.") % len(deposited))
                 parts.append(_("The checks stay in the rejected checks journal, to return them to the customer later."))
             rec.case_description = "  ".join(parts) if parts else False
+
+    @api.depends("return_to_customer", "return_debt", "date")
+    def _compute_return_debt_preview(self):
+        for rec in self:
+            checks = rec._get_checks()
+            if not rec.return_to_customer or rec.return_debt != "invoice" or not checks:
+                rec.return_debt_preview = False
+                continue
+            # each check is returned on its own, but the returns of the checks of one receipt add up
+            rec.return_debt_preview = self.env["account.payment"]._l10n_latam_check_reopen_preview(
+                {
+                    receipt: receipt_checks._l10n_latam_check_company_amount(rec.date)
+                    for receipt, receipt_checks in checks.grouped("payment_id").items()
+                }
+            )
 
     def _get_checks(self):
         return self.env["l10n_latam.check"].browse(self.env.context.get("active_ids", []))

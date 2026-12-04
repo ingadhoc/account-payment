@@ -16,6 +16,10 @@
                 <group>
                     <field name="case_description" invisible="not case_description" readonly="1" string="Action Summary"/>
                 </group>
+                <!-- Read only: the user confirms reopening the invoices like this, or keeps the debt in the return receipt -->
+                <group string="Invoices After the Return" invisible="not return_debt_preview">
+                    <field name="return_debt_preview" nolabel="1" colspan="2" readonly="1"/>
+                </group>
                 <footer>
                     <button string="Confirm" name="action_confirm" type="object" class="oe_highlight"/>
                     or
