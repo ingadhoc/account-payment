@@ -81,11 +81,12 @@ class TestMassTransferDestinationDomain(TransactionCase):
         payment.action_post()
         cls.check = payment.l10n_latam_new_check_ids
 
-    def _wizard(self):
+    def _wizard(self, companies=None):
+        companies = companies or (self.sub_branch | self.branch | self.root)
         return (
             self.env["l10n_latam.payment.mass.transfer"]
             .with_context(
-                allowed_company_ids=[self.sub_branch.id, self.branch.id, self.root.id],
+                allowed_company_ids=companies.ids,
                 active_model="l10n_latam.check",
                 active_ids=self.check.ids,
             )
@@ -113,6 +114,17 @@ class TestMassTransferDestinationDomain(TransactionCase):
         }
         self.assertTrue(bundle_ids)
         self.assertFalse(reachable & self.env["account.journal"].browse(bundle_ids))
+
+    def test_to_journal_domain_excludes_root_bundle_journals_from_a_branch(self):
+        """The root bundle journals are visible from a branch, so they are hidden with only the branch active."""
+        self.root.use_payment_pro = True
+        bundle_journals = self.env["account.journal"].browse(
+            [self.root._get_bundle_journal(payment_type) for payment_type in ("inbound", "outbound")]
+        )
+        self.assertTrue(all(bundle_journals.ids))
+        reachable = self.env["account.journal"].search(self._wizard(self.sub_branch).to_journal_domain)
+        self.assertIn(self.root_bank_journal, reachable)
+        self.assertFalse(reachable & bundle_journals)
 
     def test_to_journal_domain_matches_the_effective_currency(self):
         """A journal without currency and one with the company currency set are the same currency."""
