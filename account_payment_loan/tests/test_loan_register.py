@@ -1,4 +1,5 @@
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+from odoo.exceptions import RedirectWarning
 from odoo.tests import new_test_user, tagged
 
 
@@ -44,3 +45,16 @@ class TestLoanRegister(AccountTestInvoicingCommon):
 
         self.assertEqual(self.company.loan_terms, "<p>Company terms</p>")
         self.assertIn("Only this loan", wizard._prepare_loan_move_data()["loan_description"])
+
+    def test_plan_without_divisor_blocks_the_loan_and_points_to_the_card(self):
+        plan = self.env["account.card.installment"].create({"card_id": self.card.id, "name": "Zero", "divisor": 0})
+        wizard = self._new_wizard({"installment_id": plan.id})
+        moves_before = self.env["account.move"].search_count([])
+
+        with self.assertRaises(RedirectWarning) as error:
+            wizard.action_register_loan()
+
+        message, action = error.exception.args[:2]
+        self.assertIn("Zero", message)
+        self.assertEqual((action["res_model"], action["res_id"]), ("account.card", self.card.id))
+        self.assertEqual(self.env["account.move"].search_count([]), moves_before)
