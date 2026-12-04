@@ -1643,3 +1643,81 @@ msgstr "Par de operaciones"
 #: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment__l10n_latam_check_pair_color
 msgid "Same color on the two payments of one internal transfer of checks."
 msgstr "Mismo color en los dos pagos de una transferencia interna de cheques."
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__return_debt
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment__l10n_latam_check_return_debt
+msgid "Customer Debt"
+msgstr "Deuda del cliente"
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment__l10n_latam_check_reopened_line_ids
+msgid ""
+"Debts that this return of checks left open again. If the return goes back to"
+" draft, they are reconciled again with the receipt of the checks."
+msgstr "Deudas que esta devolución de cheques volvió a dejar abiertas. Si la devolución vuelve a borrador, se concilian de nuevo con el recibo de los cheques."
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_payment__l10n_latam_check_return_debt__return_receipt
+msgid "In the Return Receipt"
+msgstr "En el recibo de devolución"
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_payment__l10n_latam_check_return_debt__invoice
+msgid "Reopen the Invoices"
+msgstr "Reabrir las facturas"
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment__l10n_latam_check_reopened_line_ids
+msgid "Reopened Debts"
+msgstr "Deudas reabiertas"
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
+msgid ""
+"The invoices the checks had paid are open again, instead of the customer "
+"debit."
+msgstr "Las facturas que habían pagado los cheques vuelven a quedar abiertas, en lugar del débito al cliente."
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid ""
+"The receipt %(receipt)s of the checks has no invoice left to reopen: leave "
+"the debt in the return receipt."
+msgstr "El recibo %(receipt)s de los cheques no tiene facturas para reabrir: deje la deuda en el recibo de devolución."
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid ""
+"The receipt %(receipt)s of the checks has no receivable to reconcile the "
+"return with: leave the debt in the return receipt."
+msgstr "El recibo %(receipt)s de los cheques no tiene una cuenta a cobrar con la que conciliar la devolución: deje la deuda en el recibo de devolución."
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid ""
+"To reopen the invoices, return together only checks received in the same "
+"receipt."
+msgstr "Para reabrir las facturas, devuelva juntos solo cheques recibidos en el mismo recibo."
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_check_reject_wizard__return_debt
+msgid ""
+"Where the customer owes the returned checks again. In the Return Receipt: "
+"the return stays open as the debt. Reopen the Invoices: the invoices the "
+"checks had paid are open again, starting from the one with the latest due "
+"date."
+msgstr "Dónde vuelve a deber el cliente los cheques devueltos. En el recibo de devolución: la devolución queda abierta como deuda. Reabrir las facturas: las facturas que habían pagado los cheques vuelven a quedar abiertas, empezando por la de vencimiento más tardío."
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment__l10n_latam_check_return_debt
+msgid ""
+"Where the customer owes the returned checks again. In the Return Receipt: "
+"this payment stays open as the debt. Reopen the Invoices: the invoices the "
+"checks had paid are open again, starting from the one with the latest due "
+"date, and this payment is reconciled with the receipt of the checks."
+msgstr "Dónde vuelve a deber el cliente los cheques devueltos. En el recibo de devolución: este pago queda abierto como deuda. Reabrir las facturas: las facturas que habían pagado los cheques vuelven a quedar abiertas, empezando por la de vencimiento más tardío, y este pago se concilia con el recibo de los cheques."

@@ -1690,3 +1690,81 @@ msgstr ""
 #: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment__l10n_latam_check_pair_color
 msgid "Same color on the two payments of one internal transfer of checks."
 msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__return_debt
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment__l10n_latam_check_return_debt
+msgid "Customer Debt"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment__l10n_latam_check_reopened_line_ids
+msgid ""
+"Debts that this return of checks left open again. If the return goes back to"
+" draft, they are reconciled again with the receipt of the checks."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_payment__l10n_latam_check_return_debt__return_receipt
+msgid "In the Return Receipt"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_payment__l10n_latam_check_return_debt__invoice
+msgid "Reopen the Invoices"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment__l10n_latam_check_reopened_line_ids
+msgid "Reopened Debts"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
+msgid ""
+"The invoices the checks had paid are open again, instead of the customer "
+"debit."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid ""
+"The receipt %(receipt)s of the checks has no invoice left to reopen: leave "
+"the debt in the return receipt."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid ""
+"The receipt %(receipt)s of the checks has no receivable to reconcile the "
+"return with: leave the debt in the return receipt."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid ""
+"To reopen the invoices, return together only checks received in the same "
+"receipt."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_check_reject_wizard__return_debt
+msgid ""
+"Where the customer owes the returned checks again. In the Return Receipt: "
+"the return stays open as the debt. Reopen the Invoices: the invoices the "
+"checks had paid are open again, starting from the one with the latest due "
+"date."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment__l10n_latam_check_return_debt
+msgid ""
+"Where the customer owes the returned checks again. In the Return Receipt: "
+"this payment stays open as the debt. Reopen the Invoices: the invoices the "
+"checks had paid are open again, starting from the one with the latest due "
+"date, and this payment is reconciled with the receipt of the checks."
+msgstr ""
