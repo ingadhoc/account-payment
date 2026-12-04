@@ -111,10 +111,15 @@
             <field name="state" position="after">
                 <field name="l10n_latam_move_check_ids_operation_date" optional="show"/>
             </field>
-            <!-- what each payment did with the check, first so the chain reads at a glance (task 80427) -->
+            <!-- what each payment did with the check, first so the chain reads at a glance (task 80427). One color per
+                 kind of operation: the two payments of a deposit, a transfer or a rejection share it -->
             <field name="date" position="before">
-                <field name="l10n_latam_check_pair_color" widget="color_picker" readonly="1" nolabel="1"/>
-                <field name="l10n_latam_check_operation" widget="badge"/>
+                <field name="l10n_latam_check_operation" widget="badge"
+                       decoration-success="l10n_latam_check_operation == 'received'"
+                       decoration-info="l10n_latam_check_operation in ('deposit_out', 'deposit_in')"
+                       decoration-primary="l10n_latam_check_operation in ('transfer_out', 'transfer_in')"
+                       decoration-danger="l10n_latam_check_operation in ('rejection_out', 'rejection_in', 'returned')"
+                       decoration-warning="l10n_latam_check_operation in ('endorsement', 'vendor_recovery')"/>
             </field>
             <!-- La cadena de operaciones del cheque se ordena por su fecha de operacion, no por la
                  fecha contable: dos operaciones del mismo dia caian en el desempate por id y la

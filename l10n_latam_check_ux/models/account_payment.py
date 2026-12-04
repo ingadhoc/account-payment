@@ -33,13 +33,6 @@ class AccountPayment(models.Model):
         compute="_compute_l10n_latam_check_operation",
         help="What the payment did with the third party checks it moves.",
     )
-    # The two payments of a deposit, a transfer or a rejection are one operation: on the operations list of a
-    # check they get the same color, to read them as a pair (task 80427)
-    l10n_latam_check_pair_color = fields.Integer(
-        string="Operation Pair",
-        compute="_compute_l10n_latam_check_pair_color",
-        help="Same color on the two payments of one internal transfer of checks.",
-    )
 
     # Where the customer owes the checks returned to them (task 81428)
     l10n_latam_check_return_debt = fields.Selection(
@@ -98,16 +91,6 @@ class AccountPayment(models.Model):
             rec.l10n_latam_check_return_preview = self._l10n_latam_check_reopen_preview(
                 {receipts: rec.l10n_latam_move_check_ids._l10n_latam_check_company_amount(rec.date)}
             )
-
-    @api.depends_context("l10n_latam_check_pair_colors")
-    def _compute_l10n_latam_check_pair_color(self):
-        # The colors come from the action that opens the operations list (l10n_latam.check
-        # action_view_check_operations), so consecutive pairs of that list never share one
-        # "<payment id>:<color>,...": a string, because a context dependency has to be hashable
-        pairs = self.env.context.get("l10n_latam_check_pair_colors") or ""
-        colors = {int(pid): int(color) for pid, color in (pair.split(":") for pair in pairs.split(",") if pair)}
-        for rec in self:
-            rec.l10n_latam_check_pair_color = colors.get(rec._origin.id, 0)
 
     @api.depends(
         "payment_method_code",
