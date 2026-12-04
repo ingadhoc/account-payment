@@ -312,24 +312,15 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
         self.assertEqual(last_operation.payment_type, "inbound")
         self.assertEqual(last_operation.payment_method_line_id.code, "in_third_party_checks")
 
-        # on the operations list, both payments of each pair share a color, and the deposit and the rejection differ
-        action = check.action_view_check_operations()
-        operations = self.env["account.payment"].with_context(**action["context"]).browse(action["domain"][0][2])
-        rejection = operations & (last_operation | last_operation.paired_internal_transfer_payment_id)
+        # on the operations list, the two payments of the deposit and of the rejection are named (and colored) after
+        # their operation, and the receipt after its own
+        operations = check._get_operations()
+        rejection = last_operation | last_operation.paired_internal_transfer_payment_id
         deposit = operations.filtered("paired_internal_transfer_payment_id") - rejection
-        self.assertEqual(len(rejection), 2)
-        self.assertEqual(len(deposit), 2)
-        rejection_colors = set(rejection.mapped("l10n_latam_check_pair_color"))
-        deposit_colors = set(deposit.mapped("l10n_latam_check_pair_color"))
-        self.assertEqual(len(rejection_colors), 1)
-        self.assertEqual(len(deposit_colors), 1)
-        self.assertNotIn(0, rejection_colors | deposit_colors)
-        self.assertNotEqual(rejection_colors, deposit_colors)
-        self.assertEqual(
-            set((operations - rejection - deposit).mapped("l10n_latam_check_pair_color")),
-            {0},
-            "The receipt has no pair",
-        )
+        # this rejected checks journal is not flagged as such, so the move to it reads as a transfer
+        self.assertEqual(set(rejection.mapped("l10n_latam_check_operation")), {"transfer_out", "transfer_in"})
+        self.assertEqual(set(deposit.mapped("l10n_latam_check_operation")), {"deposit_out", "deposit_in"})
+        self.assertEqual((operations - rejection - deposit).mapped("l10n_latam_check_operation"), ["received"])
 
     def test_internal_transfer_own_checks_bank_to_cash(self):
         bank_journal = self.company_bank_journal
