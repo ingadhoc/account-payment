@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from odoo import Command, _, api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 
 
 class AccountPayment(models.Model):
@@ -37,6 +37,30 @@ class AccountPayment(models.Model):
         string="Operation Pair",
         compute="_compute_l10n_latam_check_pair_color",
         help="Same color on the two payments of one internal transfer of checks.",
+    )
+
+    # Where the customer owes the checks returned to them (task 81428)
+    l10n_latam_check_return_debt = fields.Selection(
+        selection=[
+            ("return_receipt", "In the Return Receipt"),
+            ("invoice", "Reopen the Invoices"),
+        ],
+        string="Customer Debt",
+        default="return_receipt",
+        copy=False,
+        help="Where the customer owes the returned checks again. In the Return Receipt: this payment stays open as "
+        "the debt. Reopen the Invoices: the invoices the checks had paid are open again, starting from the one with "
+        "the latest due date, and this payment is reconciled with the receipt of the checks.",
+    )
+    l10n_latam_check_reopened_line_ids = fields.Many2many(
+        comodel_name="account.move.line",
+        relation="account_payment_l10n_latam_check_reopened_line_rel",
+        column1="payment_id",
+        column2="line_id",
+        string="Reopened Debts",
+        copy=False,
+        help="Debts that this return of checks left open again. If the return goes back to draft, they are "
+        "reconciled again with the receipt of the checks.",
     )
 
     @api.depends_context("l10n_latam_check_pair_colors")
@@ -176,6 +200,81 @@ class AccountPayment(models.Model):
             super(AccountPayment, others).action_post()
         if inbound_legs:
             super(AccountPayment, inbound_legs.with_context(l10n_ar_skip_remove_check=True)).action_post()
+
+        self.filtered(
+            lambda x: (
+                x.move_id.state == "posted"
+                and x.l10n_latam_check_return_debt == "invoice"
+                and x._is_l10n_latam_check_return()
+            )
+        )._l10n_latam_check_reopen_debts()
+
+    def _is_l10n_latam_check_return(self):
+        """The payment gives third party checks back to the customer that gave them."""
+        self.ensure_one()
+        return (
+            self.payment_type == "outbound"
+            and self.partner_type == "customer"
+            and not self.is_internal_transfer
+            and bool(self.l10n_latam_move_check_ids)
+        )
+
+    def _l10n_latam_check_reopen_debts(self):
+        """Leave open again the debts the returned checks had paid, instead of the debt of this return (task 81428).
+
+        The receipt of the checks is unreconciled from its debts, starting from the one with the latest due date,
+        until it frees the amount of the return. The return takes that amount of the receipt, and the rest of the
+        receipt goes back to the debts: the reconciliation pays the oldest due date first, so the ones left open
+        are the latest ones. Whatever the receipt had not applied (an advance) is taken first, without reopening
+        anything: the checks had paid that advance.
+        """
+        for rec in self:
+            receipt = rec.l10n_latam_move_check_ids.payment_id
+            if len(receipt) != 1:
+                raise UserError(_("To reopen the invoices, return together only checks received in the same receipt."))
+            return_lines = rec.move_id.line_ids.filtered(
+                lambda x: x.account_id.account_type == "asset_receivable" and not x.reconciled
+            )
+            receipt_lines = receipt.move_id.line_ids.filtered(
+                lambda x: x.account_id in return_lines.account_id and x.balance < 0
+            )
+            if not return_lines or not receipt_lines:
+                raise UserError(
+                    _(
+                        "The receipt %(receipt)s of the checks has no receivable to reconcile the return with: leave "
+                        "the debt in the return receipt.",
+                        receipt=receipt.display_name,
+                    )
+                )
+            partials = receipt_lines.matched_debit_ids
+            # the exchange difference entries of the reconciliation are not debts of the customer
+            partials = partials.filtered(lambda p: p.debit_move_id.move_id not in partials.exchange_move_id)
+
+            to_free = sum(return_lines.mapped("amount_residual")) + sum(receipt_lines.mapped("amount_residual"))
+            currency = rec.company_currency_id
+            reopened = self.env["account.move.line"]
+            freed = 0.0
+            for partial in partials.sorted(
+                lambda p: (p.debit_move_id.date_maturity or p.debit_move_id.date, p.id), reverse=True
+            ):
+                if currency.compare_amounts(freed, to_free) >= 0:
+                    break
+                reopened |= partial.debit_move_id
+                freed += partial.amount
+                partial.unlink()
+            if not reopened and currency.compare_amounts(to_free, 0.0) > 0:
+                raise UserError(
+                    _(
+                        "The receipt %(receipt)s of the checks has no invoice left to reopen: leave the debt in the "
+                        "return receipt.",
+                        receipt=receipt.display_name,
+                    )
+                )
+            # the return first, so it takes its whole amount before the debts get the rest of the receipt back
+            (return_lines | receipt_lines).filtered(lambda x: not x.reconciled).reconcile()
+            if reopened:
+                (receipt_lines | reopened).filtered(lambda x: not x.reconciled).reconcile()
+            rec.l10n_latam_check_reopened_line_ids = reopened
 
     def _get_check_operation_date(self):
         """Confirmation date that leaves this payment last in the chain of its checks.
@@ -324,7 +423,21 @@ class AccountPayment(models.Model):
                         )
                     )
 
+        reopening = self.filtered("l10n_latam_check_reopened_line_ids")
+
         super().action_draft()
+
+        # A return that reopened debts gives them their receipt back (task 81428). The reset to draft keeps the
+        # reconciliation of the return, so it is removed here.
+        for rec in reopening:
+            partials = rec.move_id.line_ids.filtered(
+                lambda x: x.account_id.account_type == "asset_receivable"
+            ).matched_credit_ids
+            receipt_lines = partials.credit_move_id
+            partials.unlink()
+            # a debt paid meanwhile by something else stays as it is, and so does the receipt
+            (receipt_lines | rec.l10n_latam_check_reopened_line_ids).filtered(lambda x: not x.reconciled).reconcile()
+            rec.l10n_latam_check_reopened_line_ids = False
 
     def _is_latam_check_transfer(self):
         self.ensure_one()
