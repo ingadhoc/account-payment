@@ -837,4 +837,26 @@ msgstr ""
 #. module: account_payment_loan
 #: model_terms:ir.ui.view,arch_db:account_payment_loan.view_account_loan_debt_report_form
 msgid "refinance loans"
+<<<<<<< c0a78004b1207ef3615ab53a715f3d20cff81f2c
 msgstr ""
+||||||| e762a083d4cbe685da28106ed6eeffeb406240d6
+msgstr "Refinanciar Préstamos"
+=======
+msgstr "Refinanciar Préstamos"
+
+#. module: account_payment_loan
+#. odoo-python
+#: code:addons/account_payment_loan/wizards/account_loan_register.py:0
+msgid "Go to the card"
+msgstr "Ir a la tarjeta"
+
+#. module: account_payment_loan
+#. odoo-python
+#: code:addons/account_payment_loan/wizards/account_loan_register.py:0
+msgid ""
+"The installment plan \"%(plan)s\" has the Divisor in 0; for a loan it must "
+"be 1 or more. Fix it on the card."
+msgstr ""
+"El plan de cuotas \"%(plan)s\" tiene el Divisor en 0; para un crédito tiene "
+"que ser 1 o más. Corregilo en la tarjeta."
+>>>>>>> c8d1c880df8ae199c7f47457e986850b1ab95bba
