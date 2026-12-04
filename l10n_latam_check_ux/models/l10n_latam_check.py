@@ -685,6 +685,14 @@ class l10nLatamAccountPaymentCheck(models.Model):
             _("Return Checks to Customer"), journal, method_line, partner_type="customer", partner=self.partner_id
         )
 
+    def _l10n_latam_check_company_amount(self, date=None):
+        """Amount of the checks in the currency of their company, at the date of the operation."""
+        date = date or fields.Date.context_today(self)
+        return sum(
+            check.currency_id._convert(check.amount, check.company_id.currency_id, check.company_id, date)
+            for check in self
+        )
+
     def _get_check_payment_form_action(self, name, journal, method_line, partner_type, partner, extra_context=None):
         # No default_company_id: the payment takes the company from the journal, and account_payment_pro makes the
         # partner read only when that key is in the context

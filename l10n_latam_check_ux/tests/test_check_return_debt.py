@@ -52,10 +52,12 @@ class TestCheckReturnDebt(LatamCheckCommon):
             (receipt.move_id.line_ids.filtered(lambda line: line.account_id == receivable) | debts).reconcile()
         return receipt, debts
 
-    def _reject(self, checks, **vals):
+    def _reject_wizard(self, checks, **vals):
         action = checks.action_check_reject()
-        wizard = self.env[action["res_model"]].with_context(**action["context"]).create({"date": self.today, **vals})
-        wizard.action_confirm()
+        return self.env[action["res_model"]].with_context(**action["context"]).create({"date": self.today, **vals})
+
+    def _reject(self, checks, **vals):
+        self._reject_wizard(checks, **vals).action_confirm()
         checks.invalidate_recordset()
         return checks[:1]._get_last_operation()
 
@@ -120,3 +122,41 @@ class TestCheckReturnDebt(LatamCheckCommon):
 
         with self.assertRaisesRegex(UserError, "same receipt"):
             customer_return.action_post()
+
+    def test_preview_shows_how_the_invoices_stay(self):
+        # returning the check of 700 frees both debts, and the 300 left of the receipt pays the old one first
+        receipt, debts = self._receive([700.0, 300.0], ["00081007", "00081008"], [(600.0, 30), (400.0, 5)])
+        old_debt, recent_debt = debts.sorted("date_maturity")
+        check = receipt.l10n_latam_new_check_ids.filtered(lambda c: c.amount == 700.0)
+
+        wizard = self._reject_wizard(check, return_to_customer=True, return_debt="invoice")
+        preview = str(wizard.return_debt_preview)
+        self.assertIn(old_debt.move_id.display_name, preview)
+        self.assertIn("Partially Paid", preview)
+        self.assertIn("Not Paid", preview)
+        self.assertFalse(
+            self._reject_wizard(check, return_to_customer=True).return_debt_preview,
+            "Keeping the debt in the return receipt reopens nothing to preview",
+        )
+
+        Payment = self.env["account.payment"]
+        expected = Payment._l10n_latam_check_reopen_result(Payment._l10n_latam_check_reopen_plan(receipt, 700.0))
+        wizard.action_confirm()
+
+        self.assertEqual(expected, {old_debt: (0.0, 300.0), recent_debt: (0.0, 400.0)})
+        self.assertEqual(old_debt.amount_residual, 300.0, "The preview is what the return does")
+        self.assertEqual(recent_debt.amount_residual, 400.0)
+
+    def test_payment_preview_needs_checks_of_one_receipt(self):
+        first, _debts = self._receive([100.0], ["00081009"], [(100.0, 10)])
+        second, _debts = self._receive([200.0], ["00081010"], [(200.0, 10)])
+        checks = first.l10n_latam_new_check_ids | second.l10n_latam_new_check_ids
+        self._reject(checks, return_to_customer=False)
+        action = checks.action_check_return()
+        customer_return = (
+            self.env["account.payment"]
+            .with_context(**action["context"])
+            .create({"amount": 300.0, "l10n_latam_check_return_debt": "invoice"})
+        )
+
+        self.assertIn("same receipt", str(customer_return.l10n_latam_check_return_preview))
