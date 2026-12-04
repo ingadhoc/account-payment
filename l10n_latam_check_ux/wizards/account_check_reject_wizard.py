@@ -34,6 +34,14 @@ class AccountCheckRejectWizard(models.TransientModel):
         help="Return the checks to the customer that gave them, with a debit for their amount. Unchecked, the checks "
         "stay in the rejected checks journal, to return them later with the Return to Customer action.",
     )
+    return_debt = fields.Selection(
+        selection=lambda self: self.env["account.payment"]._fields["l10n_latam_check_return_debt"].selection,
+        string="Customer Debt",
+        default="return_receipt",
+        help="Where the customer owes the returned checks again. In the Return Receipt: the return stays open as the "
+        "debt. Reopen the Invoices: the invoices the checks had paid are open again, starting from the one with the "
+        "latest due date.",
+    )
     case_description = fields.Char(
         compute="_compute_case_description",
         string="Action Summary",
@@ -65,7 +73,7 @@ class AccountCheckRejectWizard(models.TransientModel):
         for rec in self:
             rec.company_id = rec._get_checks().company_id[:1]
 
-    @api.depends("rejected_journal_id", "return_to_customer")
+    @api.depends("rejected_journal_id", "return_to_customer", "return_debt")
     def _compute_case_description(self):
         for rec in self:
             checks = rec._get_checks()
@@ -94,6 +102,8 @@ class AccountCheckRejectWizard(models.TransientModel):
                         _("%d deposited check(s): bank outgoing transfer + customer debit will be created.")
                         % len(deposited)
                     )
+                if rec.return_debt == "invoice":
+                    parts.append(_("The invoices the checks had paid are open again, instead of the customer debit."))
             else:
                 if on_hand:
                     parts.append(
@@ -317,6 +327,7 @@ class AccountCheckRejectWizard(models.TransientModel):
                 "payment_method_line_id": return_method.id,
                 "memo": memo,
                 "l10n_latam_move_check_ids": [Command.link(check.id)],
+                "l10n_latam_check_return_debt": self.return_debt,
                 **self._rejection_payment_vals(),
             }
         )
