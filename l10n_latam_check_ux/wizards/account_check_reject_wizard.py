@@ -10,12 +10,9 @@ from odoo.exceptions import UserError
 
 class AccountCheckRejectWizard(models.TransientModel):
     _name = "account.check.reject.wizard"
+    _inherit = "l10n_latam.check.return.mixin"
     _description = "Reject Third Party Check Wizard"
 
-    date = fields.Date(
-        default=fields.Date.context_today,
-        required=True,
-    )
     company_id = fields.Many2one(
         "res.company",
         compute="_compute_company_id",
@@ -65,7 +62,7 @@ class AccountCheckRejectWizard(models.TransientModel):
         for rec in self:
             rec.company_id = rec._get_checks().company_id[:1]
 
-    @api.depends("rejected_journal_id", "return_to_customer")
+    @api.depends("rejected_journal_id", "return_to_customer", "return_debt")
     def _compute_case_description(self):
         for rec in self:
             checks = rec._get_checks()
@@ -94,6 +91,8 @@ class AccountCheckRejectWizard(models.TransientModel):
                         _("%d deposited check(s): bank outgoing transfer + customer debit will be created.")
                         % len(deposited)
                     )
+                if rec.return_debt == "invoice":
+                    parts.append(_("The invoices the checks had paid are open again, instead of the customer debit."))
             else:
                 if on_hand:
                     parts.append(
@@ -107,8 +106,12 @@ class AccountCheckRejectWizard(models.TransientModel):
                 parts.append(_("The checks stay in the rejected checks journal, to return them to the customer later."))
             rec.case_description = "  ".join(parts) if parts else False
 
-    def _get_checks(self):
-        return self.env["l10n_latam.check"].browse(self.env.context.get("active_ids", []))
+    def _returns_to_customer(self):
+        return self.return_to_customer
+
+    @api.depends("return_to_customer")
+    def _compute_return_debt_preview(self):
+        return super()._compute_return_debt_preview()
 
     def _get_case_type(self, check):
         """Return 'on_hand' if the check is still in portfolio, 'endorsed' if it was given to a supplier,
@@ -183,7 +186,9 @@ class AccountCheckRejectWizard(models.TransientModel):
         if not self.return_to_customer:
             return
 
-        customer_payment = self._create_customer_return_payment(check)
+        customer_payment = self._create_customer_return_payment(
+            check, self.rejected_journal_id, _("Check rejection - customer debit: %s") % check.name
+        )
         customer_payment.action_post()
 
         # Ensure customer debit is the last operation by giving it a later operation date
@@ -192,18 +197,6 @@ class AccountCheckRejectWizard(models.TransientModel):
         )
         if operation_dates:
             customer_payment.l10n_latam_move_check_ids_operation_date = max(operation_dates) + timedelta(seconds=3)
-
-    def _rejection_payment_vals(self):
-        """Extra vals common to the payments created to register the check movement.
-
-        account_payment_pro (an optional dependency, not in this module's manifest) auto-fills
-        to_pay_move_line_ids on new payments with the partner's open debt. These payments only
-        register the check movement and must not reconcile existing debt, so we opt out via
-        skip_to_pay_autofill. The field only exists when account_payment_pro is installed.
-        """
-        if "skip_to_pay_autofill" in self.env["account.payment"]._fields:
-            return {"skip_to_pay_autofill": True}
-        return {}
 
     def _create_endorsed_recovery_payment(self, check):
         """Case A: Create inbound payment in rejected_journal to recover the check from the endorsee (vendor)."""
@@ -235,7 +228,7 @@ class AccountCheckRejectWizard(models.TransientModel):
                 "payment_method_line_id": inbound_method.id,
                 "memo": memo,
                 "l10n_latam_move_check_ids": [Command.link(check.id)],
-                **self._rejection_payment_vals(),
+                **self._check_payment_vals(),
             }
         )
 
@@ -284,61 +277,6 @@ class AccountCheckRejectWizard(models.TransientModel):
                 "payment_method_line_id": out_method.id,
                 "memo": memo,
                 "l10n_latam_move_check_ids": [Command.link(check.id)],
-                **self._rejection_payment_vals(),
+                **self._check_payment_vals(),
             }
         )
-
-    def _create_customer_return_payment(self, check):
-        """Create outbound payment from rejected_journal to return the check to the customer (generates AR debt)."""
-        available_outbound_methods = self.rejected_journal_id._get_available_payment_method_lines("outbound")
-        return_method = available_outbound_methods.filtered(lambda x: x.code == "return_third_party_checks")[:1]
-        if not return_method:
-            return_method = available_outbound_methods.filtered(lambda x: x.code == "out_third_party_checks")[:1]
-        if not return_method:
-            raise UserError(
-                _(
-                    "The journal '%s' needs an outbound payment method of type 'Return Third Party Check' "
-                    "or 'Third Party Check (out)' to return the rejected check to the customer and generate the debt."
-                )
-                % self.rejected_journal_id.display_name
-            )
-
-        customer = check.payment_id.partner_id
-        memo = _("Check rejection - customer debit: %s") % check.name
-        return self.env["account.payment"].create(
-            {
-                "date": self.date,
-                "amount": check.amount,
-                "currency_id": check.currency_id.id,
-                "partner_id": customer.id,
-                "payment_type": "outbound",
-                "partner_type": "customer",
-                "journal_id": self.rejected_journal_id.id,
-                "payment_method_line_id": return_method.id,
-                "memo": memo,
-                "l10n_latam_move_check_ids": [Command.link(check.id)],
-                **self._rejection_payment_vals(),
-            }
-        )
-
-    def _open_check_operations(self, checks):
-        """Open the check operations view for the rejected checks."""
-        # Collect all operations from all processed checks
-        all_operations = self.env["account.payment"]
-        for check in checks:
-            operations = (check.operation_ids + check.payment_id).filtered(
-                lambda x: x.state not in ["draft", "canceled"]
-            )
-            all_operations |= operations
-
-        return {
-            "name": _("Check Operations"),
-            "type": "ir.actions.act_window",
-            "res_model": "account.payment",
-            "views": [
-                (self.env.ref("l10n_latam_check.view_account_third_party_check_operations_tree").id, "list"),
-                (False, "form"),
-            ],
-            "context": {"create": False},
-            "domain": [("id", "in", all_operations.ids)],
-        }

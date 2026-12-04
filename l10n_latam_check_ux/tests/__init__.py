@@ -16,3 +16,4 @@ from . import test_check_bank
 from . import test_own_check_cancel
 from . import test_check_state_actions
 from . import test_check_observations
+from . import test_check_return_debt

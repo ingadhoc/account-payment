@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record model="ir.ui.view" id="account_check_return_wizard_form_view">
+        <field name="name">account.check.return.wizard.form</field>
+        <field name="model">account.check.return.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Return Checks to Customer">
+                <group>
+                    <field name="date"/>
+                    <field name="return_debt" widget="radio"/>
+                </group>
+                <div class="alert alert-info mb-3" role="status" invisible="not case_description">
+                    <field name="case_description" readonly="1"/>
+                </div>
+                <group string="Invoices After the Return" invisible="not return_debt_preview">
+                    <field name="return_debt_preview" nolabel="1" colspan="2" readonly="1"/>
+                </group>
+                <footer>
+                    <button string="Confirm" name="action_confirm" type="object" class="oe_highlight"/>
+                    or
+                    <button string="Cancel" class="oe_link" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_return_check_wizard" model="ir.actions.act_window">
+        <field name="name">Return Checks to Customer</field>
+        <field name="res_model">account.check.return.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

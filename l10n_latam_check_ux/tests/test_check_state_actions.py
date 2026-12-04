@@ -136,12 +136,7 @@ class TestCheckStateActions(LatamCheckCommon):
         self.assertEqual(checks.current_journal_id, self.rejected_journal)
         self.assertNotIn("returned", checks.operation_ids.mapped("l10n_latam_check_operation"), "No customer debit yet")
 
-        payment = (
-            self.env["account.payment"]
-            .with_context(**checks.action_check_return()["context"])
-            .create({"partner_id": self.partner.id})
-        )
-        payment.action_post()
+        self._wizard_from_action(checks.action_check_return(), {"date": self.today}).action_confirm()
         checks.invalidate_recordset()
         self.assertEqual(checks.mapped("check_state"), ["returned", "returned"])
 
@@ -322,36 +317,40 @@ class TestCheckStateActions(LatamCheckCommon):
     # ------------------------------------------------------------------
     # endorse and return open a draft payment with the checks loaded
     # ------------------------------------------------------------------
-    def test_endorse_and_return_prefill_the_payment(self):
-        # endorse takes checks in portfolio, and return the ones sitting in the rejected checks journal: the reject
-        # wizard returns them to the customer itself, so they get there by a transfer
-        rejected = self._receive([100.0, 200.0], ["00080093", "00080094"])
+    def test_endorse_prefills_the_payment(self):
+        checks = self._receive([100.0, 200.0], ["00080091", "00080092"])
+        context = checks.action_check_endorse()["context"]
+        self.assertNotIn("default_company_id", context, "With account_payment_pro the partner would be read only")
+        self.assertEqual(context["default_partner_type"], "supplier")
+        self.assertEqual(context["default_journal_id"], self.third_party_journal.id)
+        payment = self.env["account.payment"].with_context(**context).create({"partner_id": self.partner.id})
+        self.assertEqual(payment.state, "draft")
+        self.assertEqual(payment.payment_method_line_id.code, "out_third_party_checks")
+        self.assertEqual(payment.l10n_latam_move_check_ids, checks)
+        self.assertEqual(payment.amount, 300.0)
+
+    def test_return_opens_the_wizard_and_returns_each_check(self):
+        # the reject wizard returns the checks to the customer itself: here they get to the rejected checks journal
+        # by a transfer
+        checks = self._receive([100.0, 200.0], ["00080093", "00080094"])
         self._wizard_from_action(
-            rejected.action_check_transfer(), {"to_journal_id": self.rejected_journal.id}
+            checks.action_check_transfer(), {"to_journal_id": self.rejected_journal.id}
         )._create_payments()
-        rejected.invalidate_recordset()
-        for action, checks, journal, partner_type, code in (
-            (
-                "action_check_endorse",
-                self._receive([100.0, 200.0], ["00080091", "00080092"]),
-                self.third_party_journal,
-                "supplier",
-                "out_third_party_checks",
-            ),
-            ("action_check_return", rejected, self.rejected_journal, "customer", "out_third_party_checks"),
-        ):
-            with self.subTest(action=action):
-                context = getattr(checks, action)()["context"]
-                self.assertNotIn(
-                    "default_company_id", context, "With account_payment_pro the partner would be read only"
-                )
-                self.assertEqual(context["default_partner_type"], partner_type)
-                self.assertEqual(context["default_journal_id"], journal.id)
-                payment = self.env["account.payment"].with_context(**context).create({"partner_id": self.partner.id})
-                self.assertEqual(payment.state, "draft")
-                self.assertEqual(payment.payment_method_line_id.code, code)
-                self.assertEqual(payment.l10n_latam_move_check_ids, checks)
-                self.assertEqual(payment.amount, 300.0)
+        checks.invalidate_recordset()
+
+        action = checks.action_check_return()
+        self.assertEqual(action["res_model"], "account.check.return.wizard", "Not the payment form")
+        self._wizard_from_action(action, {"date": self.today}).action_confirm()
+
+        checks.invalidate_recordset()
+        self.assertEqual(checks.mapped("check_state"), ["returned", "returned"])
+        returns = checks.operation_ids.filtered(lambda op: op.l10n_latam_check_operation == "returned")
+        self.assertEqual(len(returns), 2, "One return per check, as when rejecting")
+        self.assertNotIn("draft", returns.mapped("state"), "Posted by the wizard")
+        self.assertEqual(returns.journal_id, self.rejected_journal)
+        self.assertEqual(returns.partner_id, self.partner)
+        self.assertEqual(set(returns.mapped("partner_type")), {"customer"})
+        self.assertEqual(set(returns.mapped("l10n_latam_check_return_debt")), {"return_receipt"})
 
     def test_endorse_requires_the_vendor(self):
         """Without a partner, l10n_latam_check posts the payment as an internal transfer, not as an endorsement.
