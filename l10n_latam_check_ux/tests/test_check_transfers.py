@@ -312,6 +312,16 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
         self.assertEqual(last_operation.payment_type, "inbound")
         self.assertEqual(last_operation.payment_method_line_id.code, "in_third_party_checks")
 
+        # on the operations list, the two payments of the deposit and of the rejection are named (and colored) after
+        # their operation, and the receipt after its own
+        operations = check._get_operations()
+        rejection = last_operation | last_operation.paired_internal_transfer_payment_id
+        deposit = operations.filtered("paired_internal_transfer_payment_id") - rejection
+        # this rejected checks journal is not flagged as such, so the move to it reads as a transfer
+        self.assertEqual(set(rejection.mapped("l10n_latam_check_operation")), {"transfer_out", "transfer_in"})
+        self.assertEqual(set(deposit.mapped("l10n_latam_check_operation")), {"deposit_out", "deposit_in"})
+        self.assertEqual((operations - rejection - deposit).mapped("l10n_latam_check_operation"), ["received"])
+
     def test_internal_transfer_own_checks_bank_to_cash(self):
         bank_journal = self.company_bank_journal
         cash_journal = self.env["account.journal"].search(
