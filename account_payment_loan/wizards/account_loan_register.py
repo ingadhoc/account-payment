@@ -1,6 +1,6 @@
 from dateutil.relativedelta import relativedelta
 from odoo import Command, _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import RedirectWarning, UserError
 
 
 class AccountLoanRegister(models.TransientModel):
@@ -55,7 +55,27 @@ class AccountLoanRegister(models.TransientModel):
         readonly=False,
     )
 
+    def _check_installment_divisor(self):
+        plan = self.installment_id
+        if plan and plan.divisor < 1:
+            raise RedirectWarning(
+                _(
+                    'The installment plan "%(plan)s" has the Divisor in 0; for a loan it must be 1 or more. '
+                    "Fix it on the card.",
+                    plan=plan.name,
+                ),
+                {
+                    "type": "ir.actions.act_window",
+                    "res_model": "account.card",
+                    "res_id": plan.card_id.id,
+                    "view_mode": "form",
+                    "views": [(False, "form")],
+                },
+                _("Go to the card"),
+            )
+
     def _get_loan_installemnts(self):
+        self._check_installment_divisor()
         installments = []
         amount_total = self.amount * self.installment_id.surcharge_coefficient
         for divisor in range(1, self.installment_id.divisor + 1):
@@ -76,6 +96,7 @@ class AccountLoanRegister(models.TransientModel):
     def _compute_loan_description(self):
         with_instament = self.filtered("installment_id")
         for record in with_instament:
+            record._check_installment_divisor()
             record.loan_description = self.env["ir.ui.view"]._render_template(
                 "account_payment_loan.loan_description", {"doc": record}
             )
