@@ -24,6 +24,7 @@ class AccountPayment(models.Model):
         return res
 
     def action_post(self):
+        self.filtered(lambda x: x.state != "canceled")._check_before_post()
         # si no tengo nombre y tengo talonario de recibo, numeramos con el talonario
         # account_payment_pro skips canceled payments, so they must not take a number.
         for rec in self.filtered(

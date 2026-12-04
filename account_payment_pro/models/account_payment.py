@@ -1407,13 +1407,17 @@ class AccountPayment(models.Model):
                     to_reconcile_aml = to_reconcile_aml.sudo()
                 to_reconcile_aml.reconcile()
 
+    def _check_before_post(self):
+        """Run pre-posting validations before sequence numbers are assigned."""
+        # The scope may have changed since the lines were loaded, and the read rules silently hide what fell out of it.
+        self.invalidate_recordset(["to_pay_move_line_ids"])
+        self.sudo().check_to_pay_lines()
+
     def action_post(self):
         # The list view "Post Payments" action calls this on every selected payment, and the core sets
         # the ones with a cash outstanding account to paid whatever their state. Canceled ones are skipped.
         to_post = self.filtered(lambda x: x.state != "canceled")
-        # The scope may have changed since the lines were loaded, and the read rules silently hide what fell out of it.
-        to_post.invalidate_recordset(["to_pay_move_line_ids"])
-        to_post.sudo().check_to_pay_lines()
+        to_post._check_before_post()
         res = super(AccountPayment, to_post).action_post()
         to_post._check_to_pay_lines_account()
         to_post._reconcile_after_post()
