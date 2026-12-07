@@ -46,6 +46,9 @@ class AccountPayment(models.Model):
                 name = rec.receiptbook_id.with_context(ir_sequence_date=rec.date).sequence_id.next_by_id()
                 prefix = rec.receiptbook_id.document_type_id.doc_code_prefix
                 rec.name = ("%s %s" % (prefix, name)) if prefix else (name or "/")
+            # The register wizard creates the move before the payment is numbered.
+            if rec.move_id.state == "draft" and rec.move_id.name != rec.name:
+                rec.move_id.name = rec.name
 
         res = super().action_post()
         # Reincorporamos el seteo del l10n_latam_document_type_id para el caso de usar talonario de recibo
