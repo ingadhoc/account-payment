@@ -160,3 +160,31 @@ class TestCheckReturnDebt(LatamCheckCommon):
         )
 
         self.assertIn("same receipt", str(customer_return.l10n_latam_check_return_preview))
+
+    def test_returns_of_two_checks_of_one_receipt_reopen_the_invoice(self):
+        # the second return reopens the invoice, not the debt of the first return reconciled with the receipt
+        for together in (False, True):
+            with self.subTest(together=together):
+                numbers = ["00081011", "00081012"] if together else ["00081013", "00081014"]
+                receipt, debt = self._receive([400.0, 600.0], numbers, [(1000.0, 10)])
+                first, second = receipt.l10n_latam_new_check_ids.sorted("amount")
+                if together:
+                    wizard = self._reject_wizard(first | second, return_to_customer=True, return_debt="invoice")
+                    self.assertIn("Not Paid", str(wizard.return_debt_preview))
+                    wizard.action_confirm()
+                    returns = (first | second).operation_ids.filtered("l10n_latam_check_reopened_line_ids")
+                else:
+                    returns = self._reject(first, return_to_customer=True, return_debt="invoice")
+                    self.assertEqual(debt.amount_residual, 400.0)
+                    preview = str(
+                        self._reject_wizard(second, return_to_customer=True, return_debt="invoice").return_debt_preview
+                    )
+                    self.assertIn(debt.move_id.display_name, preview)
+                    self.assertNotIn(returns.move_id.display_name, preview, "An earlier return is not an invoice")
+                    returns |= self._reject(second, return_to_customer=True, return_debt="invoice")
+
+                self.assertEqual(debt.amount_residual, 1000.0, "The invoice is open for both checks")
+                self.assertFalse(sum(self._receivable_residual(r) for r in returns), "No debt stays in the returns")
+                self.assertFalse(self._receivable_residual(receipt))
+                self.assertEqual(len(returns), 2)
+                self.assertEqual(returns.l10n_latam_check_reopened_line_ids, debt)

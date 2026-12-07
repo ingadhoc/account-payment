@@ -270,6 +270,14 @@ class AccountPayment(models.Model):
         partials = receipt_lines.matched_debit_ids
         # the exchange difference entries of the reconciliation are not debts of the customer
         partials = partials.filtered(lambda p: p.debit_move_id.move_id not in partials.exchange_move_id)
+        # an earlier return of checks of this receipt that reopened its invoices is not a debt to reopen: it took
+        # its share of the receipt, and the invoices it reopened are the ones to keep open
+        partials = partials.filtered(
+            lambda p: not (
+                p.debit_move_id.payment_id.l10n_latam_check_return_debt == "invoice"
+                and p.debit_move_id.payment_id._is_l10n_latam_check_return()
+            )
+        )
         freed = 0.0
         for partial in partials.sorted(
             lambda p: (p.debit_move_id.date_maturity or p.debit_move_id.date, p.id), reverse=True
