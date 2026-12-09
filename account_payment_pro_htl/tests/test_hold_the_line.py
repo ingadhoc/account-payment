@@ -100,6 +100,10 @@ class TestHoldTheLine(HoldTheLineMixin, AccountTestInvoicingCommon):
         self.assertIn('create="false"', view["arch"])
         self.assertIn("action_htl_new_payment", view["arch"])
 
+    def test_new_button_replaces_the_form_create(self):
+        view = self.env["account.payment"].get_view(view_type="form")
+        self.assertIn('js_class="htl_payment_form"', view["arch"])
+
     def test_changing_partner_follows_new_debt(self):
         receipt = self._receipt_form()
         receipt.amount = 1_000_000

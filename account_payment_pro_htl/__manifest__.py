@@ -15,6 +15,11 @@
     "data": [
         "views/account_payment_views.xml",
     ],
+    "assets": {
+        "web.assets_backend": [
+            "account_payment_pro_htl/static/src/views/payment_form_view.js",
+        ],
+    },
     "installable": True,
     "auto_install": False,
     "application": False,
