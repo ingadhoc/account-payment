@@ -33,7 +33,7 @@
 
     <t t-name="l10n_latam_check_ux.CheckListRenderer" t-inherit="web.ListRenderer" t-inherit-mode="primary">
         <xpath expr="//div[hasclass('o_list_renderer')]" position="before">
-            <CheckDashboard section="this.checkDashboardSection" t-key="this.props.list.id"/>
+            <CheckDashboard section="this.checkDashboardSection" domain="this.checkDashboardDomain" t-key="this.props.list.id"/>
         </xpath>
     </t>
 </templates>

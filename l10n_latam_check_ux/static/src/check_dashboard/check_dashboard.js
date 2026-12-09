@@ -14,7 +14,7 @@ import { Component, onWillStart, proxy, t, usePlugin, useProps } from "@odoo/owl
 export class CheckDashboard extends Component {
     static template = "l10n_latam_check_ux.CheckDashboard";
 
-    props = useProps({ section: t.string() });
+    props = useProps({ section: t.string(), domain: t.array().optional() });
     orm = usePlugin(ORM);
 
     setup() {
@@ -23,6 +23,7 @@ export class CheckDashboard extends Component {
         onWillStart(async () => {
             this.state.cards = await this.orm.call("l10n_latam.check", "get_check_dashboard_data", [
                 this.props.section,
+                this.props.domain,
             ]);
         });
     }
@@ -55,11 +56,17 @@ export class ThirdPartyCheckListRenderer extends ListRenderer {
     get checkDashboardSection() {
         return "third_party";
     }
+
+    /** In a dialog the cards count only the checks it lists, not every check of the section. */
+    get checkDashboardDomain() {
+        return this.env.inDialog ? this.env.searchModel.globalDomain : undefined;
+    }
 }
 
 export class OwnCheckListRenderer extends ThirdPartyCheckListRenderer {
     get checkDashboardSection() {
-        return "own";
+        // the dialog to add third party checks to a payment opens this list, the default one of the model
+        return this.props.list.context.check_dashboard_section || "own";
     }
 }
 

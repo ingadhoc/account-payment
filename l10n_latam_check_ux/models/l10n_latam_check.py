@@ -731,15 +731,18 @@ class l10nLatamAccountPaymentCheck(models.Model):
         return [("payment_date", ">=", today), ("payment_date", "<=", today + timedelta(days=7))]
 
     @api.model
-    def get_check_dashboard_data(self, section_key):
+    def get_check_dashboard_data(self, section_key, domain=None):
         """Cards of the KPIs shown on top of a checks list: count and amount per state, for the active companies.
 
         Amounts are grouped by currency: checks in different currencies are never added up. Each card carries the
         names of the search filters that show its checks.
+
+        :param domain: the checks a dialog lists, e.g. the ones that can be added to a payment. The cards count only
+            those.
         """
         section = self._get_dashboard_sections()[section_key]
         state_labels = dict(self._fields["check_state"]._description_selection(self.env))
-        base_domain = [("company_id", "in", self.env.companies.ids)] + section["domain"]
+        base_domain = [("company_id", "in", self.env.companies.ids)] + section["domain"] + (domain or [])
         filters = section["filters"]
         cards = {
             state: {
