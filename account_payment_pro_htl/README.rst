@@ -22,18 +22,15 @@ With this module, the "New" button of the payments list creates the draft right 
 and opens it, so the payment already has an id and keeps the amount loaded by the
 user, by the checks or by an integration. The difference is shown.
 
-The amount still follows the debt only while it was proposed by the system, or when
-the partner changes:
+The amount still follows the debt in two cases:
 
-#. The amount is zero (for example, right after choosing the partner).
 #. The amount is the one proposed by "Register Payment" from an invoice, so the
    currency rate correction keeps working. That payment is opened by the invoice,
    not by the "New" button.
 #. The partner changes: the new partner brings a new debt and the amount follows it.
 
-In a database that reconciles in company currency, when the debt currency is not the
-payment currency, a new rate (changing the date or editing the rate) keeps the amount
-in debt currency and moves the payment amount.
+In a vendor payment, a change in the withholdings doesn't change the amount loaded
+by the user.
 
 Known limitation: if the user types the same amount that "Register Payment"
 proposed, it is taken as proposed and it still follows the debt.
@@ -65,9 +62,6 @@ To use this module, you need to:
 #. Have the setting 'Use payment pro module' activated for your company.
 #. Click "New" in the payments list and load the amount.
 #. Add or remove debt lines: the amount doesn't change.
-
-Supplier payments with automatic withholdings are out of scope: the withholdings
-still adjust the amount.
 
 .. image:: https://odoo-community.org/website/image/ir.attachment/5784_f2813bd/datas
    :alt: Try me on Runbot
