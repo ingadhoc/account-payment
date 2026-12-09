@@ -21,16 +21,6 @@ msgid "Display Name"
 msgstr ""
 
 #. module: account_payment_pro_htl
-#: model:ir.model.fields,field_description:account_payment_pro_htl.field_account_payment__htl_prev_currency_id
-msgid "Htl Prev Currency"
-msgstr ""
-
-#. module: account_payment_pro_htl
-#: model:ir.model.fields,field_description:account_payment_pro_htl.field_account_payment__htl_prev_rate
-msgid "Htl Prev Rate"
-msgstr ""
-
-#. module: account_payment_pro_htl
 #: model:ir.model.fields,field_description:account_payment_pro_htl.field_account_payment__id
 msgid "ID"
 msgstr ""
