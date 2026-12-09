@@ -6,14 +6,7 @@ class AccountPayment(models.Model):
 
     def action_htl_new_payment(self):
         """Create the draft right away and open it: a saved payment keeps the amount loaded by the user."""
-        payment = self.create({})
-        return {
-            "type": "ir.actions.act_window",
-            "res_model": "account.payment",
-            "res_id": payment.id,
-            "views": [(False, "form")],
-            "target": "current",
-        }
+        return self.create({})._get_records_action()
 
     def _htl_follows_debt(self):
         """Payments whose amount may still follow the debt: those with an amount proposed by
@@ -27,10 +20,11 @@ class AccountPayment(models.Model):
 
     @api.onchange("partner_id")
     def _onchange_partner_id_follow_debt(self):
-        """A new partner brings a new debt: the amount follows it."""
+        """A new partner brings a new debt: the amount follows it. Unsaved payments are left to the standard."""
         for rec in self:
             if (
-                rec.state == "draft"
+                rec._origin.id
+                and rec.state == "draft"
                 and rec.use_payment_pro
                 and rec.currency_id
                 and rec.to_pay_move_line_ids

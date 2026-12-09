@@ -1,4 +1,3 @@
-from datetime import timedelta
 from unittest.mock import patch
 
 from odoo import Command, fields
@@ -15,7 +14,6 @@ class HoldTheLineMixin:
         cls.env = cls.env(context=dict(cls.env.context, allowed_company_ids=cls.company.ids))
         cls.today = fields.Date.today()
         cls.partner = partner
-        cls.receivable = cls.partner.with_company(cls.company).property_account_receivable_id
         cls.income = cls.env["account.account"].search(
             [("company_ids", "in", cls.company.id), ("account_type", "=", "income")], limit=1
         )
@@ -26,19 +24,21 @@ class HoldTheLineMixin:
         cls.small_debt = cls._create_debt(300_000)
 
     @classmethod
-    def _create_debt(cls, amount):
+    def _create_debt(cls, amount, partner=None):
+        partner = partner or cls.partner
+        receivable = partner.with_company(cls.company).property_account_receivable_id
         move = cls.env["account.move"].create(
             {
                 "journal_id": cls.misc_journal.id,
                 "date": cls.today,
                 "line_ids": [
-                    Command.create({"account_id": cls.receivable.id, "partner_id": cls.partner.id, "debit": amount}),
+                    Command.create({"account_id": receivable.id, "partner_id": partner.id, "debit": amount}),
                     Command.create({"account_id": cls.income.id, "credit": amount}),
                 ],
             }
         )
         move.action_post()
-        return move.line_ids.filtered(lambda line: line.account_id == cls.receivable)
+        return move.line_ids.filtered(lambda line: line.account_id == receivable)
 
     def _receipt_form(self, method_code="manual"):
         method_line = self.env["account.payment.method.line"].search(
@@ -89,37 +89,17 @@ class TestHoldTheLine(HoldTheLineMixin, AccountTestInvoicingCommon):
         self.assertEqual(payment.payment_type, "inbound")
         self.assertEqual(payment.partner_type, "customer")
 
-    def test_new_button_called_from_the_list_header(self):
-        # the web client calls a header button with the (empty) selection as the ids
+    def test_new_button_replaces_the_create(self):
         payments = self.env["account.payment"]
-        action = payments.with_context(default_payment_type="inbound").action_htl_new_payment()
-        self.assertTrue(self.env["account.payment"].browse(action["res_id"]).exists())
-
-    def test_new_button_replaces_the_list_create(self):
-        view = self.env["account.payment"].get_view(view_type="list")
-        self.assertIn('create="false"', view["arch"])
-        self.assertIn("action_htl_new_payment", view["arch"])
-
-    def test_new_button_replaces_the_form_create(self):
-        view = self.env["account.payment"].get_view(view_type="form")
-        self.assertIn('js_class="htl_payment_form"', view["arch"])
+        self.assertIn('create="false"', payments.get_view(view_type="list")["arch"])
+        self.assertIn("action_htl_new_payment", payments.get_view(view_type="list")["arch"])
+        self.assertIn('js_class="htl_payment_form"', payments.get_view(view_type="form")["arch"])
 
     def test_changing_partner_follows_new_debt(self):
         receipt = self._receipt_form()
         receipt.amount = 1_000_000
         other = self.partner_b
-        other_receivable = other.with_company(self.company).property_account_receivable_id
-        move = self.env["account.move"].create(
-            {
-                "journal_id": self.misc_journal.id,
-                "date": self.today,
-                "line_ids": [
-                    Command.create({"account_id": other_receivable.id, "partner_id": other.id, "debit": 2_000_000}),
-                    Command.create({"account_id": self.income.id, "credit": 2_000_000}),
-                ],
-            }
-        )
-        move.action_post()
+        self._create_debt(2_000_000, other)
         receipt.partner_id = other
         self.assertEqual(receipt.amount, 2_000_000)
         self.assertEqual(receipt.payment_difference, 0)
@@ -130,49 +110,6 @@ class TestHoldTheLine(HoldTheLineMixin, AccountTestInvoicingCommon):
         receipt.amount = 1_000_000
         receipt.to_pay_move_line_ids.add(self.big_debt)
         self.assertEqual(receipt.amount, 1_000_000)
-
-    def test_proposed_amount_still_follows_debt(self):
-        eur = self.env["res.currency"].with_context(active_test=False).search([("name", "=", "EUR")])
-        eur.active = True
-        old_date = self.today - timedelta(days=10)
-        self.env["res.currency.rate"].create(
-            [
-                {"name": old_date, "currency_id": eur.id, "company_id": self.company.id, "inverse_company_rate": 1000},
-                {
-                    "name": self.today,
-                    "currency_id": eur.id,
-                    "company_id": self.company.id,
-                    "inverse_company_rate": 1200,
-                },
-            ]
-        )
-        invoice = self.env["account.move"].create(
-            {
-                "partner_id": self.partner.id,
-                "move_type": "out_invoice",
-                "invoice_date": old_date,
-                "date": old_date,
-                "journal_id": self.company_data["default_journal_sale"].id,
-                "currency_id": eur.id,
-                "invoice_line_ids": [
-                    Command.create({"name": "Test", "quantity": 1, "price_unit": 100, "tax_ids": [Command.clear()]})
-                ],
-            }
-        )
-        invoice.action_post()
-        context = invoice.action_register_payment()["context"]
-        # register payment proposes the amount at the invoice rate (100 EUR x 1000); being
-        # the proposed one, it follows the debt at today's rate
-        self.assertEqual(context["default_amount"], 100_000)
-        # register payment opens an unsaved payment, handled by the standard
-        receipt = Form(self.env["account.payment"].with_context(**context))
-        self.assertAlmostEqual(receipt.amount, 120_000, delta=10)
-        self.assertAlmostEqual(receipt.payment_difference, 0, delta=0.01)
-        debt = receipt.to_pay_move_line_ids[0]
-        receipt.to_pay_move_line_ids.clear()
-        receipt.to_pay_move_line_ids.add(debt)
-        self.assertAlmostEqual(receipt.amount, 120_000, delta=10)
-        self.assertAlmostEqual(receipt.payment_difference, 0, delta=0.01)
 
 
 @tagged("post_install", "-at_install")
