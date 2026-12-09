@@ -30,13 +30,16 @@ The module offers two methods for calculating due dates:
 - **Terms & Conditions**: Default loan terms added to the loan description.
 
 ### Branches
-- Branches use the loan settings (journal, interest rate and accounts) of their parent company, unless they set their own.
+- The journal and the interest and extra charges accounts fall back to the closest parent company that has them set, so a branch only configures what it wants to differ.
+- The late payment interest rate is not inherited: each branch applies its own rate, and a branch that leaves it empty charges no late payment interest.
 
 ## Configuration
 
 ### 1. Company Configuration
 
-On installation, and when a chart of accounts is loaded, the module creates the "Personal Loans" journal (code LOA) and the accounts "Account Receivable Loan", "Account Interest Loan" and "Account Extra Charges Loan", and sets them in the company.
+On installation, and every time a chart of accounts is loaded, the module creates the "Personal Loans" journal (code LOA) and the accounts "Account Receivable Loan", "Account Interest Loan" and "Account Extra Charges Loan" on the root company, and points its settings at them. Branches get none of their own.
+
+Loading the chart of accounts again re-applies those three settings and the default account of the LOA journal, so a journal or an account picked by hand on the root company is replaced. Branch settings and the late payment interest rate are never written by the module: they are always set by hand.
 
 Go to **Accounting > Configuration > Settings**, section **Loan Settings** (under Default Accounts), to review them:
 
@@ -129,7 +132,7 @@ This module requires the following modules:
 
 - Interest calculation is performed automatically on draft payments.
 - Loans can be refinanced including existing debt.
-- The module uses the `post_init_hook` for initialization.
+- The journal and the accounts come from the chart template, so they are set up both when the module is installed and when a chart of accounts is loaded.
 - Compatible with Odoo 20.0.
 
 ## Author
