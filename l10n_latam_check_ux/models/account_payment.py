@@ -364,7 +364,7 @@ class AccountPayment(models.Model):
             preview += Markup(
                 "<table class='table table-sm mb-0'><thead><tr><th>%s</th><th>%s</th><th class='text-end'>%s</th>"
                 "<th class='text-end'>%s</th><th>%s</th></tr></thead><tbody>%s</tbody></table>"
-            ) % (_("Invoice"), _("Due Date"), _("Open Now"), _("Open After"), _("Status"), Markup().join(rows))
+            ) % (_("Invoice"), _("Due Date"), _("Open Now"), _("Open After"), _("Status After"), Markup().join(rows))
         if advance:
             preview += Markup("<p class='mb-0'>%s</p>") % _(
                 "The checks paid an advance of the receipt: the return takes it and no invoice is reopened."
