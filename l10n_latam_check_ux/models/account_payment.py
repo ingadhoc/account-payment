@@ -536,6 +536,7 @@ class AccountPayment(models.Model):
         # Only a confirmed operation after this payment blocks it. A canceled payment is out of the
         # chain, so the last operation can be an earlier one, and a payment canceled without ever
         # being confirmed has no operation date and never blocks.
+        blocked = []
         for rec in self:
             if not rec.l10n_latam_move_check_ids_operation_date:
                 continue
@@ -547,11 +548,23 @@ class AccountPayment(models.Model):
                     and rec != last_operation
                     and (last_operation.l10n_latam_move_check_ids_operation_date, last_operation._origin.id) > rec_key
                 ):
-                    raise ValidationError(
+                    blocked.append((rec, check, last_operation))
+        if blocked:
+            raise ValidationError(
+                self.env._(
+                    "You can't re-open a payment if its checks have been moved by a later operation. "
+                    "Please undo that operation first.\nChecks:\n%s",
+                    "\n".join(
                         self.env._(
-                            "You cannot reset this operation to draft because it is not the last operation for the checks."
+                            "* %(check)s: from %(origin)s to %(destination)s",
+                            check=check.display_name,
+                            origin=rec._get_check_origin_name(),
+                            destination=check.current_journal_id.display_name or operation.partner_id.display_name,
                         )
-                    )
+                        for rec, check, operation in blocked
+                    ),
+                )
+            )
 
         reopening = self.filtered("l10n_latam_check_reopened_line_ids")
 
@@ -568,6 +581,11 @@ class AccountPayment(models.Model):
             # a debt paid meanwhile by something else stays as it is, and so does the receipt
             (receipt_lines | rec.l10n_latam_check_reopened_line_ids).filtered(lambda x: not x.reconciled).reconcile()
             rec.l10n_latam_check_reopened_line_ids = False
+
+    def _get_check_origin_name(self):
+        """Where this payment leaves its checks: the wallet that receives them, or the partner they go to."""
+        self.ensure_one()
+        return self.journal_id.display_name if self.payment_type == "inbound" else self.partner_id.display_name
 
     def _is_latam_check_transfer(self):
         self.ensure_one()
