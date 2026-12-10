@@ -91,9 +91,12 @@ class TestHoldTheLine(HoldTheLineMixin, AccountTestInvoicingCommon):
 
     def test_new_button_replaces_the_create(self):
         payments = self.env["account.payment"]
-        self.assertIn('create="false"', payments.get_view(view_type="list")["arch"])
-        self.assertIn("action_htl_new_payment", payments.get_view(view_type="list")["arch"])
-        self.assertIn('js_class="htl_payment_form"', payments.get_view(view_type="form")["arch"])
+        # Other modules add primary views that win the default lookup, so ask for the ones the menus open
+        list_arch = payments.get_view(self.env.ref("account.view_account_payment_tree").id, "list")["arch"]
+        form_arch = payments.get_view(self.env.ref("account.view_account_payment_form").id, "form")["arch"]
+        self.assertIn('create="false"', list_arch)
+        self.assertIn("action_htl_new_payment", list_arch)
+        self.assertIn('js_class="htl_payment_form"', form_arch)
 
     def test_changing_partner_follows_new_debt(self):
         receipt = self._receipt_form()
