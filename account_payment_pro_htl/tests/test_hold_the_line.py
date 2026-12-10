@@ -49,7 +49,7 @@ class HoldTheLineMixin:
             ],
             limit=1,
         )
-        receipt = Form(self._new_saved_payment())
+        receipt = Form(self._new_saved_payment().with_context(htl_hold_amount=True))
         receipt.partner_id = self.partner
         receipt.journal_id = method_line.journal_id
         receipt.payment_method_line_id = method_line
@@ -135,8 +135,12 @@ class TestHoldTheLineChecks(HoldTheLineMixin, TestArCommon):
         payment.action_post()
         self.assertIn(payment.state, ("in_process", "paid"))
 
-    def _withholdings_adjusted(self, **vals):
-        payment = self.env["account.payment"].new({"currency_id": self.company.currency_id.id, **vals})
+    def _withholdings_adjusted(self, hold=True, **vals):
+        payment = (
+            self.env["account.payment"]
+            .with_context(htl_hold_amount=hold)
+            .new({"currency_id": self.company.currency_id.id, **vals})
+        )
         parent = "odoo.addons.l10n_ar_tax.models.account_payment.AccountPayment._onchange_withholdings"
         with patch(parent, autospec=True) as standard:
             payment._onchange_withholdings()
@@ -147,3 +151,6 @@ class TestHoldTheLineChecks(HoldTheLineMixin, TestArCommon):
 
     def test_withholdings_adjust_empty_amount(self):
         self.assertTrue(self._withholdings_adjusted(amount=0))
+
+    def test_withholdings_adjust_loaded_amount_outside_the_form(self):
+        self.assertTrue(self._withholdings_adjusted(hold=False, amount=1_000_000))

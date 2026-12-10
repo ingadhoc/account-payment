@@ -3,6 +3,15 @@ import { FormController } from "@web/views/form/form_controller";
 import { formView } from "@web/views/form/form_view";
 import { executeButtonCallback } from "@web/views/view_button/view_button_hook";
 
+// the hold only applies to what the user does in this form: every load resets the context
+export class HoldTheLineModel extends formView.Model {
+    _getNextConfig(currentConfig, params) {
+        const config = super._getNextConfig(currentConfig, params);
+        config.context.htl_hold_amount = true;
+        return config;
+    }
+}
+
 export class HoldTheLineFormController extends FormController {
     async create() {
         const dirty = await this.model.root.isDirty();
@@ -23,4 +32,5 @@ export class HoldTheLineFormController extends FormController {
 registry.category("views").add("htl_payment_form", {
     ...formView,
     Controller: HoldTheLineFormController,
+    Model: HoldTheLineModel,
 });

@@ -32,6 +32,10 @@ The amount still follows the debt in two cases:
 In a vendor payment, a change in the withholdings doesn't change the amount loaded
 by the user.
 
+All of this only applies to what the user does in the payment form. Code that
+changes payments without the form (wizards, imports, other modules) keeps the
+standard behavior.
+
 Known limitation: if the user types the same amount that "Register Payment"
 proposed, it is taken as proposed and it still follows the debt.
 
