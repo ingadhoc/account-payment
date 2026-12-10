@@ -776,12 +776,7 @@ class l10nLatamAccountPaymentCheck(models.Model):
 
         A check is rejected into a journal of its own company, so a company without one cannot reject checks.
         """
-        with_journal = (
-            self.env["account.journal"]
-            .search([("l10n_latam_rejected_checks", "=", True), ("company_id", "in", self.env.companies.ids)])
-            .company_id
-        )
-        missing = self.env.companies - with_journal
+        missing = self.env["account.journal"]._l10n_latam_check_companies_without_rejected_journal(self.env.companies)
         if not missing:
             return {}
         if len(self.env.companies) == 1:

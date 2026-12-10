@@ -48,6 +48,14 @@ class AccountJournal(models.Model):
         )
         self.browse(data.mapped("res_id")).exists().l10n_latam_rejected_checks = True
 
+    @api.model
+    def _l10n_latam_check_companies_without_rejected_journal(self, companies):
+        """The companies that cannot reject checks: a check is rejected into a journal of its own company."""
+        return (
+            companies
+            - self.search([("l10n_latam_rejected_checks", "=", True), ("company_id", "in", companies.ids)]).company_id
+        )
+
     def _get_check_transfer_destination_lines(self):
         """Inbound lines that can receive the checks of a transfer on this journal.
 
