@@ -397,6 +397,21 @@ class TestCheckStateActions(LatamCheckCommon):
         self.assertNotIn("rejected", counts)
         self.assertTrue(all(counts.values()), "A card without checks is not shown in a dialog")
 
+    def test_reject_wizard_warns_without_a_rejected_checks_journal(self):
+        check = self._receive([100.0], ["00080151"])
+        wizard = self._wizard_from_action(check.action_check_reject(), {"date": self.today})
+        self.assertFalse(wizard.missing_rejected_journal)
+
+        # also the one of the chart of accounts, if the company has it
+        self.env["account.journal"].search(
+            [("l10n_latam_rejected_checks", "=", True), ("company_id", "=", self.company.id)]
+        ).l10n_latam_rejected_checks = False
+        wizard = self._wizard_from_action(
+            check.action_check_reject(), {"date": self.today, "rejected_journal_id": self.rejected_journal.id}
+        )
+        self.assertTrue(wizard.missing_rejected_journal)
+        self.assertIn(("company_id", "in", self.company.ids), wizard.action_open_rejected_checks_journals()["domain"])
+
     def test_the_rejected_checks_journal_of_the_chart_comes_flagged(self):
         company = self.env["res.company"].create({"name": "AR rejected", "country_id": self.env.ref("base.ar").id})
         journals = self.env["account.chart.template"].with_company(company)._get_latam_check_account_journal("ar_ri")

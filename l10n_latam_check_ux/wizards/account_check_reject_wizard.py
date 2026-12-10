@@ -22,8 +22,9 @@ class AccountCheckRejectWizard(models.TransientModel):
         "account.journal",
         string="Rejected Checks Journal",
         required=True,
-        domain="[('type', 'in', ('bank', 'cash')), ('company_id', '=', company_id)]",
-        help="Journal used for rejected third-party checks (e.g. 'Cheques de Terceros Rechazados').",
+        domain="[('l10n_latam_rejected_checks', '=', True), ('company_id', '=', company_id)]",
+        help="Journal used for rejected third-party checks (e.g. 'Cheques de Terceros Rechazados'). Only the journals "
+        "marked as Rejected Checks Journal are offered.",
     )
     return_to_customer = fields.Boolean(
         string="Return to Customer Now",
@@ -34,6 +35,10 @@ class AccountCheckRejectWizard(models.TransientModel):
     case_description = fields.Char(
         compute="_compute_case_description",
         string="Action Summary",
+    )
+    missing_rejected_journal = fields.Boolean(
+        compute="_compute_missing_rejected_journal",
+        help="The company of the checks has no journal marked as Rejected Checks Journal, so none can be chosen.",
     )
 
     @api.model
@@ -61,6 +66,16 @@ class AccountCheckRejectWizard(models.TransientModel):
     def _compute_company_id(self):
         for rec in self:
             rec.company_id = rec._get_checks().company_id[:1]
+
+    @api.depends("company_id")
+    def _compute_missing_rejected_journal(self):
+        for rec in self:
+            rec.missing_rejected_journal = bool(
+                self.env["account.journal"]._l10n_latam_check_companies_without_rejected_journal(rec.company_id)
+            )
+
+    def action_open_rejected_checks_journals(self):
+        return self.env["l10n_latam.check"].action_open_rejected_checks_journals(self.company_id.ids)
 
     @api.depends("rejected_journal_id", "return_to_customer", "return_debt")
     def _compute_case_description(self):
