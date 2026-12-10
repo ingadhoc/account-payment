@@ -6,7 +6,7 @@
 
 from odoo import Command
 from odoo.addons.l10n_latam_check_ux.tests.common import LatamCheckCommon
-from odoo.tests import Form, tagged
+from odoo.tests import tagged
 
 
 @tagged("post_install", "-at_install")
@@ -34,10 +34,11 @@ class TestCheckReturn(LatamCheckCommon):
         checks.invalidate_recordset()
         self.assertEqual(set(checks.mapped("check_state")), {"rejected"})
 
-        form = Form(self.env["account.payment"].with_context(**checks.action_check_return()["context"]))
-        # the default has to reach the onchanges, or they load the debt and move the amount before saving
-        self.assertTrue(form.skip_to_pay_autofill)
-        self.assertEqual(form.amount, 300.0)
-        payment = form.save()
-        self.assertFalse(payment.to_pay_move_line_ids, "The open invoice of the customer is not loaded")
-        self.assertEqual(payment.amount, 300.0)
+        action = checks.action_check_return()
+        self.env[action["res_model"]].with_context(**action["context"]).create({}).action_confirm()
+        returns = checks.operation_ids.filtered(lambda p: p.l10n_latam_check_operation == "returned")
+        self.assertEqual(len(returns), 2, "One return per check")
+        for payment in returns:
+            self.assertTrue(payment.skip_to_pay_autofill)
+            self.assertFalse(payment.to_pay_move_line_ids, "The open invoice of the customer is not loaded")
+            self.assertEqual(payment.amount, payment.l10n_latam_move_check_ids.amount)

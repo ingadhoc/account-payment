@@ -7,4 +7,3 @@ from . import res_company
 from . import res_config_setting
 from . import account_write_off_type
 from . import base_language_install
-from . import l10n_latam_check
