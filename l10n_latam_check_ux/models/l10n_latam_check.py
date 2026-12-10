@@ -738,7 +738,7 @@ class l10nLatamAccountPaymentCheck(models.Model):
         names of the search filters that show its checks.
 
         :param domain: the checks a dialog lists, e.g. the ones that can be added to a payment. The cards count only
-            those.
+            those, and only the cards with checks are returned.
         """
         section = self._get_dashboard_sections()[section_key]
         state_labels = dict(self._fields["check_state"]._description_selection(self.env))
@@ -792,7 +792,10 @@ class l10nLatamAccountPaymentCheck(models.Model):
         ):
             observations["count"] += count
             observations["amounts"].append({"currency_id": currency.id, "amount": amount})
-        return list(cards.values()) + [due, observations]
+        cards = list(cards.values()) + [due, observations]
+        if domain is not None:
+            cards = [card for card in cards if card["count"]]
+        return cards
 
     @api.model
     def _get_dashboard_rejected_warning(self):

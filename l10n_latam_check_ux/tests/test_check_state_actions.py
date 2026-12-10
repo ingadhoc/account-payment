@@ -389,10 +389,14 @@ class TestCheckStateActions(LatamCheckCommon):
         self.assertGreaterEqual(cards["due_week"]["count"], 1, "The checks are payable today")
 
     def test_dashboard_in_a_dialog_counts_only_its_checks(self):
-        """Adding checks to a payment: the cards count only the checks the dialog lists."""
+        """Adding checks to a payment: the cards count only the checks the dialog lists, and show only if they have
+        some."""
         check = self._receive([100.0], ["00080111"])
         cards = self.env["l10n_latam.check"].get_check_dashboard_data("third_party", [("id", "=", check.id)])
-        self.assertEqual(next(card["count"] for card in cards if card["key"] == "on_hand"), 1)
+        counts = {card["key"]: card["count"] for card in cards}
+        self.assertEqual(counts["on_hand"], 1)
+        self.assertNotIn("rejected", counts)
+        self.assertTrue(all(counts.values()), "A card without checks is not shown in a dialog")
 
     def test_dashboard_warns_when_a_company_has_no_rejected_checks_journal(self):
         def rejected_card():
