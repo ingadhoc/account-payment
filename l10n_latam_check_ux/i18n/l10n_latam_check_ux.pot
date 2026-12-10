@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 17:24+0000\n"
-"PO-Revision-Date: 2026-11-25 17:24+0000\n"
+"POT-Creation-Date: 2026-12-10 13:18+0000\n"
+"PO-Revision-Date: 2026-12-10 13:18+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -76,6 +76,12 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
+msgid "%d deposited check(s): bank outgoing transfer will be created."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
 msgid ""
 "%d endorsed check(s): supplier receipt + customer debit will be created."
 msgstr ""
@@ -83,15 +89,13 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
-#, python-format
-msgid "%d deposited check(s): bank outgoing transfer will be created."
+msgid "%d endorsed check(s): supplier receipt will be created."
 msgstr ""
 
 #. module: l10n_latam_check_ux
 #. odoo-python
-#: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
-#, python-format
-msgid "%d endorsed check(s): supplier receipt will be created."
+#: code:addons/l10n_latam_check_ux/wizards/account_check_return_wizard.py:0
+msgid "%d rejected check(s): customer debit will be created."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -149,6 +153,11 @@ msgid ""
 "* **Advanced Filtering**: New filters like \"Last 90 days\" for better data navigation.\n"
 "* **Operation Date Display**: Visible operation dates in check operation trees for better tracking.\n"
 "* **Bulk Actions**: Support for bulk check debit operations from list views.\n"
+"\n"
+"Credit Limit\n"
+"------------\n"
+"\n"
+"* **Third Party Checks on Hand**: Optionally adds the third party checks on hand (due or not, until they are deposited, endorsed or rejected) to the amount due checked against the partner's credit limit, on invoices and sales orders. Checks in another currency are converted to the company currency, checks received from a contact count for its commercial partner, and checks of every company of the hierarchy (branches) are included. The partner's **Total Receivable** (``credit``) is not changed, so it keeps matching the partner ledger.\n"
 "\n"
 "Data Management\n"
 "---------------\n"
@@ -228,6 +237,13 @@ msgid ""
 "\n"
 "   * Manual payment method named \"Manual\" if available\n"
 "   * First available manual payment method as fallback\n"
+"\n"
+"Credit Limit Setup\n"
+"------------------\n"
+"\n"
+"#. Go to **Accounting → Configuration → Settings**\n"
+"#. Enable **Sales Credit Limit**\n"
+"#. Enable **Include Third Party Checks on Hand**, shown below it. The setting is global: it applies to every company of the database\n"
 "\n"
 "Usage\n"
 "=====\n"
@@ -393,6 +409,13 @@ msgid ""
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_reject_wizard_form_view
+msgid ""
+"<i class=\"fa fa-exclamation-triangle me-1\"/>\n"
+"                    No rejected checks journal: mark \"Rejected Checks Journal\" on a bank or cash journal to reject checks."
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.report_account_transfer_document
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.report_payment_receipt_document
 msgid "<span>Amount</span>"
@@ -431,6 +454,13 @@ msgid ""
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,description:l10n_latam_check_ux.check_observation_operation_without_date
+msgid ""
+"A posted operation of the check has no operation date, so the check may not "
+"show where it is."
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
 msgid "A second payment has been created: "
@@ -439,6 +469,11 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model:ir.model,name:l10n_latam_check_ux.model_account_account
 msgid "Account"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model,name:l10n_latam_check_ux.model_account_chart_template
+msgid "Account Chart Template"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -453,6 +488,7 @@ msgstr ""
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__case_description
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_return_wizard__case_description
 msgid "Action Summary"
 msgstr ""
 
@@ -482,6 +518,13 @@ msgstr ""
 #: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
 #: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
 msgid "All selected checks must belong to the same company."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,description:l10n_latam_check_ux.check_observation_duplicated_number
+msgid ""
+"Another third party check of the same company has the same number, issuer "
+"and bank account."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -516,6 +559,7 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_action_wizard_form_view
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_reject_wizard_form_view
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_return_wizard_form_view
 msgid "Cancel"
 msgstr ""
 
@@ -533,15 +577,15 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
-msgid ""
-"Check '%s' cannot be rejected. Only third-party checks in valid states can "
-"be rejected."
+msgid "Check '%(check)s' is already in the journal '%(journal)s'."
 msgstr ""
 
 #. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
-msgid "Check '%(check)s' is already in the journal '%(journal)s'."
+msgid ""
+"Check '%s' cannot be rejected. Only third-party checks in valid states can "
+"be rejected."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -557,6 +601,11 @@ msgid "Check Action"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model,name:l10n_latam_check_ux.model_l10n_latam_check_observation_type
+msgid "Check Observation Type"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment__l10n_latam_check_operation
 msgid "Check Operation"
 msgstr ""
@@ -564,7 +613,7 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
-#: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
+#: code:addons/l10n_latam_check_ux/wizards/l10n_latam_check_return_mixin.py:0
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_third_party_check_tree_reject
 msgid "Check Operations"
 msgstr ""
@@ -583,19 +632,37 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
-msgid "Check rejection - portfolio transfer: %s"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#. odoo-python
-#: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
 msgid "Check rejection - customer debit: %s"
 msgstr ""
 
 #. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
+msgid "Check rejection - portfolio transfer: %s"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
 msgid "Check rejection - recovery from supplier: %s"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_check_return_wizard.py:0
+msgid "Check return - customer debit: %s"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,suggested_action:l10n_latam_check_ux.check_observation_wrong_account
+msgid ""
+"Check the line of the check in the journal entry of the operation and set "
+"the account of the payment method back from Journal Items."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,suggested_action:l10n_latam_check_ux.check_observation_duplicated_number
+msgid "Check whether it is the same check loaded twice."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -625,6 +692,11 @@ msgid ""
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.actions.server,name:l10n_latam_check_ux.ir_cron_update_check_observations_ir_actions_server
+msgid "Checks: Review Observations"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_to_date_report_view
 msgid "Cheques a Fecha"
 msgstr ""
@@ -644,6 +716,11 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.checks_to_date
 msgid "Cheques propios"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__code
+msgid "Code"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -681,8 +758,14 @@ msgid ""
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model,name:l10n_latam_check_ux.model_res_config_settings
+msgid "Config Settings"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_action_wizard_form_view
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_reject_wizard_form_view
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_return_wizard_form_view
 msgid "Confirm"
 msgstr ""
 
@@ -697,16 +780,32 @@ msgid "Contact"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,suggested_action:l10n_latam_check_ux.check_observation_current_journal_mismatch
+msgid "Create a support ticket to recompute where the check is."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,suggested_action:l10n_latam_check_ux.check_observation_operation_without_date
+msgid ""
+"Create a support ticket to sort the operations of the check out. Do not "
+"reset the operation to draft: that moves it to the end of the chain."
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_action_wizard__create_uid
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__create_uid
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_return_wizard__create_uid
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_to_date_report_wizard__create_uid
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__create_uid
 msgid "Created by"
 msgstr ""
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_action_wizard__create_date
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__create_date
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_return_wizard__create_date
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_to_date_report_wizard__create_date
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__create_date
 msgid "Created on"
 msgstr ""
 
@@ -716,9 +815,24 @@ msgid "Cuit"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_current_journal_mismatch
+msgid "Current Journal Does Not Match the Last Operation"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__return_debt
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_return_wizard__return_debt
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment__l10n_latam_check_return_debt
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_return_mixin__return_debt
+msgid "Customer Debt"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_action_wizard__date
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__date
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_return_wizard__date
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__date
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_return_mixin__date
 msgid "Date"
 msgstr ""
 
@@ -739,6 +853,13 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__l10n_latam_check__check_state__debited
 msgid "Debited"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment__l10n_latam_check_reopened_line_ids
+msgid ""
+"Debts that this return of checks left open again. If the return goes back to"
+" draft, they are reconciled again with the receipt of the checks."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -767,6 +888,11 @@ msgid "Deposit Checks"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,suggested_action:l10n_latam_check_ux.check_observation_expired_on_hand
+msgid "Deposit it, endorse it or return it to the customer."
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,help:l10n_latam_check_ux.field_l10n_latam_payment_mass_transfer__transfer_mode
 msgid ""
 "Deposit: the checks go to a bank journal. Transfer: they go to a journal "
@@ -777,6 +903,16 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__l10n_latam_check__check_state__deposited
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_third_party_checks_search
 msgid "Deposited"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_deposit_not_credited
+msgid "Deposited and Not Credited"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__description
+msgid "Description"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -796,8 +932,10 @@ msgstr ""
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_account__display_name
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_chart_template__display_name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_action_wizard__display_name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__display_name
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_return_wizard__display_name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_to_date_report_wizard__display_name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_journal__display_name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_move__display_name
@@ -805,6 +943,8 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_method_line__display_name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_register__display_name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__display_name
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__display_name
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_return_mixin__display_name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_payment_mass_transfer__display_name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_payment_register_check__display_name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_res_config_settings__display_name
@@ -823,6 +963,11 @@ msgstr ""
 #: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_search
 msgid "Due This Week"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_duplicated_number
+msgid "Duplicated Number"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -856,6 +1001,11 @@ msgid "Endorsement"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_expired_on_hand
+msgid "Expired in Portfolio"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.checks_to_date
 msgid "Fecha contable"
 msgstr ""
@@ -866,12 +1016,19 @@ msgid "Fecha de pago"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__has_observations
+msgid "Has Observations"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_to_date_report_wizard__to_date
 msgid "Hasta Fecha"
 msgstr ""
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,help:l10n_latam_check_ux.field_account_check_reject_wizard__return_debt_preview
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_check_return_wizard__return_debt_preview
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_l10n_latam_check_return_mixin__return_debt_preview
 msgid ""
 "How the invoices the checks had paid stay once they are returned to the "
 "customer."
@@ -886,8 +1043,10 @@ msgstr ""
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_account__id
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_chart_template__id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_action_wizard__id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__id
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_return_wizard__id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_to_date_report_wizard__id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_journal__id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_move__id
@@ -895,6 +1054,8 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_method_line__id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_register__id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__id
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__id
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_return_mixin__id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_payment_mass_transfer__id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_payment_register_check__id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_res_config_settings__id
@@ -910,8 +1071,25 @@ msgid ""
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
+msgid "If you do not know how to solve it, create a support ticket."
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.checks_to_date
 msgid "Importe"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__l10n_latam_check__check_state__on_hand
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_third_party_checks_search
+msgid "In Portfolio"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_payment__l10n_latam_check_return_debt__return_receipt
+msgid "In the Return Receipt"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -926,12 +1104,6 @@ msgid "Includes third party checks on hand: %(amount)s"
 msgstr ""
 
 #. module: l10n_latam_check_ux
-#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__l10n_latam_check__check_state__on_hand
-#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_third_party_checks_search
-msgid "In Portfolio"
-msgstr ""
-
-#. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/models/account_payment.py:0
 msgid "Invoice"
@@ -939,8 +1111,11 @@ msgstr ""
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__return_debt_preview
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_return_wizard__return_debt_preview
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment__l10n_latam_check_return_preview
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_return_mixin__return_debt_preview
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_reject_wizard_form_view
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_return_wizard_form_view
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_form_inherited
 msgid "Invoices After the Return"
 msgstr ""
@@ -969,7 +1144,8 @@ msgstr ""
 #: model:ir.model.fields,help:l10n_latam_check_ux.field_account_check_reject_wizard__rejected_journal_id
 msgid ""
 "Journal used for rejected third-party checks (e.g. 'Cheques de Terceros "
-"Rechazados')."
+"Rechazados'). Only the journals marked as Rejected Checks Journal are "
+"offered."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -988,14 +1164,18 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_action_wizard__write_uid
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__write_uid
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_return_wizard__write_uid
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_to_date_report_wizard__write_uid
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__write_uid
 msgid "Last Updated by"
 msgstr ""
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_action_wizard__write_date
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__write_date
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_return_wizard__write_date
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_to_date_report_wizard__write_date
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__write_date
 msgid "Last Updated on"
 msgstr ""
 
@@ -1026,6 +1206,16 @@ msgid "Memo"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__missing_rejected_journal
+msgid "Missing Rejected Journal"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__name
+msgid "Name"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
 msgid "No checks selected."
@@ -1048,7 +1238,6 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
-#, python-format
 msgid "No rejected checks journal in %(companies)s"
 msgstr ""
 
@@ -1075,6 +1264,21 @@ msgid "Número"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_search
+msgid "Observation"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__observation_type_ids
+msgid "Observations"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__observations_message
+msgid "Observations Message"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/models/account_payment.py:0
 msgid "Open After"
@@ -1087,6 +1291,11 @@ msgid "Open Now"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_reject_wizard_form_view
+msgid "Open the journals"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__operation_ids
 msgid "Operation"
 msgstr ""
@@ -1094,6 +1303,11 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment__l10n_latam_move_check_ids_operation_date
 msgid "Operation Date"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_operation_without_date
+msgid "Operation Without Operation Date"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1160,6 +1374,13 @@ msgid "Received"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,suggested_action:l10n_latam_check_ux.check_observation_deposit_not_credited
+msgid ""
+"Reconcile the deposit with the bank statement. If the bank did not credit "
+"it, it may have been rejected."
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_payment__l10n_latam_check_operation__vendor_recovery
 msgid "Recovered from Vendor"
 msgstr ""
@@ -1196,6 +1417,11 @@ msgid "Rejected Checks Journal"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_rejected_unresolved
+msgid "Rejected and Unresolved"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_payment__l10n_latam_check_operation__rejection_in
 msgid "Rejection (in)"
 msgstr ""
@@ -1206,9 +1432,34 @@ msgid "Rejection (out)"
 msgstr ""
 
 #. module: l10n_latam_check_ux
-#. odoo-python
-#: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
+#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_payment__l10n_latam_check_return_debt__invoice
+msgid "Reopen the Invoices"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment__l10n_latam_check_reopened_line_ids
+msgid "Reopened Debts"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.actions.act_window,name:l10n_latam_check_ux.action_return_check_wizard
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_return_wizard_form_view
 msgid "Return Checks to Customer"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model,name:l10n_latam_check_ux.model_l10n_latam_check_return_mixin
+msgid "Return Third Party Checks to the Customer"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model,name:l10n_latam_check_ux.model_account_check_return_wizard
+msgid "Return Third Party Checks to the Customer Wizard"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,suggested_action:l10n_latam_check_ux.check_observation_rejected_unresolved
+msgid "Return it to the customer or record how it was solved."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1244,9 +1495,19 @@ msgid "Returned to Customer"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.actions.server,name:l10n_latam_check_ux.action_update_check_observations
+msgid "Review Observations"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
 msgid "Select at least one check."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__sequence
+msgid "Sequence"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1258,6 +1519,13 @@ msgid ""
 "saliente del tipo Manual con nombre Manual, si no se encuentra uno se "
 "utilizará el primero que sea del tipo Manual (sin importar el nombre). Se "
 "utilizará luego la cuenta configurada en dicho método de ese método de pago."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_l10n_latam_check__observation_type_ids
+msgid ""
+"Situations to review on the check, found by the daily review or by Review "
+"Observations."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1278,12 +1546,41 @@ msgid "Status After"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__suggest_ticket
+msgid "Suggest Ticket"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__suggested_action
+msgid "Suggested Action"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
 msgid ""
 "The Inter-Banks Transfer Account of \"%(source_company)s\" and "
 "\"%(destination_company)s\" must be the same to transfer checks between "
 "them."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,description:l10n_latam_check_ux.check_observation_rejected_unresolved
+msgid ""
+"The check has been in the rejected checks journal for more than 90 days."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,description:l10n_latam_check_ux.check_observation_expired_on_hand
+msgid ""
+"The check is in portfolio and its payment date is more than 90 days ago."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,description:l10n_latam_check_ux.check_observation_deposit_not_credited
+msgid ""
+"The check was deposited more than 30 days ago and its deposit is still not "
+"reconciled with the bank statement."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1319,6 +1616,13 @@ msgid ""
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_check_reject_wizard__missing_rejected_journal
+msgid ""
+"The company of the checks has no journal marked as Rejected Checks Journal, "
+"so none can be chosen."
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,help:l10n_latam_check_ux.field_l10n_latam_check__payment_date
 msgid "The date when the check can be collected or cashed."
 msgstr ""
@@ -1333,18 +1637,19 @@ msgstr ""
 
 #. module: l10n_latam_check_ux
 #. odoo-python
-#: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
+#: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
+#: code:addons/l10n_latam_check_ux/wizards/account_check_return_wizard.py:0
 msgid ""
-"The journal %(journal)s has no outbound payment method of type 'Existing "
-"Third Party Checks'."
+"The invoices the checks had paid are open again, instead of the customer "
+"debit."
 msgstr ""
 
 #. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
 msgid ""
-"The journal %(journal)s has no outbound payment method of type 'Return Third"
-" Party Checks' or 'Existing Third Party Checks'."
+"The journal %(journal)s has no outbound payment method of type 'Existing "
+"Third Party Checks'."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1381,11 +1686,48 @@ msgstr ""
 
 #. module: l10n_latam_check_ux
 #. odoo-python
-#: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
+#: code:addons/l10n_latam_check_ux/wizards/l10n_latam_check_return_mixin.py:0
 msgid ""
 "The journal '%s' needs an outbound payment method of type 'Return Third "
 "Party Check' or 'Third Party Check (out)' to return the rejected check to "
 "the customer and generate the debt."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,description:l10n_latam_check_ux.check_observation_current_journal_mismatch
+msgid ""
+"The journal the check is shown in is not the one of its last posted "
+"operation."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,description:l10n_latam_check_ux.check_observation_wrong_account
+msgid ""
+"The line of the check in the journal entry of its last operation is not on "
+"the account of the payment method of that operation."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid ""
+"The receipt %(receipt)s of the checks has no invoice left to reopen: leave "
+"the debt in the return receipt."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid ""
+"The receipt %(receipt)s of the checks has no receivable to reconcile the "
+"return with: leave the debt in the return receipt."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_l10n_latam_check_observation_type__suggest_ticket
+msgid ""
+"The user cannot fix the data: the warning on the check suggests creating a "
+"support ticket."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1406,6 +1748,14 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
 msgid "To move checks to a bank journal, use Deposit."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid ""
+"To reopen the invoices, return together only checks received in the same "
+"receipt."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1474,10 +1824,57 @@ msgid ""
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_l10n_latam_check_observation_type__description
+msgid "What the observation means."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment__l10n_latam_check_operation
+msgid "What the payment did with the third party checks it moves."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_l10n_latam_check_observation_type__suggested_action
+msgid "What the user has to do to solve it."
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,help:l10n_latam_check_ux.field_l10n_latam_check__check_state
 msgid ""
 "Where the check stands. Third party checks: in portfolio, deposited, "
 "endorsed, rejected or returned. Own checks: issued, debited or voided."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_check_reject_wizard__return_debt
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_check_return_wizard__return_debt
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_l10n_latam_check_return_mixin__return_debt
+msgid ""
+"Where the customer owes the returned checks again. In the Return Receipt: "
+"the return stays open as the debt. Reopen the Invoices: the invoices the "
+"checks had paid are open again, starting from the one with the latest due "
+"date."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment__l10n_latam_check_return_debt
+msgid ""
+"Where the customer owes the returned checks again. In the Return Receipt: "
+"this payment stays open as the debt. Reopen the Invoices: the invoices the "
+"checks had paid are open again, starting from the one with the latest due "
+"date, and this payment is reconciled with the receipt of the checks."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_search
+msgid "With Observations"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_wrong_account
+msgid "Wrong Account"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1506,11 +1903,6 @@ msgid ""
 msgstr ""
 
 #. module: l10n_latam_check_ux
-#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment__l10n_latam_check_operation
-msgid "What the payment did with the third party checks it moves."
-msgstr ""
-
-#. module: l10n_latam_check_ux
 #: model:ir.model,name:l10n_latam_check_ux.model_account_check_to_date_report_wizard
 msgid "account.check.to_date.report.wizard"
 msgstr ""
@@ -1518,6 +1910,7 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_action_wizard_form_view
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_reject_wizard_form_view
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_return_wizard_form_view
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_to_date_report_view
 msgid "or"
 msgstr ""
@@ -1526,312 +1919,4 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
 msgid "without state"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,description:l10n_latam_check_ux.check_observation_operation_without_date
-msgid ""
-"A posted operation of the check has no operation date, so the check may not "
-"show where it is."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,description:l10n_latam_check_ux.check_observation_duplicated_number
-msgid ""
-"Another third party check of the same company has the same number, issuer "
-"and bank account."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model,name:l10n_latam_check_ux.model_l10n_latam_check_observation_type
-msgid "Check Observation Type"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,suggested_action:l10n_latam_check_ux.check_observation_wrong_account
-msgid ""
-"Check the line of the check in the journal entry of the operation and set "
-"the account of the payment method back from Journal Items."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,suggested_action:l10n_latam_check_ux.check_observation_duplicated_number
-msgid "Check whether it is the same check loaded twice."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.actions.server,name:l10n_latam_check_ux.ir_cron_update_check_observations_ir_actions_server
-msgid "Checks: Review Observations"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__code
-msgid "Code"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model,name:l10n_latam_check_ux.model_res_config_settings
-msgid "Config Settings"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,suggested_action:l10n_latam_check_ux.check_observation_current_journal_mismatch
-msgid "Create a support ticket to recompute where the check is."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,suggested_action:l10n_latam_check_ux.check_observation_operation_without_date
-msgid ""
-"Create a support ticket to sort the operations of the check out. Do not "
-"reset the operation to draft: that moves it to the end of the chain."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_current_journal_mismatch
-msgid "Current Journal Does Not Match the Last Operation"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,suggested_action:l10n_latam_check_ux.check_observation_expired_on_hand
-msgid "Deposit it, endorse it or return it to the customer."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_deposit_not_credited
-msgid "Deposited and Not Credited"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__description
-msgid "Description"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_duplicated_number
-msgid "Duplicated Number"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_expired_on_hand
-msgid "Expired in Portfolio"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__has_observations
-msgid "Has Observations"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#. odoo-python
-#: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
-msgid "If you do not know how to solve it, create a support ticket."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__name
-msgid "Name"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_search
-msgid "Observation"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__observation_type_ids
-msgid "Observations"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__observations_message
-msgid "Observations Message"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_operation_without_date
-msgid "Operation Without Operation Date"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,suggested_action:l10n_latam_check_ux.check_observation_deposit_not_credited
-msgid ""
-"Reconcile the deposit with the bank statement. If the bank did not credit "
-"it, it may have been rejected."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_rejected_unresolved
-msgid "Rejected and Unresolved"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,suggested_action:l10n_latam_check_ux.check_observation_rejected_unresolved
-msgid "Return it to the customer or record how it was solved."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.actions.server,name:l10n_latam_check_ux.action_update_check_observations
-msgid "Review Observations"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__sequence
-msgid "Sequence"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,help:l10n_latam_check_ux.field_l10n_latam_check__observation_type_ids
-msgid ""
-"Situations to review on the check, found by the daily review or by Review "
-"Observations."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__suggest_ticket
-msgid "Suggest Ticket"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check_observation_type__suggested_action
-msgid "Suggested Action"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,description:l10n_latam_check_ux.check_observation_rejected_unresolved
-msgid ""
-"The check has been in the rejected checks journal for more than 90 days."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,description:l10n_latam_check_ux.check_observation_expired_on_hand
-msgid ""
-"The check is in portfolio and its payment date is more than 90 days ago."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,description:l10n_latam_check_ux.check_observation_deposit_not_credited
-msgid ""
-"The check was deposited more than 30 days ago and its deposit is still not "
-"reconciled with the bank statement."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,description:l10n_latam_check_ux.check_observation_current_journal_mismatch
-msgid ""
-"The journal the check is shown in is not the one of its last posted "
-"operation."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,description:l10n_latam_check_ux.check_observation_wrong_account
-msgid ""
-"The line of the check in the journal entry of its last operation is not on "
-"the account of the payment method of that operation."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,help:l10n_latam_check_ux.field_l10n_latam_check_observation_type__suggest_ticket
-msgid ""
-"The user cannot fix the data: the warning on the check suggests creating a "
-"support ticket."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,help:l10n_latam_check_ux.field_l10n_latam_check_observation_type__description
-msgid "What the observation means."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,help:l10n_latam_check_ux.field_l10n_latam_check_observation_type__suggested_action
-msgid "What the user has to do to solve it."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#. odoo-python
-#: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
-#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_search
-msgid "With Observations"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_wrong_account
-msgid "Wrong Account"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__return_debt
-#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment__l10n_latam_check_return_debt
-msgid "Customer Debt"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment__l10n_latam_check_reopened_line_ids
-msgid ""
-"Debts that this return of checks left open again. If the return goes back to"
-" draft, they are reconciled again with the receipt of the checks."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_payment__l10n_latam_check_return_debt__return_receipt
-msgid "In the Return Receipt"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_payment__l10n_latam_check_return_debt__invoice
-msgid "Reopen the Invoices"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment__l10n_latam_check_reopened_line_ids
-msgid "Reopened Debts"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#. odoo-python
-#: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
-msgid ""
-"The invoices the checks had paid are open again, instead of the customer "
-"debit."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#. odoo-python
-#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
-msgid ""
-"The receipt %(receipt)s of the checks has no invoice left to reopen: leave "
-"the debt in the return receipt."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#. odoo-python
-#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
-msgid ""
-"The receipt %(receipt)s of the checks has no receivable to reconcile the "
-"return with: leave the debt in the return receipt."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#. odoo-python
-#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
-msgid ""
-"To reopen the invoices, return together only checks received in the same "
-"receipt."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_check_reject_wizard__return_debt
-msgid ""
-"Where the customer owes the returned checks again. In the Return Receipt: "
-"the return stays open as the debt. Reopen the Invoices: the invoices the "
-"checks had paid are open again, starting from the one with the latest due "
-"date."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment__l10n_latam_check_return_debt
-msgid ""
-"Where the customer owes the returned checks again. In the Return Receipt: "
-"this payment stays open as the debt. Reopen the Invoices: the invoices the "
-"checks had paid are open again, starting from the one with the latest due "
-"date, and this payment is reconciled with the receipt of the checks."
 msgstr ""
