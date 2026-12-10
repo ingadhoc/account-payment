@@ -33,6 +33,21 @@ class AccountJournal(models.Model):
         )
         return journals
 
+    @api.model
+    def _l10n_latam_check_mark_rejected_journals(self):
+        """Flag the rejected third party checks journal that the chart of accounts of l10n_latam_check creates.
+
+        It is found by its xmlid, not by name: the user can rename it.
+        """
+        data = self.env["ir.model.data"].search(
+            [
+                ("module", "=", "account"),
+                ("model", "=", "account.journal"),
+                ("name", "=like", r"%\_rejected\_third\_party\_check"),
+            ]
+        )
+        self.browse(data.mapped("res_id")).exists().l10n_latam_rejected_checks = True
+
     def _get_check_transfer_destination_lines(self):
         """Inbound lines that can receive the checks of a transfer on this journal.
 
