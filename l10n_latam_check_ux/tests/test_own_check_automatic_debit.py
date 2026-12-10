@@ -158,3 +158,13 @@ class TestOwnChecksAutomaticDebit(AccountTestInvoicingCommon):
 
         with self.assertRaisesRegex(UserError, "debited or been voided"):
             payment.action_draft()
+
+    def test_the_block_names_the_check_number_and_its_state(self):
+        payment = self._create_own_check_payment("00000106")
+        check = payment.l10n_latam_new_check_ids
+        check.action_void()
+
+        with self.assertRaises(UserError) as error:
+            payment.action_draft()
+
+        self.assertIn("* 00000106 (Voided)", error.exception.args[0])

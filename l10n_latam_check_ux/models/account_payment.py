@@ -523,19 +523,24 @@ class AccountPayment(models.Model):
         del core existe para no romper la conciliación que debitó o anuló el cheque, así que en
         este caso no aplica y el pago se puede restablecer a borrador o cancelar.
         """
-        payments_with_reconciled_checks = self.filtered(
-            lambda payment: payment.l10n_latam_new_check_ids.filtered(
-                lambda check: (
-                    check.issue_state in ("debited", "voided") and check.outstanding_line_id.account_id.reconcile
+        checks = self.l10n_latam_new_check_ids.filtered(
+            lambda check: check.issue_state in ("debited", "voided") and check.outstanding_line_id.account_id.reconcile
+        )
+        if checks:
+            states = dict(checks._fields["issue_state"]._description_selection(self.env))
+            raise UserError(
+                self.env._(
+                    "You can't cancel or re-open a payment with checks if some check has been debited or been voided.\n"
+                    "Checks:\n%s",
+                    "\n".join(f"* {check.name} ({states[check.issue_state]})" for check in checks),
                 )
             )
-        )
-        return super(AccountPayment, payments_with_reconciled_checks)._get_reconciled_checks_error()
 
     def action_draft(self):
         # Only a confirmed operation after this payment blocks it. A canceled payment is out of the
         # chain, so the last operation can be an earlier one, and a payment canceled without ever
         # being confirmed has no operation date and never blocks.
+        blocked = []
         for rec in self:
             if not rec.l10n_latam_move_check_ids_operation_date:
                 continue
@@ -547,11 +552,15 @@ class AccountPayment(models.Model):
                     and rec != last_operation
                     and (last_operation.l10n_latam_move_check_ids_operation_date, last_operation._origin.id) > rec_key
                 ):
-                    raise ValidationError(
-                        self.env._(
-                            "You cannot reset this operation to draft because it is not the last operation for the checks."
-                        )
-                    )
+                    blocked.append((rec, check, last_operation))
+        if blocked:
+            raise ValidationError(
+                self.env._(
+                    "You can't re-open a payment if its checks have been moved by a later operation. "
+                    "Please undo that operation first.\nChecks:\n%s",
+                    "\n".join(f"* {check.name}" for _payment, check, _operation in blocked),
+                )
+            )
 
         reopening = self.filtered("l10n_latam_check_reopened_line_ids")
 
