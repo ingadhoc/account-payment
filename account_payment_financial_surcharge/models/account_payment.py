@@ -28,9 +28,15 @@ class AccountPayment(models.Model):
     @api.depends("available_card_ids", "payment_type")
     def _compute_financing_plan(self):
         for rec in self:
-            if rec.card_id not in rec.available_card_ids:
+            if rec.card_id and rec.card_id not in rec.available_card_ids:
                 # reset card in case avaiable cards change (payment method change)
-                self.card_id = False
+                # the amount goes back to its net value first: with no plan the surcharge it
+                # already carries would be read as net and charged again by the next plan
+                net_amount = rec.net_amount
+                rec.card_id = False
+                rec.installment_id = False
+                if rec.state == "draft" and rec.currency_id.compare_amounts(net_amount, rec.amount) != 0:
+                    rec.amount = net_amount
 
     @api.depends("card_id.installment_ids")
     def _compute_installment(self):
