@@ -642,37 +642,32 @@ class l10nLatamAccountPaymentCheck(models.Model):
                     journal=journal.display_name,
                 )
             )
-        # The flag makes the vendor required on the payment form: without a partner, l10n_latam_check posts the
-        # payment as an internal transfer instead of an endorsement
-        return self._get_check_payment_form_action(
-            _("Endorse Checks"),
-            journal,
-            method_line,
-            partner_type="supplier",
-            partner=False,
-            extra_context={"l10n_latam_check_endorse": True},
-        )
+        return {
+            "name": _("Endorse Checks"),
+            "type": "ir.actions.act_window",
+            "res_model": "account.payment",
+            "views": [(False, "form")],
+            "target": "current",
+            # No default_company_id: the payment takes the company from the journal, and account_payment_pro makes
+            # the partner read only when that key is in the context
+            "context": {
+                "default_payment_type": "outbound",
+                "default_partner_type": "supplier",
+                "default_journal_id": journal.id,
+                "default_payment_method_line_id": method_line.id,
+                "default_l10n_latam_move_check_ids": [fields.Command.set(self.ids)],
+                # The flag makes the vendor required on the payment form: without a partner, l10n_latam_check posts
+                # the payment as an internal transfer instead of an endorsement
+                "l10n_latam_check_endorse": True,
+            },
+        }
 
     def action_check_return(self):
-        """Open a draft payment returning the checks to the customer that gave them."""
+        """Open the wizard that returns the checks to the customer, asking where the debt stays as when rejecting."""
         self._check_action_allowed("return")
-        journal = self.current_journal_id
-        lines = journal._get_available_payment_method_lines("outbound")
-        method_line = (
-            lines.filtered(lambda x: x.code == "return_third_party_checks")[:1]
-            or lines.filtered(lambda x: x.code == "out_third_party_checks")[:1]
-        )
-        if not method_line:
-            raise UserError(
-                _(
-                    "The journal %(journal)s has no outbound payment method of type 'Return Third Party Checks' or "
-                    "'Existing Third Party Checks'.",
-                    journal=journal.display_name,
-                )
-            )
-        return self._get_check_payment_form_action(
-            _("Return Checks to Customer"), journal, method_line, partner_type="customer", partner=self.partner_id
-        )
+        # fail before the wizard opens, not when it is confirmed
+        self.env["account.check.return.wizard"]._get_return_method_line(self.current_journal_id)
+        return self._get_check_wizard_action("l10n_latam_check_ux.action_return_check_wizard")
 
     def _l10n_latam_check_company_amount(self, date=None):
         """Amount of the checks in the currency of their company, at the date of the operation."""
@@ -681,28 +676,6 @@ class l10nLatamAccountPaymentCheck(models.Model):
             check.currency_id._convert(check.amount, check.company_id.currency_id, check.company_id, date)
             for check in self
         )
-
-    def _get_check_payment_form_action(self, name, journal, method_line, partner_type, partner, extra_context=None):
-        # No default_company_id: the payment takes the company from the journal, and account_payment_pro makes the
-        # partner read only when that key is in the context
-        context = {
-            "default_payment_type": "outbound",
-            "default_partner_type": partner_type,
-            "default_journal_id": journal.id,
-            "default_payment_method_line_id": method_line.id,
-            "default_l10n_latam_move_check_ids": [fields.Command.set(self.ids)],
-            **(extra_context or {}),
-        }
-        if partner:
-            context["default_partner_id"] = partner.id
-        return {
-            "name": name,
-            "type": "ir.actions.act_window",
-            "res_model": "account.payment",
-            "views": [(False, "form")],
-            "target": "current",
-            "context": context,
-        }
 
     # ------------------------------------------------------------------
     # Dashboard

@@ -61,6 +61,20 @@ class TestCheckReturnDebt(LatamCheckCommon):
         checks.invalidate_recordset()
         return checks[:1]._get_last_operation()
 
+    def _return_by_hand(self, checks, return_debt):
+        """One return of the checks, made on the payment form."""
+        return self.env["account.payment"].create(
+            {
+                "payment_type": "outbound",
+                "partner_type": "customer",
+                "partner_id": self.partner.id,
+                "journal_id": self.rejected_journal.id,
+                "payment_method_line_id": self._get_method_line(self.rejected_journal, "out_third_party_checks").id,
+                "l10n_latam_move_check_ids": [Command.set(checks.ids)],
+                "l10n_latam_check_return_debt": return_debt,
+            }
+        )
+
     def _receivable_residual(self, payment):
         return sum(
             payment.move_id.line_ids.filtered(lambda line: line.account_id.account_type == "asset_receivable").mapped(
@@ -113,12 +127,7 @@ class TestCheckReturnDebt(LatamCheckCommon):
         second, _debts = self._receive([200.0], ["00081006"], [(200.0, 10)])
         checks = first.l10n_latam_new_check_ids | second.l10n_latam_new_check_ids
         self._reject(checks, return_to_customer=False)
-        action = checks.action_check_return()
-        customer_return = (
-            self.env["account.payment"]
-            .with_context(**action["context"])
-            .create({"amount": 300.0, "l10n_latam_check_return_debt": "invoice"})
-        )
+        customer_return = self._return_by_hand(checks, "invoice")
 
         with self.assertRaisesRegex(UserError, "same receipt"):
             customer_return.action_post()
@@ -152,12 +161,7 @@ class TestCheckReturnDebt(LatamCheckCommon):
         second, _debts = self._receive([200.0], ["00081010"], [(200.0, 10)])
         checks = first.l10n_latam_new_check_ids | second.l10n_latam_new_check_ids
         self._reject(checks, return_to_customer=False)
-        action = checks.action_check_return()
-        customer_return = (
-            self.env["account.payment"]
-            .with_context(**action["context"])
-            .create({"amount": 300.0, "l10n_latam_check_return_debt": "invoice"})
-        )
+        customer_return = self._return_by_hand(checks, "invoice")
 
         self.assertIn("same receipt", str(customer_return.l10n_latam_check_return_preview))
 
@@ -188,3 +192,26 @@ class TestCheckReturnDebt(LatamCheckCommon):
                 self.assertFalse(self._receivable_residual(receipt))
                 self.assertEqual(len(returns), 2)
                 self.assertEqual(returns.l10n_latam_check_reopened_line_ids, debt)
+
+    def test_return_to_customer_asks_where_the_debt_stays(self):
+        # rejected without returning them, then Return to Customer: the same choice as when rejecting, and checks of
+        # different receipts reopen each its invoice because each check gets its own return
+        first, first_debt = self._receive([100.0], ["00081015"], [(100.0, 10)])
+        second, second_debt = self._receive([200.0], ["00081016"], [(200.0, 10)])
+        checks = first.l10n_latam_new_check_ids | second.l10n_latam_new_check_ids
+        self._reject(checks, return_to_customer=False)
+
+        action = checks.action_check_return()
+        wizard = self.env[action["res_model"]].with_context(**action["context"]).create({"date": self.today})
+        self.assertEqual(wizard.return_debt, "return_receipt", "By default the debt stays in the return receipt")
+        self.assertFalse(wizard.return_debt_preview)
+        wizard.return_debt = "invoice"
+        self.assertIn(first_debt.move_id.display_name, str(wizard.return_debt_preview))
+        self.assertIn(second_debt.move_id.display_name, str(wizard.return_debt_preview))
+        wizard.action_confirm()
+
+        self.assertEqual(first_debt.amount_residual, 100.0)
+        self.assertEqual(second_debt.amount_residual, 200.0)
+        returns = checks.operation_ids.filtered("l10n_latam_check_reopened_line_ids")
+        self.assertEqual(returns.l10n_latam_check_reopened_line_ids, first_debt | second_debt)
+        self.assertFalse(sum(self._receivable_residual(r) for r in returns), "No debt stays in the returns")
