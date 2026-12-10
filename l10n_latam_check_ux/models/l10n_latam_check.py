@@ -792,10 +792,10 @@ class l10nLatamAccountPaymentCheck(models.Model):
         ):
             observations["count"] += count
             observations["amounts"].append({"currency_id": currency.id, "amount": amount})
-        cards = list(cards.values()) + [due, observations]
+        result = list(cards.values()) + [due, observations]
         if domain is not None:
-            cards = [card for card in cards if card["count"]]
-        return cards
+            result = [card for card in result if card["count"]]
+        return result
 
     @api.model
     def _get_dashboard_rejected_warning(self):
