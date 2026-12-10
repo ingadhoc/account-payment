@@ -1,6 +1,7 @@
 from . import account_payment
 from . import account_move
 from . import account_journal
+from . import account_chart_template
 from . import account_account
 from . import l10n_latam_check_observation_type
 from . import l10n_latam_check

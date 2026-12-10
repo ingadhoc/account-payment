@@ -397,6 +397,27 @@ class TestCheckStateActions(LatamCheckCommon):
         self.assertNotIn("rejected", counts)
         self.assertTrue(all(counts.values()), "A card without checks is not shown in a dialog")
 
+    def test_the_rejected_checks_journal_of_the_chart_comes_flagged(self):
+        company = self.env["res.company"].create({"name": "AR rejected", "country_id": self.env.ref("base.ar").id})
+        journals = self.env["account.chart.template"].with_company(company)._get_latam_check_account_journal("ar_ri")
+        self.assertTrue(journals["rejected_third_party_check"]["l10n_latam_rejected_checks"])
+        self.assertNotIn("l10n_latam_rejected_checks", journals["third_party_check"])
+
+        # installed after the chart: the journal is found by its xmlid, also when the user renamed it
+        renamed = self._create_third_party_journal("Renamed by the user", "TRRN")
+        other = self._create_third_party_journal("Not from the chart", "TNCH")
+        self.env["ir.model.data"].create(
+            {
+                "module": "account",
+                "name": "test_rejected_third_party_check",
+                "model": "account.journal",
+                "res_id": renamed.id,
+            }
+        )
+        self.env["account.journal"]._l10n_latam_check_mark_rejected_journals()
+        self.assertTrue(renamed.l10n_latam_rejected_checks)
+        self.assertFalse(other.l10n_latam_rejected_checks)
+
     def test_dashboard_warns_when_a_company_has_no_rejected_checks_journal(self):
         def rejected_card():
             cards = self.env["l10n_latam.check"].get_check_dashboard_data("third_party")
