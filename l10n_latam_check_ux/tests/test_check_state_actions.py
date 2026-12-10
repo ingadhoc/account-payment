@@ -413,7 +413,12 @@ class TestCheckStateActions(LatamCheckCommon):
         self.assertIn(("company_id", "in", self.company.ids), wizard.action_open_rejected_checks_journals()["domain"])
 
     def test_the_rejected_checks_journal_of_the_chart_comes_flagged(self):
-        company = self.env["res.company"].create({"name": "AR rejected", "country_id": self.env.ref("base.ar").id})
+        ars = self.env.ref("base.ARS")
+        ars.active = True
+        # with the currency of the country: some databases forbid a company with another one
+        company = self.env["res.company"].create(
+            {"name": "AR rejected", "country_id": self.env.ref("base.ar").id, "currency_id": ars.id}
+        )
         journals = self.env["account.chart.template"].with_company(company)._get_latam_check_account_journal("ar_ri")
         self.assertTrue(journals["rejected_third_party_check"]["l10n_latam_rejected_checks"])
         self.assertNotIn("l10n_latam_rejected_checks", journals["third_party_check"])
