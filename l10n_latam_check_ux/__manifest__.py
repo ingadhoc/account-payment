@@ -19,7 +19,7 @@
 ##############################################################################
 {
     "name": "Latam Check UX",
-    "version": "20.0.1.0.0",
+    "version": "20.0.1.1.0",
     "category": "Accounting",
     "sequence": 14,
     "summary": "",
@@ -34,9 +34,12 @@
         "base_bank",
     ],
     "data": [
+        "data/l10n_latam_check_observation_type_data.xml",
+        "data/ir_cron_data.xml",
         "wizards/account_check_action_wizard_view.xml",
         "wizards/checks_to_date_view.xml",
         "wizards/account_check_reject_wizard_view.xml",
+        "wizards/account_check_return_wizard_view.xml",
         "views/account_payment_view.xml",
         "views/l10n_latam_check_view.xml",
         "views/account_journal_view.xml",
@@ -47,8 +50,14 @@
         "reports/report_checks_to_date.xml",
         "security/ir.access.csv",
     ],
+    "assets": {
+        "web.assets_backend": [
+            "l10n_latam_check_ux/static/src/check_dashboard/*",
+        ],
+    },
     "demo": [],
     "installable": True,
     "auto_install": True,
+    "post_init_hook": "post_init_hook",
     "application": False,
 }

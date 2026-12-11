@@ -1,7 +1,9 @@
 from datetime import timedelta
 
+from markupsafe import Markup
 from odoo import Command, _, api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
+from odoo.tools import format_amount, format_date
 
 
 class AccountPayment(models.Model):
@@ -12,6 +14,125 @@ class AccountPayment(models.Model):
     l10n_latam_move_check_ids_operation_date = fields.Datetime(
         string="Operation Date",
     )
+    # Not stored: it is only shown on the operations list of a check, and computing it keeps the history labeled
+    # without a migration (task 80427)
+    l10n_latam_check_operation = fields.Selection(
+        selection=[
+            ("received", "Received"),
+            ("deposit_out", "Deposit (out)"),
+            ("deposit_in", "Deposit (in)"),
+            ("rejection_out", "Rejection (out)"),
+            ("rejection_in", "Rejection (in)"),
+            ("transfer_out", "Transfer (out)"),
+            ("transfer_in", "Transfer (in)"),
+            ("endorsement", "Endorsement"),
+            ("returned", "Returned to Customer"),
+            ("vendor_recovery", "Recovered from Vendor"),
+        ],
+        string="Check Operation",
+        compute="_compute_l10n_latam_check_operation",
+        help="What the payment did with the third party checks it moves.",
+    )
+
+    # Where the customer owes the checks returned to them (task 81428)
+    l10n_latam_check_return_debt = fields.Selection(
+        selection=[
+            ("return_receipt", "In the Return Receipt"),
+            ("invoice", "Reopen the Invoices"),
+        ],
+        string="Customer Debt",
+        default="return_receipt",
+        copy=False,
+        help="Where the customer owes the returned checks again. In the Return Receipt: this payment stays open as "
+        "the debt. Reopen the Invoices: the invoices the checks had paid are open again, starting from the one with "
+        "the latest due date, and this payment is reconciled with the receipt of the checks.",
+    )
+    l10n_latam_check_reopened_line_ids = fields.Many2many(
+        comodel_name="account.move.line",
+        relation="account_payment_l10n_latam_check_reopened_line_rel",
+        column1="payment_id",
+        column2="line_id",
+        string="Reopened Debts",
+        copy=False,
+        help="Debts that this return of checks left open again. If the return goes back to draft, they are "
+        "reconciled again with the receipt of the checks.",
+    )
+
+    l10n_latam_check_return_preview = fields.Html(
+        string="Invoices After the Return",
+        compute="_compute_l10n_latam_check_return_preview",
+        help="How the invoices the returned checks had paid stay once this return is confirmed.",
+    )
+
+    @api.depends(
+        "state",
+        "date",
+        "l10n_latam_check_return_debt",
+        "l10n_latam_move_check_ids",
+        "payment_type",
+        "partner_type",
+        "is_internal_transfer",
+    )
+    def _compute_l10n_latam_check_return_preview(self):
+        for rec in self:
+            if (
+                rec.state != "draft"
+                or rec.l10n_latam_check_return_debt != "invoice"
+                or not rec._is_l10n_latam_check_return()
+            ):
+                rec.l10n_latam_check_return_preview = False
+                continue
+            receipts = rec.l10n_latam_move_check_ids.payment_id
+            if len(receipts) != 1:
+                rec.l10n_latam_check_return_preview = Markup(
+                    "<div class='alert alert-warning mb-0' role='alert'>%s</div>"
+                ) % _("To reopen the invoices, return together only checks received in the same receipt.")
+                continue
+            rec.l10n_latam_check_return_preview = self._l10n_latam_check_reopen_preview(
+                {receipts: rec.l10n_latam_move_check_ids._l10n_latam_check_company_amount(rec.date)}
+            )
+
+    @api.depends(
+        "payment_method_code",
+        "l10n_latam_move_check_ids",
+        "payment_type",
+        "partner_type",
+        "is_internal_transfer",
+        "journal_id.type",
+        "journal_id.l10n_latam_rejected_checks",
+        "destination_journal_id.type",
+        "destination_journal_id.l10n_latam_rejected_checks",
+    )
+    def _compute_l10n_latam_check_operation(self):
+        for rec in self:
+            # A payment moves third party checks when it receives new ones or moves existing ones, own checks are
+            # never moved. Not by payment method: the inbound side of a deposit takes the method of the bank
+            moves_third_party_checks = (
+                rec.payment_method_code == "new_third_party_checks" or rec.l10n_latam_move_check_ids
+            )
+            rec.l10n_latam_check_operation = (
+                rec._get_l10n_latam_check_operation() if moves_third_party_checks else False
+            )
+
+    def _get_l10n_latam_check_operation(self):
+        self.ensure_one()
+        outbound = self.payment_type == "outbound"
+        if self.is_internal_transfer:
+            # both payments of the transfer are named after where the checks go
+            destination = self.destination_journal_id if outbound else self.journal_id
+            if destination.l10n_latam_rejected_checks:
+                kind = "rejection"
+            elif destination.type == "bank":
+                kind = "deposit"
+            else:
+                kind = "transfer"
+            return "%s_%s" % (kind, "out" if outbound else "in")
+        if self.payment_method_code == "new_third_party_checks":
+            return "received"
+        if outbound:
+            # same criteria as the check state: some journals have no specific "return" method
+            return "returned" if self.partner_type == "customer" else "endorsement"
+        return "vendor_recovery" if self.partner_type == "supplier" else "received"
 
     @api.constrains("l10n_latam_move_check_ids_operation_date", "state")
     def _check_last_operation_on_state_change(self):
@@ -98,6 +219,190 @@ class AccountPayment(models.Model):
             super(AccountPayment, others).action_post()
         if inbound_legs:
             super(AccountPayment, inbound_legs.with_context(l10n_ar_skip_remove_check=True)).action_post()
+
+        self.filtered(
+            lambda x: (
+                x.move_id.state == "posted"
+                and x.l10n_latam_check_return_debt == "invoice"
+                and x._is_l10n_latam_check_return()
+            )
+        )._l10n_latam_check_reopen_debts()
+
+    def _is_l10n_latam_check_return(self):
+        """The payment gives third party checks back to the customer that gave them."""
+        self.ensure_one()
+        return (
+            self.payment_type == "outbound"
+            and self.partner_type == "customer"
+            and not self.is_internal_transfer
+            and bool(self.l10n_latam_move_check_ids)
+        )
+
+    @api.model
+    def _l10n_latam_check_reopen_plan(self, receipt, amount):
+        """What returning ``amount`` (company currency) of the checks of ``receipt`` unreconciles (task 81428).
+
+        The receipt is unreconciled from its debts starting from the one with the latest due date, until it frees
+        the amount of the return. Whatever the receipt had not applied (an advance) is taken first, without
+        reopening anything: the checks had paid that advance. Used both to reopen the debts and to preview it.
+
+        :return: dict with ``receipt_lines``, ``partials`` (to unlink, in order), ``to_free``, ``reopened`` and
+            ``error`` (a message when the invoices cannot be reopened, else False).
+        """
+        currency = receipt.company_currency_id
+        receipt_lines = receipt.move_id.line_ids.filtered(
+            lambda x: x.account_id.account_type == "asset_receivable" and x.balance < 0
+        )
+        plan = {
+            "receipt_lines": receipt_lines,
+            "partials": self.env["account.partial.reconcile"],
+            "to_free": amount + sum(receipt_lines.mapped("amount_residual")),
+            "reopened": self.env["account.move.line"],
+            "error": False,
+        }
+        if not receipt_lines:
+            plan["error"] = _(
+                "The receipt %(receipt)s of the checks has no receivable to reconcile the return with: leave the debt "
+                "in the return receipt.",
+                receipt=receipt.display_name,
+            )
+            return plan
+        partials = receipt_lines.matched_debit_ids
+        # the exchange difference entries of the reconciliation are not debts of the customer
+        partials = partials.filtered(lambda p: p.debit_move_id.move_id not in partials.exchange_move_id)
+        # an earlier return of checks of this receipt that reopened its invoices is not a debt to reopen: it took
+        # its share of the receipt, and the invoices it reopened are the ones to keep open
+        partials = partials.filtered(
+            lambda p: not (
+                p.debit_move_id.payment_id.l10n_latam_check_return_debt == "invoice"
+                and p.debit_move_id.payment_id._is_l10n_latam_check_return()
+            )
+        )
+        freed = 0.0
+        for partial in partials.sorted(
+            lambda p: (p.debit_move_id.date_maturity or p.debit_move_id.date, p.id), reverse=True
+        ):
+            if currency.compare_amounts(freed, plan["to_free"]) >= 0:
+                break
+            plan["partials"] |= partial
+            plan["reopened"] |= partial.debit_move_id
+            freed += partial.amount
+        if not plan["reopened"] and currency.compare_amounts(plan["to_free"], 0.0) > 0:
+            plan["error"] = _(
+                "The receipt %(receipt)s of the checks has no invoice left to reopen: leave the debt in the return "
+                "receipt.",
+                receipt=receipt.display_name,
+            )
+        return plan
+
+    @api.model
+    def _l10n_latam_check_reopen_result(self, plan):
+        """Open amount of each reopened debt, now and after the return: {debt line: (now, after)}.
+
+        Mirrors what the reconciliation does with the rest of the receipt: it pays the debts with the oldest due
+        date first, so the ones left open are the latest ones.
+        """
+        currency = plan["receipt_lines"].company_currency_id[:1]
+        reopened = plan["reopened"]
+        result = {line: [line.amount_residual, line.amount_residual] for line in reopened}
+        freed = 0.0
+        for partial in plan["partials"]:
+            result[partial.debit_move_id][1] += partial.amount
+            freed += partial.amount
+        to_pay = freed - max(plan["to_free"], 0.0)
+        for line in reopened.sorted(lambda x: (x.date_maturity or x.date, x.amount_currency, x.balance)):
+            paid = min(to_pay, result[line][1])
+            if currency.compare_amounts(paid, 0.0) <= 0:
+                break
+            result[line][1] -= paid
+            to_pay -= paid
+        return {line: tuple(amounts) for line, amounts in result.items()}
+
+    @api.model
+    def _l10n_latam_check_reopen_preview(self, amount_by_receipt):
+        """Read only summary of how the invoices stay if the returned checks reopen them (task 81428).
+
+        :param amount_by_receipt: {receipt: amount returned, in company currency}
+        """
+        if not amount_by_receipt:
+            return False
+        errors = []
+        rows = []
+        advance = False
+        for receipt, amount in amount_by_receipt.items():
+            plan = self._l10n_latam_check_reopen_plan(receipt, amount)
+            if plan["error"]:
+                errors.append(plan["error"])
+                continue
+            if not plan["reopened"]:
+                advance = True
+            for line, (now, after) in self._l10n_latam_check_reopen_result(plan).items():
+                currency = line.company_currency_id
+                if currency.is_zero(after):
+                    status = _("Paid")
+                elif currency.compare_amounts(after, line.balance) >= 0:
+                    status = _("Not Paid")
+                else:
+                    status = _("Partially Paid")
+                rows.append(
+                    Markup(
+                        "<tr><td>%s</td><td>%s</td><td class='text-end'>%s</td><td class='text-end'>%s</td>"
+                        "<td>%s</td></tr>"
+                    )
+                    % (
+                        line.move_id.display_name,
+                        format_date(self.env, line.date_maturity or line.date),
+                        format_amount(self.env, now, currency),
+                        format_amount(self.env, after, currency),
+                        status,
+                    )
+                )
+        if errors:
+            return Markup("<div class='alert alert-warning mb-0' role='alert'>%s</div>") % Markup("<br/>").join(errors)
+        preview = Markup()
+        if rows:
+            preview += Markup(
+                "<table class='table table-sm mb-0'><thead><tr><th>%s</th><th>%s</th><th class='text-end'>%s</th>"
+                "<th class='text-end'>%s</th><th>%s</th></tr></thead><tbody>%s</tbody></table>"
+            ) % (_("Invoice"), _("Due Date"), _("Open Now"), _("Open After"), _("Status After"), Markup().join(rows))
+        if advance:
+            preview += Markup("<p class='mb-0'>%s</p>") % _(
+                "The checks paid an advance of the receipt: the return takes it and no invoice is reopened."
+            )
+        return preview
+
+    def _l10n_latam_check_reopen_debts(self):
+        """Leave open again the debts the returned checks had paid, instead of the debt of this return (task 81428).
+
+        The return takes the amount freed from the receipt (see ``_l10n_latam_check_reopen_plan``), and the rest of
+        the receipt goes back to the debts.
+        """
+        for rec in self:
+            receipt = rec.l10n_latam_move_check_ids.payment_id
+            if len(receipt) != 1:
+                raise UserError(_("To reopen the invoices, return together only checks received in the same receipt."))
+            return_lines = rec.move_id.line_ids.filtered(
+                lambda x: x.account_id.account_type == "asset_receivable" and not x.reconciled
+            )
+            plan = self._l10n_latam_check_reopen_plan(receipt, sum(return_lines.mapped("amount_residual")))
+            receipt_lines = plan["receipt_lines"].filtered(lambda x: x.account_id in return_lines.account_id)
+            if not return_lines or not receipt_lines:
+                raise UserError(
+                    _(
+                        "The receipt %(receipt)s of the checks has no receivable to reconcile the return with: leave "
+                        "the debt in the return receipt.",
+                        receipt=receipt.display_name,
+                    )
+                )
+            if plan["error"]:
+                raise UserError(plan["error"])
+            reopened = plan["reopened"]
+            plan["partials"].unlink()
+            # the return first, so it takes its whole amount before the debts get the rest of the receipt back
+            (return_lines | receipt_lines).filtered(lambda x: not x.reconciled).reconcile()
+            if reopened:
+                (receipt_lines | reopened).filtered(lambda x: not x.reconciled).reconcile()
+            rec.l10n_latam_check_reopened_line_ids = reopened
 
     def _get_check_operation_date(self):
         """Confirmation date that leaves this payment last in the chain of its checks.
@@ -246,7 +551,21 @@ class AccountPayment(models.Model):
                         )
                     )
 
+        reopening = self.filtered("l10n_latam_check_reopened_line_ids")
+
         super().action_draft()
+
+        # A return that reopened debts gives them their receipt back (task 81428). The reset to draft keeps the
+        # reconciliation of the return, so it is removed here.
+        for rec in reopening:
+            partials = rec.move_id.line_ids.filtered(
+                lambda x: x.account_id.account_type == "asset_receivable"
+            ).matched_credit_ids
+            receipt_lines = partials.credit_move_id
+            partials.unlink()
+            # a debt paid meanwhile by something else stays as it is, and so does the receipt
+            (receipt_lines | rec.l10n_latam_check_reopened_line_ids).filtered(lambda x: not x.reconciled).reconcile()
+            rec.l10n_latam_check_reopened_line_ids = False
 
     def _is_latam_check_transfer(self):
         self.ensure_one()

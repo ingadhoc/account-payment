@@ -16,6 +16,12 @@ class AccountJournal(models.Model):
             "en dicho método de ese método de pago."
         ),
     )
+    l10n_latam_rejected_checks = fields.Boolean(
+        string="Rejected Checks Journal",
+        help="Third party checks sitting in this journal are shown as rejected, and the journal is proposed "
+        "when rejecting checks. The system cannot tell which journal holds the rejected checks, so it is "
+        "flagged here.",
+    )
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -26,6 +32,29 @@ class AccountJournal(models.Model):
             {"check_add_debit_button": True}
         )
         return journals
+
+    @api.model
+    def _l10n_latam_check_mark_rejected_journals(self):
+        """Flag the rejected third party checks journal that the chart of accounts of l10n_latam_check creates.
+
+        It is found by its xmlid, not by name: the user can rename it.
+        """
+        data = self.env["ir.model.data"].search(
+            [
+                ("module", "=", "account"),
+                ("model", "=", "account.journal"),
+                ("name", "=like", r"%\_rejected\_third\_party\_check"),
+            ]
+        )
+        self.browse(data.mapped("res_id")).exists().l10n_latam_rejected_checks = True
+
+    @api.model
+    def _l10n_latam_check_companies_without_rejected_journal(self, companies):
+        """The companies that cannot reject checks: a check is rejected into a journal of its own company."""
+        return (
+            companies
+            - self.search([("l10n_latam_rejected_checks", "=", True), ("company_id", "in", companies.ids)]).company_id
+        )
 
     def _get_check_transfer_destination_lines(self):
         """Inbound lines that can receive the checks of a transfer on this journal.
