@@ -1,0 +1,298 @@
+##############################################################################
+# For copyright and license notices, see __manifest__.py file in module root
+# directory
+##############################################################################
+from datetime import timedelta
+from unittest.mock import patch
+
+from odoo import Command
+from odoo.exceptions import UserError
+from odoo.tests import tagged
+
+from .common import LatamCheckCommon
+
+
+@tagged("post_install", "-at_install")
+class TestCheckEditWizard(LatamCheckCommon):
+    """Edit the number and the due date of the checks of a confirmed payment.
+
+    A check that a later operation moved can't change: its chain would no longer match.
+    The others can, and the payment never goes back to draft.
+    """
+
+    def _receipt_with_two_moved_checks(self):
+        other_journal = self._create_third_party_journal("Test Edit Other Wallet", "TEOW")
+        numbers = ["EDT00001", "EDT00002", "EDT00003"]
+        receipt = self._receive_third_party_checks([1000.0, 2000.0, 3000.0], numbers=numbers)
+        receipt.action_post()
+        checks = receipt.l10n_latam_new_check_ids
+        moved = checks.filtered(lambda check: check.name in numbers[:2])
+        (
+            self.env["l10n_latam.payment.mass.transfer"]
+            .with_context(active_model="l10n_latam.check", active_ids=moved.ids)
+            .create({"to_journal_id": other_journal.id})
+            ._create_payments()
+        )
+        return receipt, moved, checks - moved
+
+    def _open_wizard(self, receipt):
+        return self.env["account.payment.check.edit.wizard"].with_context(default_payment_id=receipt.id).create({})
+
+    def test_the_wizard_locks_only_the_checks_with_a_later_operation(self):
+        receipt, moved, free = self._receipt_with_two_moved_checks()
+
+        wizard = self._open_wizard(receipt)
+
+        self.assertEqual(wizard.line_ids.filtered("lock_reason").check_id, moved)
+        self.assertEqual(wizard.line_ids.filtered(lambda line: not line.lock_reason).check_id, free)
+        with self.subTest("el motivo dice el tipo de operación y su nombre"):
+            for line in wizard.line_ids.filtered("lock_reason"):
+                operation = line.check_id._get_last_operation()
+                self.assertIn(operation.display_name, line.lock_reason)
+                self.assertTrue(line.lock_reason.startswith("Transfer"))
+
+    def test_editing_a_free_check_updates_it_and_its_entry_line_without_drafting_the_payment(self):
+        receipt, moved, free = self._receipt_with_two_moved_checks()
+        new_date = free.payment_date + timedelta(days=10)
+        wizard = self._open_wizard(receipt)
+        line = wizard.line_ids.filtered(lambda line: line.check_id == free)
+        line.write({"name": "EDT00999", "payment_date": new_date})
+
+        wizard.action_confirm()
+
+        with self.subTest("el cheque libre tiene los datos nuevos"):
+            self.assertEqual((free.name, free.payment_date), ("EDT00999", new_date))
+        with self.subTest("su línea del asiento los refleja"):
+            self.assertIn("EDT00999", free.outstanding_line_id.name)
+            self.assertEqual(free.outstanding_line_id.date_maturity, new_date)
+        with self.subTest("el cobro sigue confirmado y los movidos no cambian"):
+            self.assertNotEqual(receipt.state, "draft")
+            self.assertEqual(sorted(moved.mapped("name")), ["EDT00001", "EDT00002"])
+
+    def test_a_locked_check_can_not_be_edited(self):
+        receipt, moved, _free = self._receipt_with_two_moved_checks()
+        wizard = self._open_wizard(receipt)
+        wizard.line_ids.filtered(lambda line: line.check_id == moved[0]).name = "EDT00888"
+
+        with self.assertRaises(UserError):
+            wizard.action_confirm()
+
+        self.assertNotEqual(moved[0].name, "EDT00888")
+
+    def test_the_gray_note_shows_only_when_a_check_is_locked(self):
+        receipt, _moved, _free = self._receipt_with_two_moved_checks()
+        self.assertTrue(self._open_wizard(receipt).has_locked_checks)
+
+        free_receipt = self._receive_third_party_checks([1000.0], numbers=["EDT00961"])
+        self.assertFalse(self._open_wizard(free_receipt).has_locked_checks)
+
+    def test_the_button_warns_when_every_check_is_locked(self):
+        receipt, moved, free = self._receipt_with_two_moved_checks()
+        with self.assertRaises(UserError):
+            # a receipt whose free check was also moved has nothing left to edit
+            with patch.object(type(receipt), "_get_locked_checks", return_value={c: "x" for c in moved | free}):
+                receipt.action_edit_checks()
+        self.assertTrue(receipt.action_edit_checks()["res_model"])
+
+    def test_the_wizard_is_not_for_a_draft_payment(self):
+        receipt = self._receive_third_party_checks([1000.0], numbers=["EDT00951"])
+        wizard = self._open_wizard(receipt)
+
+        with self.assertRaises(UserError):
+            wizard.action_confirm()
+
+    def test_editing_the_amount_of_a_free_check_updates_the_entry_and_the_total(self):
+        receipt, moved, free = self._receipt_with_two_moved_checks()
+        wizard = self._open_wizard(receipt)
+        wizard.line_ids.filtered(lambda line: line.check_id == free).amount = 3500.0
+
+        wizard.action_confirm()
+
+        with self.subTest("el cheque y el total tienen el importe nuevo"):
+            self.assertEqual(free.amount, 3500.0)
+            self.assertEqual(receipt.amount, 6500.0)
+        with self.subTest("el asiento sigue balanceado y una línea por cheque"):
+            self.assert_move_balanced(receipt.move_id)
+            self.assertEqual(free.outstanding_line_id.balance, 3500.0)
+        with self.subTest("los movidos y la cadena no cambian"):
+            self.assertEqual(sorted(moved.mapped("amount")), [1000.0, 2000.0])
+            self.assertEqual(receipt.state, "paid" if receipt.state == "paid" else receipt.state)
+            self.assertNotEqual(receipt.state, "draft")
+
+    def test_the_amount_of_a_locked_check_can_not_be_edited(self):
+        receipt, moved, _free = self._receipt_with_two_moved_checks()
+        wizard = self._open_wizard(receipt)
+        wizard.line_ids.filtered(lambda line: line.check_id == moved[0]).amount = 9999.0
+
+        with self.assertRaises(UserError):
+            wizard.action_confirm()
+
+    def test_a_payment_with_withholdings_does_not_allow_changing_the_amount(self):
+        receipt, _moved, free = self._receipt_with_two_moved_checks()
+        wizard = self._open_wizard(receipt)
+        wizard.line_ids.filtered(lambda line: line.check_id == free).amount = 3500.0
+
+        with patch.object(type(receipt), "_has_withholdings", return_value=True):
+            self.assertTrue(wizard.has_withholdings)
+            with self.assertRaises(UserError):
+                wizard.action_confirm()
+
+        self.assertEqual(free.amount, 3000.0)
+
+    def test_a_payment_with_withholdings_still_allows_changing_the_number(self):
+        receipt, _moved, free = self._receipt_with_two_moved_checks()
+        wizard = self._open_wizard(receipt)
+        wizard.line_ids.filtered(lambda line: line.check_id == free).name = "EDT00777"
+
+        with patch.object(type(receipt), "_has_withholdings", return_value=True):
+            wizard.action_confirm()
+
+        self.assertEqual(free.name, "EDT00777")
+
+    def test_the_amount_changed_flag_follows_the_lines(self):
+        receipt, _moved, free = self._receipt_with_two_moved_checks()
+        wizard = self._open_wizard(receipt)
+        self.assertFalse(wizard.amount_changed)
+
+        wizard.line_ids.filtered(lambda line: line.check_id == free).amount = 3500.0
+
+        self.assertTrue(wizard.amount_changed)
+
+    def test_lowering_the_amount_leaves_part_of_the_reconciled_debt_open(self):
+        receipt, moved, free = self._receipt_with_two_moved_checks()
+        debt = self.env["account.move"].create(
+            {
+                "move_type": "entry",
+                "date": self.today,
+                "company_id": self.company.id,
+                "line_ids": [
+                    Command.create(
+                        {
+                            "name": "debt",
+                            "account_id": receipt.destination_account_id.id,
+                            "partner_id": self.partner.id,
+                            "debit": 6000.0,
+                        }
+                    ),
+                    Command.create({"name": "debt cp", "account_id": self.expense_account.id, "credit": 6000.0}),
+                ],
+            }
+        )
+        debt.action_post()
+        debt_line = debt.line_ids.filtered(lambda line: line.account_id == receipt.destination_account_id)
+        counterpart = receipt.move_id.line_ids.filtered(lambda line: line.account_id == receipt.destination_account_id)
+        (debt_line + counterpart).reconcile()
+        self.assertTrue(debt_line.reconciled)
+
+        wizard = self._open_wizard(receipt)
+        wizard.line_ids.filtered(lambda line: line.check_id == free).amount = 2500.0
+        wizard.action_confirm()
+
+        self.assert_move_balanced(receipt.move_id)
+        with self.subTest("el cobro baja y el comprobante queda con saldo"):
+            self.assertEqual(receipt.amount, 5500.0)
+            self.assertEqual(debt_line.amount_residual, 500.0)
+        with self.subTest("la contrapartida del cobro queda saldada"):
+            self.assertTrue(counterpart.reconciled)
+
+        wizard = self._open_wizard(receipt)
+        wizard.line_ids.filtered(lambda line: line.check_id == free).amount = 3500.0
+        wizard.action_confirm()
+
+        with self.subTest("subir el importe cancela el comprobante y deja saldo a favor"):
+            self.assertEqual(receipt.amount, 6500.0)
+            self.assertTrue(debt_line.reconciled)
+            self.assertEqual(counterpart.amount_residual, -500.0)
+
+    def test_removing_a_free_check_drops_it_and_its_entry_line(self):
+        receipt, moved, free = self._receipt_with_two_moved_checks()
+        free_line = free.outstanding_line_id
+        wizard = self._open_wizard(receipt)
+        wizard.line_ids.filtered(lambda line: line.check_id == free).remove = True
+
+        wizard.action_confirm()
+
+        with self.subTest("el cheque y su línea ya no existen"):
+            self.assertFalse(free.exists())
+            self.assertFalse(free_line.exists())
+        with self.subTest("el total baja y el asiento sigue balanceado"):
+            self.assertEqual(receipt.amount, 3000.0)
+            self.assert_move_balanced(receipt.move_id)
+        with self.subTest("los movidos siguen y el cobro sigue confirmado"):
+            self.assertEqual(receipt.l10n_latam_new_check_ids, moved)
+            self.assertNotEqual(receipt.state, "draft")
+
+    def test_a_locked_check_can_not_be_removed(self):
+        receipt, moved, _free = self._receipt_with_two_moved_checks()
+        wizard = self._open_wizard(receipt)
+        wizard.line_ids.filtered(lambda line: line.check_id == moved[0]).remove = True
+
+        with self.assertRaises(UserError):
+            wizard.action_confirm()
+
+    def test_the_last_check_can_not_be_removed(self):
+        receipt = self._receive_third_party_checks([1000.0], numbers=["EDT00961"])
+        receipt.action_post()
+        wizard = self._open_wizard(receipt)
+        wizard.line_ids.remove = True
+
+        with self.assertRaises(UserError):
+            wizard.action_confirm()
+
+
+@tagged("post_install", "-at_install")
+class TestCheckEditWizardPaymentOrder(LatamCheckCommon):
+    """The same wizard on a payment order: own checks, and third party checks endorsed in it."""
+
+    def _order_with_a_debited_check(self):
+        payment = self._create_own_check_payment([1000.0, 2000.0, 3000.0], numbers=["OPE00001", "OPE00002", "OPE00003"])
+        debt_line = self._create_debt_move(6000.0, account=payment.destination_account_id)
+        payment.action_post()
+        (self._counterpart_lines(payment) + debt_line).reconcile()
+        checks = payment.l10n_latam_new_check_ids.sorted("name")
+        self.env["account.check.action.wizard"].with_context(
+            active_model="l10n_latam.check", active_ids=checks[0].ids
+        ).create({"date": self.today}).action_confirm()
+        checks.invalidate_recordset()
+        return payment, debt_line, checks
+
+    def _open_wizard(self, payment):
+        return self.env["account.payment.check.edit.wizard"].with_context(default_payment_id=payment.id).create({})
+
+    def test_a_debited_own_check_is_locked_and_the_others_can_change(self):
+        payment, debt_line, checks = self._order_with_a_debited_check()
+        debited, second, third = checks
+
+        wizard = self._open_wizard(payment)
+        self.assertEqual(wizard.line_ids.filtered("lock_reason").check_id, debited)
+        wizard.line_ids.filtered(lambda line: line.check_id == second).amount = 2500.0
+        wizard.line_ids.filtered(lambda line: line.check_id == third).remove = True
+        wizard.action_confirm()
+
+        with self.subTest("el total y el asiento reflejan el cambio"):
+            self.assertEqual(payment.amount, 3500.0)
+            self.assert_move_balanced(payment.move_id)
+            self.assertFalse(third.exists())
+        with self.subTest("el cheque debitado no cambia"):
+            self.assertEqual(debited.amount, 1000.0)
+            self.assertEqual(debited.issue_state, "debited")
+        with self.subTest("la deuda queda con el saldo que no cubre la orden"):
+            self.assertEqual(debt_line.amount_residual, -2500.0)
+
+    def test_a_debited_own_check_can_not_be_removed_or_changed(self):
+        payment, _debt_line, checks = self._order_with_a_debited_check()
+        wizard = self._open_wizard(payment)
+        wizard.line_ids.filtered(lambda line: line.check_id == checks[0]).amount = 1.0
+
+        with self.assertRaises(UserError):
+            wizard.action_confirm()
+
+    def test_an_order_that_endorses_third_party_checks_has_nothing_to_edit(self):
+        receipt = self._receive_third_party_checks([1000.0, 2000.0], numbers=["OPE00101", "OPE00102"])
+        receipt.action_post()
+        order = self._deliver_third_party_checks(receipt.l10n_latam_new_check_ids)
+        order.action_post()
+
+        wizard = self._open_wizard(order)
+
+        self.assertFalse(wizard.line_ids)

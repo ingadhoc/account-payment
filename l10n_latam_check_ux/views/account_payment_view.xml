@@ -11,6 +11,10 @@
         <field name="model">account.payment</field>
         <field name="inherit_id" ref="l10n_latam_check.view_account_payment_form_inherited"/>
         <field name="arch" type="xml">
+        <xpath expr="//header" position="inside">
+            <button name="action_edit_checks" type="object" string="Edit Checks" groups="base.group_no_one"
+                invisible="state in ('draft', 'canceled') or not l10n_latam_new_check_ids"/>
+        </xpath>
         <xpath expr="//field[@name='l10n_latam_move_check_ids']" position="attributes">
             <attribute name="context">
             {
