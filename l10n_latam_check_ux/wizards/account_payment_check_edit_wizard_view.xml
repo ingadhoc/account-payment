@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record model="ir.ui.view" id="account_payment_check_edit_wizard_form_view">
+        <field name="name">account.payment.check.edit.wizard.form</field>
+        <field name="model">account.payment.check.edit.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Edit Checks">
+                <div class="alert alert-warning" role="alert" invisible="not amount_changed or has_withholdings">
+                    Changing the amount of a check also changes the amount of the payment and what it is applied to (the entry, the reconciliation with the documents and the open balance). Only the checks are modified: the rest of the payment is not touched.
+                </div>
+                <div class="alert alert-info" role="alert" invisible="not has_withholdings">
+                    This payment has withholdings: the amount of its checks can't be changed and they can't be taken out of the payment. The number, bank and date can.
+                </div>
+                <p class="text-muted" invisible="not has_locked_checks">
+                    Checks in gray can't be edited or taken out of the payment: they have a later operation, or were debited or voided.
+                </p>
+                <field name="payment_id" invisible="1"/>
+                <field name="has_withholdings" invisible="1"/>
+                <field name="amount_changed" invisible="1"/>
+                <field name="has_locked_checks" invisible="1"/>
+                <field name="line_ids" nolabel="1">
+                    <list editable="bottom" create="false" delete="false" decoration-muted="lock_reason" decoration-danger="remove" decoration-warning="amount_changed">
+                        <field name="amount_changed" column_invisible="1"/>
+                        <field name="check_id" readonly="1" force_save="1" options="{'no_open': True}"/>
+                        <field name="name" readonly="lock_reason or remove" force_save="1"/>
+                        <field name="bank_id" readonly="lock_reason or remove" force_save="1"/>
+                        <field name="payment_date" readonly="lock_reason or remove" force_save="1"/>
+                        <field name="currency_id" column_invisible="1"/>
+                        <field name="amount" readonly="lock_reason or parent.has_withholdings or remove" force_save="1"/>
+                        <field name="lock_reason" readonly="1"/>
+                        <field name="remove" widget="boolean_icon" options="{'icon': 'delete'}" string="Take out of payment" invisible="lock_reason or parent.has_withholdings" force_save="1"/>
+                    </list>
+                </field>
+                <footer>
+                    <button string="Confirm" name="action_confirm" type="object" class="oe_highlight"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

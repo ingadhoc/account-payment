@@ -179,7 +179,7 @@ class TestCheckOperationOrder(AccountTestInvoicingCommon):
         """
         receipt, __, __ = self._deliver_check_created_before_the_receipt("00000104")
 
-        with self.assertRaisesRegex(ValidationError, "not the last operation"):
+        with self.assertRaisesRegex(ValidationError, "moved by a later operation"):
             receipt.action_draft()
 
     def test_canceled_receipt_can_be_reset_to_draft(self):
@@ -219,7 +219,7 @@ class TestCheckOperationOrder(AccountTestInvoicingCommon):
         second_delivery.l10n_latam_move_check_ids = [Command.set(check.ids)]
         second_delivery.action_post()
 
-        with self.assertRaisesRegex(ValidationError, "not the last operation"):
+        with self.assertRaisesRegex(ValidationError, "moved by a later operation"):
             delivery.action_draft()
 
     def test_draft_payment_has_no_operation_date(self):

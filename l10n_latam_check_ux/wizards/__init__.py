@@ -10,3 +10,4 @@ from . import account_check_reject_wizard
 from . import account_check_return_wizard
 from . import account_payment_register
 from . import l10n_latam_payment_register_check
+from . import account_payment_check_edit_wizard
