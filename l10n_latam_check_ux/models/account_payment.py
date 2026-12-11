@@ -9,6 +9,8 @@ from odoo.tools import format_amount, format_date
 class AccountPayment(models.Model):
     _inherit = "account.payment"
 
+    has_checks_with_later_operation = fields.Boolean(compute="_compute_has_checks_with_later_operation")
+
     # No default on purpose: this field means "when this operation was confirmed", so it stays
     # empty while the payment is a draft and it is filled on the first action_post().
     l10n_latam_move_check_ids_operation_date = fields.Datetime(
@@ -536,7 +538,13 @@ class AccountPayment(models.Model):
                 )
             )
 
-    def action_draft(self):
+    @api.depends("l10n_latam_new_check_ids.has_later_operation")
+    def _compute_has_checks_with_later_operation(self):
+        for rec in self:
+            rec.has_checks_with_later_operation = any(rec.l10n_latam_new_check_ids.mapped("has_later_operation"))
+
+    def _get_checks_with_later_operation(self):
+        """Return ``(payment, check, last_operation)`` for each check moved by a later operation."""
         # Only a confirmed operation after this payment blocks it. A canceled payment is out of the
         # chain, so the last operation can be an earlier one, and a payment canceled without ever
         # being confirmed has no operation date and never blocks.
@@ -553,6 +561,122 @@ class AccountPayment(models.Model):
                     and (last_operation.l10n_latam_move_check_ids_operation_date, last_operation._origin.id) > rec_key
                 ):
                     blocked.append((rec, check, last_operation))
+        return blocked
+
+    def _get_locked_checks(self):
+        """Return ``{check: reason}`` for the checks of this payment that can no longer be edited."""
+        self.ensure_one()
+        locked = {
+            check: f"{_('Transfer') if operation.is_internal_transfer else operation.payment_method_line_id.payment_method_id.name}"
+            f" - {operation.display_name}"
+            for _payment, check, operation in self._get_checks_with_later_operation()
+        }
+        for check in self.l10n_latam_new_check_ids.filtered(lambda c: c not in locked):
+            if check.issue_state in ("debited", "voided"):
+                locked[check] = dict(check._fields["issue_state"]._description_selection(self.env))[check.issue_state]
+        return locked
+
+    def _has_withholdings(self):
+        self.ensure_one()
+        # withholding_line_ids is defined by l10n_ar_tax, which is not a dependency of this module
+        if "withholding_line_ids" not in self._fields:
+            return False
+        # with several payment methods the withholdings live in the main payment, not in the one with the checks
+        main = self.main_payment_id if "main_payment_id" in self._fields else self.browse()
+        payment = main or self
+        # only the withholdings of a payment order lock the checks: those suffered in a receipt do not
+        return payment.partner_type == "supplier" and bool(payment.withholding_line_ids)
+
+    def action_edit_checks(self):
+        self.ensure_one()
+        if not self.l10n_latam_new_check_ids:
+            raise UserError(_("This payment has no checks to edit."))
+        # saved right away so its lines have an id and the take out / undo buttons of the list can run
+        wizard = self.env["account.payment.check.edit.wizard"].with_context(default_payment_id=self.id).create({})
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Edit Checks"),
+            "res_model": "account.payment.check.edit.wizard",
+            "res_id": wizard.id,
+            "view_mode": "form",
+            "target": "new",
+        }
+
+    def _l10n_latam_check_apply_changes(self, checks, removed):
+        """Copy the edited checks into the posted entry, drop the removed ones and re-apply the reconciliation."""
+        self.ensure_one()
+        if removed and not (self.l10n_latam_new_check_ids - removed):
+            raise UserError(_("A payment must keep at least one check."))
+        new_vals = {
+            vals["l10n_latam_check_ids"][0][2][0]: vals
+            for vals in self._l10n_latam_check_liquidity_lines()
+            if len(vals["l10n_latam_check_ids"][0][2]) == 1
+        }
+        updates = {}
+        for check in checks:
+            line = check.outstanding_line_id
+            vals = new_vals.get(check.id)
+            if not vals or line.move_id != self.move_id:
+                continue
+            line.write({"name": vals["name"], "date_maturity": vals["date_maturity"]})
+            if (vals["amount_currency"], vals["balance"]) != (line.amount_currency, line.balance):
+                updates[line] = vals
+        removed_lines = removed.outstanding_line_id.filtered(lambda line: line.move_id == self.move_id)
+        if not updates and not removed_lines:
+            return
+        counterpart = self.move_id.line_ids.filtered(
+            lambda line: line.account_id.account_type in ("liability_payable", "asset_receivable")
+            or line.account_id == self.company_id.transfer_account_id
+        )
+        if len(counterpart) != 1:
+            raise UserError(
+                _("The amount of a check can't be changed in a payment with more than one counterpart line.")
+            )
+        reconciled_with = (
+            counterpart.matched_debit_ids.debit_move_id | counterpart.matched_credit_ids.credit_move_id
+        ) - (counterpart)
+        if reconciled_with:
+            counterpart.remove_move_reconcile()
+        delta_amount = sum(vals["amount_currency"] - line.amount_currency for line, vals in updates.items())
+        delta_balance = sum(vals["balance"] - line.balance for line, vals in updates.items())
+        delta_amount -= sum(removed_lines.mapped("amount_currency"))
+        delta_balance -= sum(removed_lines.mapped("balance"))
+        move = self.move_id
+        ctx = {"skip_account_move_synchronization": True, "check_move_validity": False}
+        with move._check_balanced({"records": move}):
+            for line, vals in updates.items():
+                line.with_context(**ctx).write({"amount_currency": vals["amount_currency"], "balance": vals["balance"]})
+            counterpart.with_context(**ctx).write(
+                {
+                    "amount_currency": counterpart.amount_currency - delta_amount,
+                    "balance": counterpart.balance - delta_balance,
+                }
+            )
+            removed_lines.with_context(**ctx, force_delete=True).unlink()
+        removed.with_context(l10n_latam_check_edit_remove=True).unlink()
+        # amount_exact is synced inside the amount compute, which does not trigger what depends on it
+        if "amount_exact" in self._fields:
+            self.modified(["amount_exact"])
+        self._l10n_latam_check_follow_checks_amount()
+        if reconciled_with:
+            (counterpart + reconciled_with).filtered(lambda line: not line.reconciled).reconcile()
+
+    def _l10n_latam_check_follow_checks_amount(self):
+        """Keep the gross amount of a payment with withholdings on its checks.
+
+        Once confirmed, such a payment keeps the amount it was confirmed with (``l10n_ar_tax``), so the new
+        amount of the checks does not reach it: the gross one is the checks, the net amount, plus the withholdings.
+        """
+        self.ensure_one()
+        if "withholding_line_ids" not in self._fields or not self.withholding_line_ids:
+            return
+        gross = self.l10n_latam_checks_amount + sum(self.withholding_line_ids.mapped("amount"))
+        if not self.currency_id.is_zero(gross - self.amount):
+            # the entry was already rewritten above: syncing it again would rebuild it from the old lines
+            self.with_context(skip_account_move_synchronization=True).write({"amount": gross, "amount_exact": gross})
+
+    def action_draft(self):
+        blocked = self._get_checks_with_later_operation()
         if blocked:
             raise ValidationError(
                 self.env._(

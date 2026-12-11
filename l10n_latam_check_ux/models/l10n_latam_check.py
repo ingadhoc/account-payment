@@ -47,6 +47,8 @@ class l10nLatamAccountPaymentCheck(models.Model):
 
     _unique = models.UniqueIndex("(name, payment_method_line_id) WHERE issue_state IS NOT NULL")
 
+    # same name as the check state ("Issued"), so the card, the column and the filter agree
+    issue_state = fields.Selection(selection_add=[("handed", "Issued")])
     name = fields.Char(tracking=True)
     issuer_vat = fields.Char(tracking=True)
     payment_date = fields.Date(tracking=True)
@@ -75,6 +77,10 @@ class l10nLatamAccountPaymentCheck(models.Model):
     outstanding_line_id = fields.Many2one(check_company=False)
     user_can_write = fields.Boolean(
         compute="_compute_user_can_write",
+    )
+    has_later_operation = fields.Boolean(
+        compute="_compute_has_later_operation",
+        help="The check was moved by a confirmed operation after the payment that created it.",
     )
     observation_type_ids = fields.Many2many(
         comodel_name="l10n_latam.check.observation.type",
@@ -380,6 +386,16 @@ class l10nLatamAccountPaymentCheck(models.Model):
     def _compute_current_journal(self):
         super()._compute_current_journal()
 
+    @api.depends(
+        "payment_id",
+        "operation_ids.state",
+        "operation_ids.l10n_latam_move_check_ids_operation_date",
+    )
+    def _compute_has_later_operation(self):
+        for check in self:
+            last_operation = check._get_last_operation()
+            check.has_later_operation = bool(last_operation) and last_operation != check.payment_id
+
     def button_open_check_operations(self):
         super(l10nLatamAccountPaymentCheck, self.sudo()).button_open_check_operations()
         return self.action_view_check_operations()
@@ -408,6 +424,13 @@ class l10nLatamAccountPaymentCheck(models.Model):
             "context": {"create": False},
             "domain": [("id", "in", operations.ids)],
         }
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_if_payment_is_draft(self):
+        # The edit checks wizard removes a free check from a confirmed payment.
+        if self.env.context.get("l10n_latam_check_edit_remove"):
+            return
+        super()._unlink_if_payment_is_draft()
 
     def _get_operations(self):
         self.ensure_one()

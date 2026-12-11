@@ -40,6 +40,7 @@
         "wizards/checks_to_date_view.xml",
         "wizards/account_check_reject_wizard_view.xml",
         "wizards/account_check_return_wizard_view.xml",
+        "wizards/account_payment_check_edit_wizard_view.xml",
         "views/account_payment_view.xml",
         "views/l10n_latam_check_view.xml",
         "views/account_journal_view.xml",
@@ -53,6 +54,7 @@
     "assets": {
         "web.assets_backend": [
             "l10n_latam_check_ux/static/src/check_dashboard/*",
+            "l10n_latam_check_ux/static/src/later_operation_button/*",
         ],
     },
     "demo": [],
