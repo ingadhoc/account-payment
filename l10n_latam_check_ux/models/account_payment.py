@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from odoo import Command, _, api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 
 
 class AccountPayment(models.Model):
@@ -225,10 +225,12 @@ class AccountPayment(models.Model):
         )
         return super(AccountPayment, payments_with_reconciled_checks)._get_reconciled_checks_error()
 
-    def action_draft(self):
+    def _get_checks_with_later_operation(self):
+        """Return ``(payment, check, last_operation)`` for each check moved by a later operation."""
         # Only a confirmed operation after this payment blocks it. A canceled payment is out of the
         # chain, so the last operation can be an earlier one, and a payment canceled without ever
         # being confirmed has no operation date and never blocks.
+        blocked = []
         for rec in self:
             if not rec.l10n_latam_move_check_ids_operation_date:
                 continue
@@ -240,13 +242,124 @@ class AccountPayment(models.Model):
                     and rec != last_operation
                     and (last_operation.l10n_latam_move_check_ids_operation_date, last_operation._origin.id) > rec_key
                 ):
-                    raise ValidationError(
+                    blocked.append((rec, check, last_operation))
+        return blocked
+
+    def _get_locked_checks(self):
+        """Return ``{check: reason}`` for the checks of this payment that can no longer be edited."""
+        self.ensure_one()
+        locked = {
+            check: f"{_('Transfer') if operation.is_internal_transfer else operation.payment_method_line_id.payment_method_id.name}"
+            f" - {operation.display_name}"
+            for _payment, check, operation in self._get_checks_with_later_operation()
+        }
+        for check in self.l10n_latam_new_check_ids - self.env["l10n_latam.check"].union(*locked):
+            if check.issue_state in ("debited", "voided"):
+                locked[check] = dict(check._fields["issue_state"].selection)[check.issue_state]
+        return locked
+
+    def _has_withholdings(self):
+        self.ensure_one()
+        # withholding_line_ids is defined by l10n_ar_tax, which is not a dependency of this module
+        return "withholding_line_ids" in self._fields and bool(self.withholding_line_ids)
+
+    def action_edit_checks(self):
+        self.ensure_one()
+        if not (self.l10n_latam_new_check_ids - self.env["l10n_latam.check"].union(*self._get_locked_checks())):
+            raise UserError(
+                _(
+                    "All the checks of this payment have a later operation or were debited or voided: there is nothing to edit."
+                )
+            )
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Edit Checks"),
+            "res_model": "account.payment.check.edit.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_payment_id": self.id},
+        }
+
+    def _l10n_latam_check_apply_changes(self, checks, removed):
+        """Copy the edited checks into the posted entry, drop the removed ones and re-apply the reconciliation."""
+        self.ensure_one()
+        if removed and not (self.l10n_latam_new_check_ids - removed):
+            raise UserError(_("A payment must keep at least one check."))
+        new_vals = {
+            vals["l10n_latam_check_ids"][0][2][0]: vals
+            for vals in self._l10n_latam_check_liquidity_lines()
+            if len(vals["l10n_latam_check_ids"][0][2]) == 1
+        }
+        updates = {}
+        for check in checks:
+            line = check.outstanding_line_id
+            vals = new_vals.get(check.id)
+            if not vals or line.move_id != self.move_id:
+                continue
+            line.write({"name": vals["name"], "date_maturity": vals["date_maturity"]})
+            if (vals["amount_currency"], vals["balance"]) != (line.amount_currency, line.balance):
+                updates[line] = vals
+        removed_lines = removed.outstanding_line_id.filtered(lambda line: line.move_id == self.move_id)
+        if not updates and not removed_lines:
+            return
+        counterpart = self.move_id.line_ids.filtered(
+            lambda line: line.account_id.account_type in ("liability_payable", "asset_receivable")
+            or line.account_id == self.company_id.transfer_account_id
+        )
+        if len(counterpart) != 1:
+            raise UserError(
+                _("The amount of a check can't be changed in a payment with more than one counterpart line.")
+            )
+        reconciled_with = (
+            counterpart.matched_debit_ids.debit_move_id | counterpart.matched_credit_ids.credit_move_id
+        ) - (counterpart)
+        if reconciled_with:
+            counterpart.remove_move_reconcile()
+        delta_amount = sum(vals["amount_currency"] - line.amount_currency for line, vals in updates.items())
+        delta_balance = sum(vals["balance"] - line.balance for line, vals in updates.items())
+        delta_amount -= sum(removed_lines.mapped("amount_currency"))
+        delta_balance -= sum(removed_lines.mapped("balance"))
+        move = self.move_id
+        ctx = {"skip_account_move_synchronization": True, "check_move_validity": False}
+        with move._check_balanced({"records": move}):
+            for line, vals in updates.items():
+                line.with_context(**ctx).write({"amount_currency": vals["amount_currency"], "balance": vals["balance"]})
+            counterpart.with_context(**ctx).write(
+                {
+                    "amount_currency": counterpart.amount_currency - delta_amount,
+                    "balance": counterpart.balance - delta_balance,
+                }
+            )
+            removed_lines.with_context(**ctx, force_delete=True).unlink()
+        removed.with_context(l10n_latam_check_edit_remove=True).unlink()
+        if reconciled_with:
+            (counterpart + reconciled_with).filtered(lambda line: not line.reconciled).reconcile()
+
+    def action_draft(self):
+        blocked = self._get_checks_with_later_operation()
+        if blocked:
+            raise ValidationError(
+                self.env._(
+                    "You can't re-open a payment if its checks have been moved by a later operation. "
+                    "Please undo that operation first.\nChecks:\n%s",
+                    "\n".join(
                         self.env._(
-                            "You cannot reset this operation to draft because it is not the last operation for the checks."
+                            "* %(check)s: from %(origin)s to %(destination)s",
+                            check=check.display_name,
+                            origin=rec._get_check_origin_name(),
+                            destination=check.current_journal_id.display_name or operation.partner_id.display_name,
                         )
-                    )
+                        for rec, check, operation in blocked
+                    ),
+                )
+            )
 
         super().action_draft()
+
+    def _get_check_origin_name(self):
+        """Where this payment leaves its checks: the wallet that receives them, or the partner they go to."""
+        self.ensure_one()
+        return self.journal_id.display_name if self.payment_type == "inbound" else self.partner_id.display_name
 
     def _is_latam_check_transfer(self):
         self.ensure_one()

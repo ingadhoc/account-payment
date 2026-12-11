@@ -130,6 +130,42 @@ class TestCheckResetToDraft(LatamCheckCommon):
             receipt.action_draft()
             self.assertEqual(receipt.state, "draft")
 
+    def test_the_reset_error_names_only_the_checks_with_a_later_operation(self):
+        """Dado un cobro con cinco cheques de terceros, dos de los cuales se
+        pasaron a otra cartera, cuando se intenta restablecer a borrador,
+        entonces el error nombra esos dos cheques con la cartera de la que salieron
+        y a la que pasaron, y no nombra los otros tres.
+        """
+        other_journal = self._create_third_party_journal("Test Reset Names Wallet", "TRNW")
+        numbers = ["00000931", "00000932", "00000933", "00000934", "00000935"]
+        receipt = self._receive_third_party_checks([1000.0, 2000.0, 3000.0, 4000.0, 5000.0], numbers=numbers)
+        receipt.action_post()
+        checks = receipt.l10n_latam_new_check_ids
+        moved = checks.filtered(lambda check: check.name in numbers[:2])
+        kept = checks - moved
+
+        (
+            self.env["l10n_latam.payment.mass.transfer"]
+            .with_context(active_model="l10n_latam.check", active_ids=moved.ids)
+            .create({"to_journal_id": other_journal.id})
+            ._create_payments()
+        )
+
+        with self.assertRaises(UserError) as error:
+            receipt.action_draft()
+
+        message = error.exception.args[0]
+        for check in moved:
+            with self.subTest(blocked_check=check.name):
+                self.assertIn(check.display_name, message)
+                self.assertIn(
+                    f"{check.display_name}: from {self.third_party_journal.display_name} to {other_journal.display_name}",
+                    message,
+                )
+        for check in kept:
+            with self.subTest(free_check=check.name):
+                self.assertNotIn(check.display_name, message)
+
     def test_removing_a_third_party_check_in_draft_rebuilds_the_entry(self):
         """Dada una OP confirmada con cuatro cheques de terceros, cuando vuelve
         a borrador, se le sacan dos cheques y se confirma otra vez, entonces el

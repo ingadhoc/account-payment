@@ -91,6 +91,13 @@ class l10nLatamAccountPaymentCheck(models.Model):
         }
         return action
 
+    @api.ondelete(at_uninstall=False)
+    def _unlink_if_payment_is_draft(self):
+        # The edit checks wizard removes a free check from a confirmed payment.
+        if self.env.context.get("l10n_latam_check_edit_remove"):
+            return
+        super()._unlink_if_payment_is_draft()
+
     def _get_operations(self):
         self.ensure_one()
         # El desempate por id es necesario: sin el, dos operaciones con la misma fecha quedan en el

@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-04 15:16+0000\n"
-"PO-Revision-Date: 2026-11-04 15:16+0000\n"
+"POT-Creation-Date: 2026-12-11 19:19+0000\n"
+"PO-Revision-Date: 2026-12-11 19:19+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -33,6 +33,12 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model:ir.actions.report,print_report_name:l10n_latam_check_ux.checks_to_date_report
 msgid "'Cheques a fecha - %s' % (object.to_date)"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid "* %(check)s: from %(origin)s to %(destination)s"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -85,6 +91,11 @@ msgid ""
 "* **Advanced Filtering**: New filters like \"Last 90 days\" for better data navigation.\n"
 "* **Operation Date Display**: Visible operation dates in check operation trees for better tracking.\n"
 "* **Bulk Actions**: Support for bulk check debit operations from list views.\n"
+"\n"
+"Credit Limit\n"
+"------------\n"
+"\n"
+"* **Third Party Checks on Hand**: Optionally adds the third party checks on hand (due or not, until they are deposited, endorsed or rejected) to the amount due checked against the partner's credit limit, on invoices and sales orders. Checks in another currency are converted to the company currency, checks received from a contact count for its commercial partner, and checks of every company of the hierarchy (branches) are included. The partner's **Total Receivable** (``credit``) is not changed, so it keeps matching the partner ledger.\n"
 "\n"
 "Data Management\n"
 "---------------\n"
@@ -164,6 +175,13 @@ msgid ""
 "\n"
 "   * Manual payment method named \"Manual\" if available\n"
 "   * First available manual payment method as fallback\n"
+"\n"
+"Credit Limit Setup\n"
+"------------------\n"
+"\n"
+"#. Go to **Accounting → Configuration → Settings**\n"
+"#. Enable **Sales Credit Limit**\n"
+"#. Enable **Include Third Party Checks on Hand**, shown below it. The setting is global: it applies to every company of the database\n"
 "\n"
 "Usage\n"
 "=====\n"
@@ -368,6 +386,12 @@ msgstr ""
 
 #. module: l10n_latam_check_ux
 #. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid "A payment must keep at least one check."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
 msgid "A second payment has been created: "
 msgstr ""
@@ -422,6 +446,25 @@ msgstr ""
 
 #. module: l10n_latam_check_ux
 #. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid ""
+"All the checks of this payment have a later operation or were debited or "
+"voided: there is nothing to edit."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__amount
+msgid "Amount"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__amount_changed
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__amount_changed
+msgid "Amount Changed"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/account_check_action_wizard.py:0
 msgid ""
 "At least one check is in a journal where the 'Add Debit Date' option is not "
@@ -434,6 +477,7 @@ msgid "Available Destination Payment Method Line"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__bank_id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__bank_id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_payment_register_check__bank_id
 msgid "Bank"
@@ -452,12 +496,34 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_action_wizard_form_view
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_reject_wizard_form_view
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
 msgid "Cancel"
 msgstr ""
 
 #. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_to_date_report_view
 msgid "Cancelar"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+msgid ""
+"Changing the amount of a check also changes the amount of the payment and "
+"what it is applied to (the entry, the reconciliation with the documents and "
+"the open balance). Only the checks are modified: the rest of the payment is "
+"not touched."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__check_id
+msgid "Check"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
+msgid ""
+"Check %(check)s can't be edited or taken out of the payment: %(reason)s"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -494,6 +560,11 @@ msgid "Check Operations"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model,name:l10n_latam_check_ux.model_account_payment_check_edit_wizard_line
+msgid "Check of the edit checks wizard"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
 msgid "Check rejection - bank transfer: %s"
@@ -512,6 +583,11 @@ msgid "Check rejection - recovery from supplier: %s"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__line_ids
+msgid "Checks"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model,name:l10n_latam_check_ux.model_l10n_latam_payment_mass_transfer
 msgid "Checks Mass Transfers"
 msgstr ""
@@ -523,6 +599,13 @@ msgid ""
 "Checks can only be transferred between companies with the same VAT: "
 "\"%(source_company)s\" and \"%(destination_company)s\" have different VAT "
 "numbers."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+msgid ""
+"Checks in gray can't be edited or taken out of the payment: they have a "
+"later operation, or were debited or voided."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -582,8 +665,14 @@ msgid ""
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model,name:l10n_latam_check_ux.model_res_config_settings
+msgid "Config Settings"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_action_wizard_form_view
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_reject_wizard_form_view
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
 msgid "Confirm"
 msgstr ""
 
@@ -601,6 +690,8 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_action_wizard__create_uid
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__create_uid
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_to_date_report_wizard__create_uid
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__create_uid
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__create_uid
 msgid "Created by"
 msgstr ""
 
@@ -608,12 +699,19 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_action_wizard__create_date
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__create_date
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_to_date_report_wizard__create_date
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__create_date
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__create_date
 msgid "Created on"
 msgstr ""
 
 #. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.checks_to_date
 msgid "Cuit"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__currency_id
+msgid "Currency"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -652,6 +750,8 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_journal__display_name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_move__display_name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment__display_name
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__display_name
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__display_name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_method_line__display_name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_register__display_name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__display_name
@@ -660,6 +760,19 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_res_partner__display_name
 msgid "Display Name"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_form_inherited
+msgid "Edit Checks"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model,name:l10n_latam_check_ux.model_account_payment_check_edit_wizard
+msgid "Edit the checks of a confirmed payment"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -678,6 +791,11 @@ msgid "Fecha de pago"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__has_withholdings
+msgid "Has Withholdings"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_to_date_report_wizard__to_date
 msgid "Hasta Fecha"
 msgstr ""
@@ -690,6 +808,8 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_journal__id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_move__id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment__id
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__id
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_method_line__id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_register__id
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__id
@@ -762,6 +882,8 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_action_wizard__write_uid
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__write_uid
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_to_date_report_wizard__write_uid
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__write_uid
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__write_uid
 msgid "Last Updated by"
 msgstr ""
 
@@ -769,6 +891,8 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_action_wizard__write_date
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__write_date
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_to_date_report_wizard__write_date
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__write_date
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__write_date
 msgid "Last Updated on"
 msgstr ""
 
@@ -785,6 +909,11 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.checks_to_date
 msgid "Listado de cheques pendientes al"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__lock_reason
+msgid "Lock Reason"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -813,6 +942,7 @@ msgid "No se pudo determinar el importe a debitar para el cheque %s."
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__name
 msgid "Number"
 msgstr ""
@@ -820,6 +950,12 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.checks_to_date
 msgid "Número"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
+msgid "Only the checks of a confirmed payment can be edited here."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -853,10 +989,12 @@ msgstr ""
 
 #. module: l10n_latam_check_ux
 #: model:ir.model,name:l10n_latam_check_ux.model_account_payment
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__payment_id
 msgid "Payment"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__payment_date
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__payment_date
 msgid "Payment Date"
 msgstr ""
@@ -897,6 +1035,11 @@ msgid "Rejected Checks Journal"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__remove
+msgid "Remove"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,help:l10n_latam_check_ux.field_account_journal__check_add_debit_button
 #: model:ir.model.fields,help:l10n_latam_check_ux.field_l10n_latam_check__check_add_debit_button
 msgid ""
@@ -918,12 +1061,33 @@ msgid "State"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+msgid "Take out of payment"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
 msgid ""
 "The Inter-Banks Transfer Account of \"%(source_company)s\" and "
 "\"%(destination_company)s\" must be the same to transfer checks between "
 "them."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid ""
+"The amount of a check can't be changed in a payment with more than one "
+"counterpart line."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
+msgid ""
+"The amount of the checks can't be changed or taken out of the payment when "
+"it has withholdings."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -981,9 +1145,21 @@ msgid ""
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__currency_id
+msgid "The payment's currency."
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
 msgid "This payment has been created from: "
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+msgid ""
+"This payment has withholdings: the amount of its checks can't be changed and"
+" they can't be taken out of the payment. The number, bank and date can."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -992,8 +1168,28 @@ msgid "Total"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid "Transfer"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__user_can_write
 msgid "User Can Write"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__wizard_id
+msgid "Wizard"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid ""
+"You can't re-open a payment if its checks have been moved by a later operation. Please undo that operation first.\n"
+"Checks:\n"
+"%s"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1011,14 +1207,6 @@ msgstr ""
 msgid ""
 "You cannot delete this payment method because it has associated checks. You "
 "must first delete or reassign all related checks."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#. odoo-python
-#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
-msgid ""
-"You cannot reset this operation to draft because it is not the last "
-"operation for the checks."
 msgstr ""
 
 #. module: l10n_latam_check_ux

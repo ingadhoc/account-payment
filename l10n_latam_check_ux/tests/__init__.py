@@ -1,5 +1,6 @@
 from . import common
 from . import test_check_reset_to_draft
+from . import test_check_edit_wizard
 from . import test_check_transfers
 from . import test_check_payment_journal_entry
 from . import test_own_checks_ux
