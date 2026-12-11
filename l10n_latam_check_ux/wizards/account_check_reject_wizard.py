@@ -21,7 +21,6 @@ class AccountCheckRejectWizard(models.TransientModel):
     rejected_journal_id = fields.Many2one(
         "account.journal",
         string="Rejected Checks Journal",
-        required=True,
         domain="[('l10n_latam_rejected_checks', '=', True), ('company_id', '=', company_id)]",
         help="Journal used for rejected third-party checks (e.g. 'Cheques de Terceros Rechazados'). Only the journals "
         "marked as Rejected Checks Journal are offered.",
@@ -142,6 +141,10 @@ class AccountCheckRejectWizard(models.TransientModel):
         checks = self._get_checks()
         if not checks:
             raise UserError(_("No checks selected."))
+
+        # Required in the view only when there is a journal to choose, so the warning button can save the wizard
+        if not self.rejected_journal_id:
+            raise UserError(_("Mark a journal as Rejected Checks Journal to reject checks."))
 
         # The rejection must stay within the company that holds the check: creating the
         # payments in another company of the branch tree silently moves the check there

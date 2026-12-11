@@ -17,7 +17,7 @@
                 <group>
                     <field name="company_id" invisible="1"/>
                     <field name="date"/>
-                    <field name="rejected_journal_id"/>
+                    <field name="rejected_journal_id" required="not missing_rejected_journal"/>
                     <field name="return_to_customer"/>
                     <field name="return_debt" widget="radio" invisible="not return_to_customer"/>
                 </group>
