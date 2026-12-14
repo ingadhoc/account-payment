@@ -287,7 +287,7 @@ class AccountCheckRejectWizard(models.TransientModel):
                 "date": self.date,
                 "amount": check.amount,
                 "currency_id": check.currency_id.id,
-                "partner_id": self.env.company.partner_id.id,
+                "partner_id": check.company_id.partner_id.id,
                 "payment_type": "outbound",
                 "journal_id": source_journal.id,
                 "is_internal_transfer": True,
