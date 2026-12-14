@@ -39,7 +39,10 @@
                 <attribute name="domain">[('bank_id', '=', bank_id)] if bank_id else []</attribute>
             </field>
             <!-- The same actions as the list, for the states of the matrix (task 80427) -->
-            <xpath expr="//button[@name='action_void']" position="replace">
+            <xpath expr="//button[@name='action_void']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_void']" position="after">
                 <field name="check_add_debit_button" invisible="1"/>
                 <field name="can_reject" invisible="1"/>
                 <button name="action_check_deposit" type="object" string="Deposit"
