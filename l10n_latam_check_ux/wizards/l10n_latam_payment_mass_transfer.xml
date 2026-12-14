@@ -6,7 +6,7 @@
         <field name="inherit_id" ref="l10n_latam_check.view_l10n_latam_payment_mass_transfer_form"></field>
         <field name="arch" type="xml">
             <field name="to_journal_id" position="attributes">
-                <attribute name="domain">[('type', '=', 'bank') if transfer_mode == 'deposit' else ('type', '!=', 'bank') if transfer_mode == 'transfer' else ('type', 'in', ('bank', 'cash')), ('id', '!=', from_journal_id), ('currency_id', '=', from_journal_currency_id)]</attribute>
+                <attribute name="domain">[('type', 'in', ('bank',) if transfer_mode == 'deposit' else ('cash', 'general', 'credit', 'sale', 'purchase') if transfer_mode == 'transfer' else ('bank', 'cash')), ('id', '!=', from_journal_id), ('currency_id', '=', from_journal_currency_id)]</attribute>
             </field>
             <field name="to_journal_id" position="after">
                 <field name="transfer_mode" invisible="1"/>
