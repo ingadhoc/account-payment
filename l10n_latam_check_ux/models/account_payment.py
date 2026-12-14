@@ -201,6 +201,8 @@ class AccountPayment(models.Model):
                 )
             seen |= rec.l10n_latam_move_check_ids
 
+        # Only the drafts reopen debts: confirming an already confirmed return again must not redo it.
+        to_post = self.filtered(lambda x: x.state == "draft")
         # The core unlinks the checks of payments whose method is not for checks, and a bank journal
         # cannot have a checks method. The inbound leg of a check transfer (its paired payment moves
         # the same checks) keeps them anyway, on every confirmation and not only on the wizard one.
@@ -220,7 +222,7 @@ class AccountPayment(models.Model):
         if inbound_legs:
             super(AccountPayment, inbound_legs.with_context(l10n_ar_skip_remove_check=True)).action_post()
 
-        self.filtered(
+        to_post.filtered(
             lambda x: (
                 x.move_id.state == "posted"
                 and x.l10n_latam_check_return_debt == "invoice"
