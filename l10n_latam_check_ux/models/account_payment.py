@@ -558,13 +558,14 @@ class AccountPayment(models.Model):
         super().action_draft()
 
         # A return that reopened debts gives them their receipt back (task 81428). The reset to draft keeps the
-        # reconciliation of the return, so it is removed here.
+        # reconciliation of the return, so it is removed here. The receipt is taken from the checks and not from that
+        # reconciliation, because payment pro has already removed it at this point.
         for rec in reopening:
-            partials = rec.move_id.line_ids.filtered(
-                lambda x: x.account_id.account_type == "asset_receivable"
-            ).matched_credit_ids
-            receipt_lines = partials.credit_move_id
-            partials.unlink()
+            return_lines = rec.move_id.line_ids.filtered(lambda x: x.account_id.account_type == "asset_receivable")
+            return_lines.matched_credit_ids.unlink()
+            receipt_lines = rec.l10n_latam_move_check_ids.payment_id.move_id.line_ids.filtered(
+                lambda x: x.account_id in return_lines.account_id and x.balance < 0
+            )
             # a debt paid meanwhile by something else stays as it is, and so does the receipt
             (receipt_lines | rec.l10n_latam_check_reopened_line_ids).filtered(lambda x: not x.reconciled).reconcile()
             rec.l10n_latam_check_reopened_line_ids = False
