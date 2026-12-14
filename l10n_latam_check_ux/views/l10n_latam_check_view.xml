@@ -225,8 +225,8 @@
             <!-- this list inherits the own checks one: its actions do not apply to third party checks -->
             <xpath expr="//header/button[@name='action_check_debit']" position="replace"/>
             <xpath expr="//header/button[@name='action_check_void']" position="replace"/>
-            <!-- the core third party list already adds its own memo column -->
-            <xpath expr="(//field[@name='memo'])[2]" position="replace"/>
+            <!-- the core third party list already adds its own memo column, before issue_state -->
+            <xpath expr="//field[@name='issue_state']/following-sibling::field[@name='memo']" position="replace"/>
             <field name="current_journal_id" position="after">
                 <field name="check_state" widget="badge"
                        decoration-info="check_state == 'on_hand'"
