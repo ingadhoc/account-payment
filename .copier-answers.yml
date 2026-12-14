@@ -1,0 +1,11 @@
+# Do NOT update manually; changes here will be overwritten by Copier
+_commit: 9029b15
+_src_path: https://github.com/ingadhoc/addons-repo-template.git
+description: Odoo Invoicing Extension Addons
+gitignore_extra: []
+is_private: false
+name: ADHOC Account Invoicing
+odoo_version: 16.0
+repo_type: odoo
+slug: ''
+
