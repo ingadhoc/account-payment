@@ -507,6 +507,25 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
         with self.assertRaisesRegex(UserError, "belongs to"):
             wizard.action_confirm()
 
+    def test_reject_wizard_names_the_branch_without_a_rejected_checks_journal(self):
+        """The customer debt stays in the branch, so the journal of the parent company is not offered."""
+        branch = self._create_branch(name="Branch Without Rejected")
+        branch_journal = self._create_check_journal("Branch Third Party Checks", "BTPC", company=branch)
+        check = self._create_third_party_check(branch_journal, "UX-REJ-BRANCH-0001")
+
+        wizard = (
+            self.env["account.check.reject.wizard"]
+            .with_context(active_model="l10n_latam.check", active_ids=check.ids)
+            .create({})
+        )
+
+        self.assertTrue(wizard.missing_rejected_journal)
+        self.assertFalse(wizard.rejected_journal_id)
+        self.assertIn("Branch Without Rejected", wizard.missing_rejected_journal_message)
+        self.assertIn(self.company.name, wizard.missing_rejected_journal_message)
+        with self.assertRaisesRegex(UserError, "Branch Without Rejected"):
+            wizard.action_confirm()
+
     # ------------------------------------------------------------------
     # third party checks on hand in the credit limit
     # ------------------------------------------------------------------
