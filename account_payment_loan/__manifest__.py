@@ -1,6 +1,12 @@
 {
     "name": "Account Payment Personal Loan",
+<<<<<<< 43579ccb189693b972e5c36c439fbae53f1e3193
     "version": "20.0.1.0.0",
+||||||| 6126a6766c66019c56a58607ff3d996ab75dfaab
+    "version": "19.0.1.2.0",
+=======
+    "version": "19.0.1.3.0",
+>>>>>>> c7cefff63cd126353902b07290865541840a30fd
     "category": "Accounting",
     "sequence": 14,
     "summary": "",
