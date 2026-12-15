@@ -346,6 +346,45 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
                 self.assertEqual(outbound.paired_internal_transfer_payment_id.company_id, self.company)
                 self.assertEqual(check.company_id, self.company)
 
+    def test_undo_branch_transfer_from_either_payment(self):
+        """Undoing the transfer from the branch to its parent company resets both payments to draft and brings the
+        check back to the branch, from the outbound payment as well as from the inbound one."""
+        for leg in ("outbound", "inbound"):
+            with self.subTest(leg=leg):
+                branch = self._create_branch(name=f"Branch undo {leg}")
+                check, wizard = self._mass_transfer_from_branch(branch=branch)
+                branch_journal = check.current_journal_id
+                outbound = wizard._create_payments()
+                inbound = outbound.paired_internal_transfer_payment_id
+                start = outbound if leg == "outbound" else inbound
+                start.with_context(allowed_company_ids=(branch | self.company).ids).action_draft()
+                self.assertEqual((outbound | inbound).mapped("state"), ["draft", "draft"])
+                self.assertEqual(check.current_journal_id, branch_journal)
+                self.assertEqual(check.company_id, branch)
+
+    def test_undo_branch_transfer_with_one_company_active_is_blocked(self):
+        branch = self._create_branch()
+        check, wizard = self._mass_transfer_from_branch(branch=branch)
+        outbound = wizard._create_payments()
+        inbound = outbound.paired_internal_transfer_payment_id
+        with self.assertRaisesRegex(UserError, "Activate"):
+            inbound.with_context(allowed_company_ids=self.company.ids).action_draft()
+        self.assertNotIn("draft", (outbound | inbound).mapped("state"))
+        self.assertEqual(check.company_id, self.company)
+
+        with self.subTest("a user without access to the other company is told so, not to activate it"):
+            parent_user = new_test_user(
+                self.env,
+                login="parent_only_user_undo",
+                groups="account.group_account_manager",
+                company_id=self.company.id,
+                company_ids=[Command.set(self.company.ids)],
+            )
+            self.env.invalidate_all()
+            with self.assertRaisesRegex(UserError, "do not have access"):
+                inbound.with_user(parent_user).with_context(allowed_company_ids=self.company.ids).action_draft()
+            self.assertNotIn("draft", (outbound | inbound).mapped("state"))
+
     def test_mass_transfer_to_an_inactive_company_is_blocked(self):
         """With only the branch active, Odoo offers the journals of the parent company. Transferring there would leave
         the check with the company of the branch and the journal of the parent company."""
@@ -360,6 +399,19 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
         with self.assertRaisesRegex(UserError, "Activate"):
             wizard._create_payments()
         self.assertEqual(check.current_journal_id, branch_journal)
+
+    def test_receipt_of_a_check_in_another_company_cannot_be_undone(self):
+        """With only the branch active, the receipt does not list its check: it is in the parent company."""
+        branch = self._create_branch()
+        check, wizard = self._mass_transfer_from_branch(branch=branch)
+        receipt = check.payment_id
+        wizard._create_payments()
+        for action in ("action_draft", "action_cancel"):
+            with self.subTest(action=action):
+                self.env.invalidate_all()
+                with self.assertRaisesRegex(ValidationError, "later operation"):
+                    getattr(receipt.with_context(allowed_company_ids=branch.ids), action)()
+                self.assertNotIn(receipt.state, ("draft", "canceled"))
 
     def test_mass_transfer_without_access_to_the_destination_company_is_blocked(self):
         branch = self._create_branch()
