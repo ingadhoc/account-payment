@@ -1,5 +1,6 @@
 from odoo import Command
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+from odoo.exceptions import RedirectWarning
 from odoo.tests import new_test_user, tagged
 
 
@@ -45,6 +46,7 @@ class TestLoanRegister(AccountTestInvoicingCommon):
 
         self.assertEqual(self.company.loan_terms, "<p>Company terms</p>")
         self.assertIn("Only this loan", wizard._prepare_loan_move_data()["loan_description"])
+<<<<<<< 43579ccb189693b972e5c36c439fbae53f1e3193
 
     def _loan_installments(self, loan):
         return loan.line_ids.filtered("date_maturity").sorted("date_maturity")
@@ -94,3 +96,19 @@ class TestLoanRegister(AccountTestInvoicingCommon):
         )
         self.assertEqual(refinance.move_line_ids, installments[1:])
         self.assertEqual(refinance.amount, sum(installments[1:].mapped("amount_residual")))
+||||||| c0a78004b1207ef3615ab53a715f3d20cff81f2c
+=======
+
+    def test_plan_without_divisor_blocks_the_loan_and_points_to_the_card(self):
+        plan = self.env["account.card.installment"].create({"card_id": self.card.id, "name": "Zero", "divisor": 0})
+        wizard = self._new_wizard({"installment_id": plan.id})
+        moves_before = self.env["account.move"].search_count([])
+
+        with self.assertRaises(RedirectWarning) as error:
+            wizard.action_register_loan()
+
+        message, action = error.exception.args[:2]
+        self.assertIn("Zero", message)
+        self.assertEqual((action["res_model"], action["res_id"]), ("account.card", self.card.id))
+        self.assertEqual(self.env["account.move"].search_count([]), moves_before)
+>>>>>>> ece7c12909e8779ac1f103c8ede4f3334922f220
