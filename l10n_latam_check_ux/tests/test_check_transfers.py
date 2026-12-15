@@ -197,8 +197,7 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
         check = self._create_third_party_check(branch_journal, "UX-BRANCH-0001")
         receipt = check.payment_id
 
-        # transferring checks between branches is only allowed from the internal transfer menu: the
-        # branch hands the checks over to the parent company
+        # the branch hands the checks over to the parent company with an internal transfer
         transfer = self.env["account.payment"].create(
             {
                 "partner_id": branch.partner_id.id,
@@ -258,31 +257,79 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
             self.assertEqual(check.current_journal_id, branch_journal)
             self.assertEqual(check.company_id, branch)
 
-    def _mass_transfer_from_branch(self, vat):
+    def _mass_transfer_from_branch(self, vat=False, to_journal=None, branch=None):
         self.company.vat = "30710158254"
-        branch = self._create_branch()
+        branch = branch or self._create_branch()
         branch.vat = vat
         branch_journal = self._create_check_journal("Branch Third Party Checks", "BTPC", company=branch)
-        check = self._create_third_party_check(branch_journal, "UX-BRANCH-MT-0001")
+        check = self._create_third_party_check(branch_journal, f"UX-BRANCH-MT-{branch.id}")
+        to_journal = to_journal or self.third_party_check_journal
         wizard = (
             self.env["l10n_latam.payment.mass.transfer"]
             .with_context(
                 active_model="l10n_latam.check",
                 active_ids=check.ids,
-                allowed_company_ids=(branch | self.company).ids,
+                allowed_company_ids=(branch | self.company | to_journal.company_id).ids,
             )
-            .create({"to_journal_id": self.third_party_check_journal.id})
+            .create({"to_journal_id": to_journal.id})
         )
         return check, wizard
 
-    def test_mass_transfer_between_branches_with_same_vat(self):
-        check, wizard = self._mass_transfer_from_branch("30710158254")
+    def test_mass_transfer_from_branch_without_vat(self):
+        """Branches are created without VAT: they transfer to their parent company anyway."""
+        check, wizard = self._mass_transfer_from_branch()
+        wizard._create_payments()
+        self.assertEqual(check.current_journal_id, self.third_party_check_journal)
+        self.assertEqual(check.company_id, self.company)
+
+    def test_mass_transfer_in_the_branch_tree_with_another_vat(self):
+        check, wizard = self._mass_transfer_from_branch(vat="30711111111")
         wizard._create_payments()
         self.assertEqual(check.current_journal_id, self.third_party_check_journal)
 
-    def test_mass_transfer_between_companies_with_different_vat_is_blocked(self):
-        _check, wizard = self._mass_transfer_from_branch("30711111111")
-        with self.assertRaisesRegex(ValidationError, "same VAT"):
+    def _create_branch_without_transfer_account(self):
+        branch = self._create_branch(name="Branch Without Transfer Account")
+        # The branch chart template is loaded in a precommit hook, which would copy the parent accounts back
+        self.env.cr.precommit.run()
+        branch.transfer_account_id = False
+        return branch
+
+    def test_mass_transfer_from_branch_without_its_own_transfer_account(self):
+        """A branch without a transfer account uses the one of its parent, as internal transfers do."""
+        branch = self._create_branch_without_transfer_account()
+        check, wizard = self._mass_transfer_from_branch(branch=branch)
+        outbound = wizard._create_payments()
+        self.assertEqual(check.current_journal_id, self.third_party_check_journal)
+        self.assertTrue(outbound._is_latam_check_transfer())
+
+    def test_mass_transfer_to_branch_without_its_own_transfer_account(self):
+        """The leg in the branch uses the transfer account of the parent and is still a check transfer."""
+        branch = self._create_branch_without_transfer_account()
+        branch_journal = self._create_check_journal("Branch Third Party Checks", "BTPC", company=branch)
+        check = self._create_third_party_check(self.third_party_check_journal, "UX-BRANCH-MT-TO-0001")
+        wizard = (
+            self.env["l10n_latam.payment.mass.transfer"]
+            .with_context(
+                active_model="l10n_latam.check",
+                active_ids=check.ids,
+                allowed_company_ids=(self.company | branch).ids,
+            )
+            .create({"to_journal_id": branch_journal.id})
+        )
+        inbound = wizard._create_payments().paired_internal_transfer_payment_id
+        self.assertEqual(inbound.company_id, branch)
+        self.assertTrue(inbound._is_latam_check_transfer())
+        self.assertEqual(check.current_journal_id, branch_journal)
+
+    def test_mass_transfer_outside_the_branch_tree_is_blocked(self):
+        """Another root company is another group, even with the same VAT."""
+        other_company = self.setup_other_company(name="Other Group")["company"]
+        other_company.vat = "30710158254"
+        other_journal = self.env["account.journal"].search(
+            [("company_id", "=", other_company.id), ("type", "=", "cash")], limit=1
+        )
+        _check, wizard = self._mass_transfer_from_branch(vat="30710158254", to_journal=other_journal)
+        with self.assertRaisesRegex(ValidationError, "same branch group"):
             wizard._create_payments()
 
     def test_bank_rejection_receives_in_rejected_journal(self):

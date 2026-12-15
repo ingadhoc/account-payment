@@ -575,7 +575,8 @@ class AccountPayment(models.Model):
         return super()._is_latam_check_transfer() or (
             self.is_internal_transfer
             and bool(self.l10n_latam_move_check_ids)
-            and self.destination_account_id == self.company_id.transfer_account_id
+            and self.destination_account_id
+            == self.env["l10n_latam.payment.mass.transfer"]._get_transfer_account(self.company_id)
         )
 
     @api.onchange("destination_journal_id")
