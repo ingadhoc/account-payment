@@ -645,7 +645,8 @@ class AccountPayment(models.Model):
             removed_lines.with_context(**ctx, force_delete=True).unlink()
         removed.with_context(l10n_latam_check_edit_remove=True).unlink()
         # amount_exact is synced inside the amount compute, which does not trigger what depends on it
-        self.modified(["amount_exact"])
+        if "amount_exact" in self._fields:
+            self.modified(["amount_exact"])
         if reconciled_with:
             (counterpart + reconciled_with).filtered(lambda line: not line.reconciled).reconcile()
 

@@ -12,6 +12,10 @@ class TestBundleCheckEditWizard(TransactionCase):
         """The edit checks wizard asks the linked payment (the one with the checks) for withholdings."""
         company = self.env.company
         company.use_payment_pro = True
+        if not company.withholding_tax_base_account_id:
+            company.withholding_tax_base_account_id = self.env["account.account"].create(
+                {"name": "Withholding base", "code": "WTHBASE", "account_type": "asset_current"}
+            )
         journal = self.env["account.journal"].browse(company._get_bundle_journal("outbound"))
         method_line = self.env["account.payment.method.line"].search(
             [("journal_id", "=", journal.id), ("payment_method_id.code", "=", "payment_bundle")], limit=1
