@@ -211,7 +211,7 @@
                 <field name="amount" string="Amount (JC)" help="Amount on journal currency" optional="hide"/>
                 <field name="payment_total_signed" string="Amount" sum="Total"/>
                 <field name="counterpart_currency_amount" string="Amount (DC)" sum="Total" help="Amount in Debt Currency" optional="hide" column_invisible="parent.destination_currency_id == parent.counterpart_currency_id"/>
-                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-warning="state == 'paid' and not is_reconciled" decoration-success="state == 'reconciled' or (state == 'paid' and is_reconciled)"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-warning="state in ('paid', 'reconciled') and not is_reconciled" decoration-success="state in ('paid', 'reconciled') and is_reconciled"/>
             </list>
         </field>
     </record>
