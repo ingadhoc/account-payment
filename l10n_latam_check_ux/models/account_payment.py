@@ -562,13 +562,17 @@ class AccountPayment(models.Model):
         }
         for check in self.l10n_latam_new_check_ids.filtered(lambda c: c not in locked):
             if check.issue_state in ("debited", "voided"):
-                locked[check] = dict(check._fields["issue_state"].selection)[check.issue_state]
+                locked[check] = dict(check._fields["issue_state"]._description_selection(self.env))[check.issue_state]
         return locked
 
     def _has_withholdings(self):
         self.ensure_one()
         # withholding_line_ids is defined by l10n_ar_tax, which is not a dependency of this module
-        return "withholding_line_ids" in self._fields and bool(self.withholding_line_ids)
+        if "withholding_line_ids" not in self._fields:
+            return False
+        # with several payment methods the withholdings live in the main payment, not in the one with the checks
+        main = self.main_payment_id if "main_payment_id" in self._fields else self.browse()
+        return bool((main or self).withholding_line_ids)
 
     def action_edit_checks(self):
         self.ensure_one()
@@ -640,6 +644,8 @@ class AccountPayment(models.Model):
             )
             removed_lines.with_context(**ctx, force_delete=True).unlink()
         removed.with_context(l10n_latam_check_edit_remove=True).unlink()
+        # amount_exact is synced inside the amount compute, which does not trigger what depends on it
+        self.modified(["amount_exact"])
         if reconciled_with:
             (counterpart + reconciled_with).filtered(lambda line: not line.reconciled).reconcile()
 

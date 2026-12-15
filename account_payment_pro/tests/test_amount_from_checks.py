@@ -82,3 +82,23 @@ class TestAmountFromChecks(TestArCommon):
         payment = receipt.save()
         payment.action_amount_from_checks()
         self.assertEqual(payment.amount, 1_000_000)
+
+    def test_payment_total_follows_the_amount_of_an_edited_check(self):
+        receipt = self._receipt_form("new_third_party_checks")
+        for number, amount in (("00000011", 100_000), ("00000012", 200_000)):
+            with receipt.l10n_latam_new_check_ids.new() as check:
+                check.name = number
+                check.payment_date = fields.Date.today()
+                check.amount = amount
+        receipt.to_pay_move_line_ids.clear()
+        receipt.to_pay_move_line_ids.add(self.debt_line)
+        payment = receipt.save()
+        payment.action_amount_from_checks()
+        payment.action_post()
+        wizard = self.env["account.payment.check.edit.wizard"].with_context(default_payment_id=payment.id).create({})
+        wizard.line_ids.filtered(lambda line: line.check_id.name == "00000012").amount = 150_000
+
+        wizard.action_confirm()
+
+        self.assertEqual(payment.amount, 250_000)
+        self.assertEqual(payment.payment_total, 250_000)
