@@ -290,6 +290,8 @@ class AccountCheckRejectWizard(models.TransientModel):
                 "partner_id": check.company_id.partner_id.id,
                 "payment_type": "outbound",
                 "journal_id": source_journal.id,
+                # not the one of the journal: a branch can hold checks in a journal shared by its parent company
+                "company_id": check.company_id.id,
                 "is_internal_transfer": True,
                 "destination_journal_id": self.rejected_journal_id.id,
                 "payment_method_line_id": out_method.id,

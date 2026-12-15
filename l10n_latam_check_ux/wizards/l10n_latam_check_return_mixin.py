@@ -92,6 +92,7 @@ class L10nLatamCheckReturnMixin(models.AbstractModel):
                 "payment_type": "outbound",
                 "partner_type": "customer",
                 "journal_id": journal.id,
+                "company_id": check.company_id.id,
                 "payment_method_line_id": self._get_return_method_line(journal).id,
                 "memo": memo,
                 "l10n_latam_move_check_ids": [Command.link(check.id)],

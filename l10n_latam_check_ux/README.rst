@@ -35,7 +35,7 @@ Mass Transfer Operations
 
 * **Enhanced Mass Transfer Wizard**: Improved wizard for transferring multiple checks between journals with additional validation.
 * **Split Payment Option**: Ability to create individual payments for each check instead of grouping them into a single payment.
-* **Inter-company Transfer Validation**: Checks can be transferred between branches only when both companies share the VAT number and the Inter-Banks Transfer Account.
+* **Inter-company Transfer Validation**: Checks can be transferred between companies of the same branch tree that share the Inter-Banks Transfer Account (a branch without one uses the account of its parent), as internal transfers do. The VAT number is not checked.
 * **Automatic Pairing**: Automatic creation and pairing of inbound/outbound payments for internal transfers.
 
 User Interface Enhancements
@@ -83,7 +83,7 @@ Validation & Constraints
 -------------------------
 
 * Date validation ensuring debit dates are not before issue dates.
-* Company validation for mass transfer operations: transfers between companies with a different VAT number are blocked.
+* Company validation for mass transfer operations: transfers to a company outside the branch tree are blocked, and the destination journal only offers journals of the branch tree.
 * Outstanding account validation for debit operations.
 * Check operation sequence validation.
 * Debit checks from payments: Adds a button in the check record to perform the debit action, streamlining check management.
@@ -167,7 +167,7 @@ Mass Check Transfers
 The system will:
 
 * Validate that all checks belong to the same company
-* Block the transfer when the source and destination companies have a different VAT number or Inter-Banks Transfer Account
+* Block the transfer when the source and destination companies are not in the same branch tree or have a different Inter-Banks Transfer Account
 * Create appropriate internal transfer payments
 * Maintain proper operation sequencing and dates
 * Link outbound and inbound payments automatically
@@ -217,9 +217,9 @@ Common Issues
 
 * Solution: Switch to the appropriate company context before performing the transfer
 
-**"Checks can only be transferred between companies with the same VAT"**
+**"Checks can only be transferred between companies of the same branch group"**
 
-* Solution: Transfer checks only between branches of the same company (same VAT number)
+* Solution: Transfer checks only between the parent company and its branches. Companies with no parent relation are separate groups, even with the same VAT number
 
 **"All selected checks must belong to the same company"**
 
