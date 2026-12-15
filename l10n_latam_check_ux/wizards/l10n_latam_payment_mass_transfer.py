@@ -92,6 +92,24 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
         to_company = self.to_journal_id.company_id
         if from_company == to_company:
             return
+        # sudo: the name of a company the user cannot access is not readable
+        if to_company not in self.env.user.company_ids:
+            raise UserError(
+                _(
+                    'You do not have access to "%(company)s", the company of the destination journal "%(journal)s".',
+                    company=to_company.sudo().display_name,
+                    journal=self.to_journal_id.display_name,
+                )
+            )
+        # the inbound payment is created in the company of the destination journal, which has to be active
+        if to_company not in self.env.companies:
+            raise UserError(
+                _(
+                    'Activate "%(company)s" in the company selector to transfer to "%(journal)s".',
+                    company=to_company.display_name,
+                    journal=self.to_journal_id.display_name,
+                )
+            )
         if from_company.root_id != to_company.root_id:
             raise ValidationError(
                 _(
@@ -148,6 +166,7 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
                 "payment_type": "outbound",
                 "memo": self.communication,
                 "journal_id": self.from_journal_id.id,
+                "company_id": self.from_journal_id.company_id.id,
                 "currency_id": currency_id.id,
                 "is_internal_transfer": True,
                 "payment_method_line_id": pay_method_line.id if pay_method_line else False,
@@ -167,6 +186,7 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
                 "payment_type": "inbound",
                 "memo": self.communication,
                 "journal_id": self.to_journal_id.id,
+                "company_id": self.to_journal_id.company_id.id,
                 "currency_id": currency_id.id,
                 "is_internal_transfer": True,
                 "payment_method_line_id": dest_payment_method.id,
@@ -220,6 +240,7 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
                         "payment_type": "outbound",
                         "memo": self.communication,
                         "journal_id": self.from_journal_id.id,
+                        "company_id": self.from_journal_id.company_id.id,
                         "currency_id": currency_id.id,
                         "is_internal_transfer": True,
                         "payment_method_line_id": pay_method_line.id if pay_method_line else False,
@@ -241,6 +262,7 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
                         "payment_type": "inbound",
                         "memo": self.communication,
                         "journal_id": self.to_journal_id.id,
+                        "company_id": self.to_journal_id.company_id.id,
                         "currency_id": currency_id.id,
                         "is_internal_transfer": True,
                         "destination_journal_id": self.from_journal_id.id,

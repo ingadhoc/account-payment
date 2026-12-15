@@ -1,7 +1,7 @@
 from odoo import Command, fields
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.exceptions import UserError, ValidationError
-from odoo.tests.common import tagged
+from odoo.tests.common import new_test_user, tagged
 
 
 @tagged("post_install_l10n", "post_install", "-at_install")
@@ -331,6 +331,53 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
         _check, wizard = self._mass_transfer_from_branch(vat="30710158254", to_journal=other_journal)
         with self.assertRaisesRegex(ValidationError, "same branch group"):
             wizard._create_payments()
+
+    def test_mass_transfer_creates_each_payment_in_the_company_of_its_journal(self):
+        for split_payment in (False, True):
+            with self.subTest(split_payment=split_payment):
+                branch = self._create_branch(name=f"Branch split {split_payment}")
+                check, wizard = self._mass_transfer_from_branch(branch=branch)
+                wizard.split_payment = split_payment
+                outbound = wizard._create_payments()
+                self.assertEqual(outbound.company_id, branch)
+                self.assertEqual(outbound.paired_internal_transfer_payment_id.company_id, self.company)
+                self.assertEqual(check.company_id, self.company)
+
+    def test_mass_transfer_to_an_inactive_company_is_blocked(self):
+        """With only the branch active, Odoo offers the journals of the parent company. Transferring there would leave
+        the check with the company of the branch and the journal of the parent company."""
+        branch = self._create_branch()
+        branch_journal = self._create_check_journal("Branch Third Party Checks", "BTPC", company=branch)
+        check = self._create_third_party_check(branch_journal, "UX-BRANCH-MT-0002")
+        wizard = (
+            self.env["l10n_latam.payment.mass.transfer"]
+            .with_context(active_model="l10n_latam.check", active_ids=check.ids, allowed_company_ids=branch.ids)
+            .create({"to_journal_id": self.third_party_check_journal.id})
+        )
+        with self.assertRaisesRegex(UserError, "Activate"):
+            wizard._create_payments()
+        self.assertEqual(check.current_journal_id, branch_journal)
+
+    def test_mass_transfer_without_access_to_the_destination_company_is_blocked(self):
+        branch = self._create_branch()
+        branch_journal = self._create_check_journal("Branch Third Party Checks", "BTPC", company=branch)
+        check = self._create_third_party_check(branch_journal, "UX-BRANCH-MT-0003")
+        branch_user = new_test_user(
+            self.env,
+            login="branch_only_user",
+            groups="account.group_account_manager",
+            company_id=branch.id,
+            company_ids=[Command.set(branch.ids)],
+        )
+        wizard = (
+            self.env["l10n_latam.payment.mass.transfer"]
+            .with_user(branch_user)
+            .with_context(active_model="l10n_latam.check", active_ids=check.ids, allowed_company_ids=branch.ids)
+            .create({"to_journal_id": self.third_party_check_journal.id})
+        )
+        with self.assertRaisesRegex(UserError, "do not have access"):
+            wizard._create_payments()
+        self.assertEqual(check.current_journal_id, branch_journal)
 
     def test_bank_rejection_receives_in_rejected_journal(self):
         check = self._create_third_party_check(self.third_party_check_journal, "UX-REJ-0001")
