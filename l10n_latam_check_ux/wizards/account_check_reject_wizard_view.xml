@@ -10,7 +10,7 @@
                 <!-- same warning as the rejected card of the dashboard: without it the journal list is empty -->
                 <div class="alert alert-warning mb-3" role="alert" invisible="not missing_rejected_journal">
                     <i class="fa fa-exclamation-triangle me-1"/>
-                    No rejected checks journal: mark "Rejected Checks Journal" on a bank or cash journal to reject checks.
+                    <field name="missing_rejected_journal_message" class="d-inline"/>
                     <button name="action_open_rejected_checks_journals" type="object" string="Open the journals"
                             class="btn btn-link p-0 align-baseline"/>
                 </div>
