@@ -15,3 +15,17 @@ class AccountPaymentWithholdingLine(models.Model):
         payment_pro_lines = self.filtered(lambda line: line.payment_id.use_payment_pro)
         super(AccountPaymentWithholdingLine, self - payment_pro_lines)._compute_comodel_percentage_paid_factor()
         payment_pro_lines.comodel_percentage_paid_factor = 1.0
+
+    @api.depends("payment_id")
+    def _compute_company_id(self):
+        """EXTENDS l10n_account_withholding_tax: a line with no payment still belongs to a company.
+
+        The core takes the company from the payment, and every amount it rounds falls back to that company's
+        currency when the payment has none. While an onchange of payment pro replaces the lines, the ones it
+        dropped stay in the cache without their payment: with no company either, the core rounds with an empty
+        currency and raises "Expected singleton: res.currency()".
+        """
+        super()._compute_company_id()
+        for line in self:
+            if not line.company_id:
+                line.company_id = line.payment_id.company_id or self.env.company
