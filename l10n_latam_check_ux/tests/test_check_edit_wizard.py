@@ -298,7 +298,7 @@ class TestCheckEditWizardPaymentOrder(LatamCheckCommon):
         self.assertFalse(wizard.line_ids)
 
     def test_the_lock_reason_of_a_debited_check_is_translated(self):
-        self.env["res.lang"]._activate_lang("es_419")
+        self.env["res.lang"]._activate_and_install_lang("es_419")
         payment, _debt_line, checks = self._order_with_a_debited_check()
 
         reason = payment.with_context(lang="es_419")._get_locked_checks()[checks[0]]
