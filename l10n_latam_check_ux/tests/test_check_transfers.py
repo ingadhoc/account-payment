@@ -343,6 +343,32 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
                 self.assertEqual(outbound.paired_internal_transfer_payment_id.company_id, self.company)
                 self.assertEqual(check.company_id, self.company)
 
+    def test_undo_branch_transfer_from_either_payment(self):
+        """Undoing the transfer from the branch to its parent company resets both payments to draft and brings the
+        check back to the branch, from the outbound payment as well as from the inbound one."""
+        for leg in ("outbound", "inbound"):
+            with self.subTest(leg=leg):
+                branch = self._create_branch(name=f"Branch undo {leg}")
+                check, wizard = self._mass_transfer_from_branch(branch=branch)
+                branch_journal = check.current_journal_id
+                outbound = wizard._create_payments()
+                inbound = outbound.paired_internal_transfer_payment_id
+                start = outbound if leg == "outbound" else inbound
+                start.with_context(allowed_company_ids=(branch | self.company).ids).action_draft()
+                self.assertEqual((outbound | inbound).mapped("state"), ["draft", "draft"])
+                self.assertEqual(check.current_journal_id, branch_journal)
+                self.assertEqual(check.company_id, branch)
+
+    def test_undo_branch_transfer_with_one_company_active_is_blocked(self):
+        branch = self._create_branch()
+        check, wizard = self._mass_transfer_from_branch(branch=branch)
+        outbound = wizard._create_payments()
+        inbound = outbound.paired_internal_transfer_payment_id
+        with self.assertRaisesRegex(UserError, "Activate"):
+            inbound.with_context(allowed_company_ids=self.company.ids).action_draft()
+        self.assertNotIn("draft", (outbound | inbound).mapped("state"))
+        self.assertEqual(check.company_id, self.company)
+
     def test_mass_transfer_to_an_inactive_company_is_blocked(self):
         """With only the branch active, Odoo offers the journals of the parent company. Transferring there would leave
         the check with the company of the branch and the journal of the parent company."""

@@ -532,7 +532,28 @@ class AccountPayment(models.Model):
         )
         return super(AccountPayment, payments_with_reconciled_checks)._get_reconciled_checks_error()
 
+    def _get_check_transfer_pairs_to_draft(self):
+        """The other payment of each check transfer in self that is still confirmed."""
+        # sudo: the other payment may be in a company that is not active
+        pairs = self.sudo().filtered(lambda p: p.is_internal_transfer and p.l10n_latam_move_check_ids)
+        paired = pairs.paired_internal_transfer_payment_id.filtered(lambda p: p.state not in ("draft", "canceled"))
+        return self.browse((paired - self.sudo()).ids)
+
     def action_draft(self):
+        # A check transfer is undone as a whole: its two payments go back to draft together, whichever one
+        # the user started from, so neither of them blocks the other as a later operation.
+        paired = self._get_check_transfer_pairs_to_draft()
+        if paired:
+            inactive = paired.sudo().company_id - self.env.companies
+            if inactive:
+                raise UserError(
+                    _(
+                        'Activate "%(companies)s" in the company selector to undo this transfer.',
+                        companies='", "'.join(inactive.mapped("display_name")),
+                    )
+                )
+            return (self | paired).action_draft()
+
         # Only a confirmed operation after this payment blocks it. A canceled payment is out of the
         # chain, so the last operation can be an earlier one, and a payment canceled without ever
         # being confirmed has no operation date and never blocks.
@@ -544,7 +565,7 @@ class AccountPayment(models.Model):
                 last_operation = check._get_last_operation()
                 if (
                     last_operation
-                    and rec != last_operation
+                    and last_operation not in self
                     and (last_operation.l10n_latam_move_check_ids_operation_date, last_operation._origin.id) > rec_key
                 ):
                     raise ValidationError(
