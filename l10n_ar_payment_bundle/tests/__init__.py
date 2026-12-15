@@ -7,3 +7,4 @@ from . import test_bundle_over_under_payment
 from . import test_bundle_inherited_move
 from . import test_mass_transfer_domain
 from . import test_bundle_check_edit_wizard
+from . import test_bundle_state_color
