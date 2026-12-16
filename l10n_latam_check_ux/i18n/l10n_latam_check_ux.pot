@@ -1225,6 +1225,7 @@ msgstr ""
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__l10n_latam_check__check_state__handed
+#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__l10n_latam_check__issue_state__handed
 msgid "Issued"
 msgstr ""
 
