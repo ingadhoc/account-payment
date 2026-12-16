@@ -130,6 +130,12 @@ class TestCheckEditWizard(LatamCheckCommon):
             dict(fields_["check_state"]._description_selection(self.env))["handed"],
         )
 
+    def test_the_third_party_list_starts_on_the_in_portfolio_filter(self):
+        context = self.env.ref("l10n_latam_check.action_third_party_check").context
+
+        self.assertIn("search_default_check_state_on_hand", context)
+        self.assertNotIn("search_default_checks_on_hand", context)
+
     def test_a_locked_check_can_not_be_edited(self):
         receipt, moved, _free = self._receipt_with_two_moved_checks()
         wizard = self._open_wizard(receipt)

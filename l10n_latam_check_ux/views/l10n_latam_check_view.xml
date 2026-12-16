@@ -162,6 +162,12 @@
         </field>
     </record>
 
+    <!-- The core opens the list on its "On hand" filter, which also has the rejected checks: start on "In Portfolio",
+         the same checks the dashboard card counts -->
+    <record id="l10n_latam_check.action_third_party_check" model="ir.actions.act_window">
+        <field name="context">{'search_default_check_state_on_hand': True}</field>
+    </record>
+
     <record id="view_account_payment_third_party_checks_search" model="ir.ui.view">
         <field name="name">l10n_latam.check.third_party.search.inherit</field>
         <field name="model">l10n_latam.check</field>
