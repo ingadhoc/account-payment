@@ -21,14 +21,23 @@ class AccountPayment(models.Model):
             or (proposed and rec.currency_id.is_zero(rec.amount - proposed))
         )
 
+    def _follow_selected_debt(self):
+        """EXTENDS l10n_ar_tax: when the withholdings change in a vendor payment, the amount loaded by the
+        user stays."""
+        return super(AccountPayment, self._htl_follows_debt())._follow_selected_debt()
+
     @api.onchange("partner_id")
     def _onchange_partner_id_follow_debt(self):
-        """A new partner brings a new debt: the amount follows it. Unsaved payments are left to the standard."""
+        """EXTENDS l10n_ar_tax: a new partner brings a new debt and the amount follows it, in a vendor
+        payment as well, so the hold is lifted for it. Customer payments are not covered by the standard.
+        Unsaved payments are left to the standard."""
+        super(AccountPayment, self.with_context(htl_hold_amount=False))._onchange_partner_id_follow_debt()
         if not self.env.context.get("htl_hold_amount"):
             return
         for rec in self:
             if (
                 rec._origin.id
+                and rec.partner_type != "supplier"
                 and rec.state == "draft"
                 and rec.use_payment_pro
                 and rec.currency_id
@@ -36,7 +45,3 @@ class AccountPayment(models.Model):
                 and not rec._is_latam_check_payment()
             ):
                 rec.action_adjust_amount_for_difference()
-
-    @api.onchange("withholdings_amount")
-    def _onchange_withholdings(self):
-        return super(AccountPayment, self._htl_follows_debt())._onchange_withholdings()

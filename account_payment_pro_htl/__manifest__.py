@@ -3,7 +3,7 @@
 {
     "name": "Account Payment Pro HTL",
     "summary": "Keep the amount loaded by the user when the selected debt or the withholdings change",
-    "version": "19.0.1.0.0",
+    "version": "20.0.1.0.0",
     "category": "Payment",
     "website": "www.adhoc.com.ar",
     "author": "ADHOC SA",

@@ -141,9 +141,9 @@ class TestHoldTheLineChecks(HoldTheLineMixin, TestArCommon):
             .with_context(htl_hold_amount=hold)
             .new({"currency_id": self.company.currency_id.id, **vals})
         )
-        parent = "odoo.addons.l10n_ar_tax.models.account_payment.AccountPayment._onchange_withholdings"
+        parent = "odoo.addons.l10n_ar_tax.models.account_payment.AccountPayment._follow_selected_debt"
         with patch(parent, autospec=True) as standard:
-            payment._onchange_withholdings()
+            payment._follow_selected_debt()
         return standard.call_args.args[0]
 
     def test_withholdings_keep_loaded_amount(self):
@@ -154,3 +154,21 @@ class TestHoldTheLineChecks(HoldTheLineMixin, TestArCommon):
 
     def test_withholdings_adjust_loaded_amount_outside_the_form(self):
         self.assertTrue(self._withholdings_adjusted(hold=False, amount=1_000_000))
+
+    def test_partner_change_follows_debt_in_vendor_payment(self):
+        payment = (
+            self.env["account.payment"]
+            .with_context(htl_hold_amount=True)
+            .new(
+                {
+                    "currency_id": self.company.currency_id.id,
+                    "partner_id": self.partner.id,
+                    "partner_type": "supplier",
+                    "amount": 1_000_000,
+                }
+            )
+        )
+        parent = "odoo.addons.l10n_ar_tax.models.account_payment.AccountPayment._follow_selected_debt"
+        with patch(parent, autospec=True) as standard:
+            payment._onchange_partner_id_follow_debt()
+        self.assertTrue(standard.call_args.args[0])
