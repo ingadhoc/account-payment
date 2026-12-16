@@ -538,14 +538,6 @@ msgid "All selected checks must belong to the same company."
 msgstr ""
 
 #. module: l10n_latam_check_ux
-#. odoo-python
-#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
-msgid ""
-"All the checks of this payment have a later operation or were debited or "
-"voided: there is nothing to edit."
-msgstr ""
-
-#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__amount
 msgid "Amount"
 msgstr ""
@@ -618,13 +610,6 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__check_id
 msgid "Check"
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#. odoo-python
-#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
-msgid ""
-"Check %(check)s can't be edited or taken out of the payment: %(reason)s"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -758,13 +743,6 @@ msgid ""
 "Checks can only be transferred between companies with the same VAT: "
 "\"%(source_company)s\" and \"%(destination_company)s\" have different VAT "
 "numbers."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
-msgid ""
-"Checks in gray can't be edited or taken out of the payment: they have a "
-"later operation, or were debited or voided."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1733,6 +1711,22 @@ msgid "Suggested Action"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+msgid ""
+"The amount in gray can't be changed and the check can't be taken out of the "
+"payment: it has a later operation, or was debited or voided. The rest of its"
+" data can be edited."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
+msgid ""
+"The amount of check %(check)s can't be changed and it can't be taken out of "
+"the payment: %(reason)s"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
 msgid ""
@@ -1943,6 +1937,12 @@ msgid "This payment has been created from: "
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid "This payment has no checks to edit."
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
 msgid ""
 "This payment has withholdings: the amount of its checks can't be changed and"
@@ -2007,6 +2007,14 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__user_can_write
 msgid "User Can Write"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+msgid ""
+"When you confirm, these checks are taken out of the payment: its total "
+"changes and what it is applied to (the entry, the reconciliation with the "
+"documents and the open balance) is applied again."
 msgstr ""
 
 #. module: l10n_latam_check_ux

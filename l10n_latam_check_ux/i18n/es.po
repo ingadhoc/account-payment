@@ -557,16 +557,6 @@ msgid "All selected checks must belong to the same company."
 msgstr "Todos los cheques seleccionados deben pertenecer a la misma empresa."
 
 #. module: l10n_latam_check_ux
-#. odoo-python
-#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
-msgid ""
-"All the checks of this payment have a later operation or were debited or "
-"voided: there is nothing to edit."
-msgstr ""
-"Todos los cheques de este pago tienen una operación posterior o fueron "
-"debitados o anulados: no hay nada para editar."
-
-#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__amount
 msgid "Amount"
 msgstr "Importe"
@@ -643,13 +633,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__check_id
 msgid "Check"
 msgstr "Cheque"
-
-#. module: l10n_latam_check_ux
-#. odoo-python
-#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
-msgid ""
-"Check %(check)s can't be edited or taken out of the payment: %(reason)s"
-msgstr "El cheque %(check)s no se puede editar ni quitar del pago: %(reason)s"
 
 #. module: l10n_latam_check_ux
 #. odoo-python
@@ -783,15 +766,6 @@ msgid ""
 "\"%(source_company)s\" and \"%(destination_company)s\" have different VAT "
 "numbers."
 msgstr "Los cheques solo se pueden transferir entre compañías con el mismo CUIT: \"%(source_company)s\" y \"%(destination_company)s\" tienen CUIT distintos."
-
-#. module: l10n_latam_check_ux
-#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
-msgid ""
-"Checks in gray can't be edited or taken out of the payment: they have a "
-"later operation, or were debited or voided."
-msgstr ""
-"Los cheques en gris no se pueden editar ni quitar del pago: tienen una "
-"operación posterior, o fueron debitados o anulados."
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__removed_line_ids
@@ -1732,6 +1706,27 @@ msgid "Suggested Action"
 msgstr "Acción sugerida"
 
 #. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+msgid ""
+"The amount in gray can't be changed and the check can't be taken out of the "
+"payment: it has a later operation, or was debited or voided. The rest of its"
+" data can be edited."
+msgstr ""
+"El importe en gris no se puede cambiar y el cheque no se puede quitar del "
+"pago: tiene una operación posterior, o fue debitado o anulado. El resto de "
+"sus datos se puede editar."
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
+msgid ""
+"The amount of check %(check)s can't be changed and it can't be taken out of "
+"the payment: %(reason)s"
+msgstr ""
+"No se puede cambiar el importe del cheque %(check)s ni quitarlo del pago: "
+"%(reason)s"
+
+#. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
 msgid ""
@@ -1942,6 +1937,12 @@ msgid "This payment has been created from: "
 msgstr "Este pago ha sido creado desde: "
 
 #. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid "This payment has no checks to edit."
+msgstr "Este pago no tiene cheques para editar."
+
+#. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
 msgid ""
 "This payment has withholdings: the amount of its checks can't be changed and"
@@ -2009,6 +2010,17 @@ msgstr "Deshacer"
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__user_can_write
 msgid "User Can Write"
 msgstr "El usuario puede escribir"
+
+#. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+msgid ""
+"When you confirm, these checks are taken out of the payment: its total "
+"changes and what it is applied to (the entry, the reconciliation with the "
+"documents and the open balance) is applied again."
+msgstr ""
+"Al confirmar, estos cheques se quitan del pago: cambia su total y se vuelve "
+"a aplicar lo que imputa (el asiento, la conciliación con los comprobantes y "
+"el saldo abierto)."
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__wizard_id
