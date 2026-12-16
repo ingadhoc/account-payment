@@ -63,12 +63,12 @@ class AccountPayment(models.Model):
         for rec in self.filtered(lambda x: x.state == "draft"):
             if not rec.cashbox_session_id and rec.requiere_account_cashbox_session:
                 rec._compute_cashbox_session_id()
-            elif rec.cashbox_session_id and rec.cashbox_session_id.state != "opened":
+            elif rec.cashbox_session_id and rec.cashbox_session_id.sudo().state != "opened":
                 raise UserError(
                     _(
                         "A payment (id %s) can't be posted on a pos session that is not open (session %s)",
                         rec.id,
-                        rec.cashbox_session_id.name,
+                        rec.cashbox_session_id.sudo().name,
                     )
                 )
 
@@ -87,7 +87,7 @@ class AccountPayment(models.Model):
         super().action_post()
 
     def action_cancel(self):
-        closed_sessions = self.filtered(lambda x: x.cashbox_session_id.state == "closed")
+        closed_sessions = self.filtered(lambda x: x.cashbox_session_id.sudo().state == "closed")
         if closed_sessions:
             raise UserError(
                 _("Can't cancel a payment on a closed payment session. Payment ids: %s") % closed_sessions.ids
@@ -100,9 +100,9 @@ class AccountPayment(models.Model):
         for pay in self.filtered("cashbox_session_id"):
             # hacemos dominio sobre los line_ids y no los diarios del pop config porque
             # puede ser que sea una sesion vieja y que el setting pop config cambie
-            pay.available_journal_ids = pay.available_journal_ids._origin.filtered(
-                lambda x: x in pay.cashbox_session_id.line_ids.mapped("journal_id")
-            )
+            # sudo: users not in the session must still be able to open its payments
+            session_journals = pay.cashbox_session_id.sudo().line_ids.journal_id
+            pay.available_journal_ids = pay.available_journal_ids._origin & session_journals
 
     @api.onchange("cashbox_session_id")
     def _onchange_cashbox_session(self):
