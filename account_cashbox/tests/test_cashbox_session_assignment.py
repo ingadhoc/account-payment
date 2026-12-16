@@ -3,7 +3,7 @@
 # directory
 ##############################################################################
 from odoo.exceptions import UserError
-from odoo.tests import common, tagged
+from odoo.tests import Form, common, tagged
 
 
 @tagged("post_install", "-at_install")
@@ -22,6 +22,7 @@ class TestCashboxSessionAssignment(common.TransactionCase):
         cls.journal_c = cls._create_journal("CBTC")
         cls.cashier = cls._create_user("cashbox_test_cashier")
         cls.other_cashier = cls._create_user("cashbox_test_other")
+        cls.invoice_user = cls._create_user("cashbox_test_invoice", group="account.group_account_invoice")
         cls.cashbox_a = cls._create_cashbox("Cashbox A", cls.journal_a)
         cls.cashbox_b = cls._create_cashbox("Cashbox B", cls.journal_b)
         cls.cashbox_c = cls._create_cashbox("Cashbox C", cls.journal_c)
@@ -37,7 +38,7 @@ class TestCashboxSessionAssignment(common.TransactionCase):
         return journal
 
     @classmethod
-    def _create_user(cls, login):
+    def _create_user(cls, login, group="account.group_account_user"):
         return cls.env["res.users"].create(
             {
                 "name": login,
@@ -45,7 +46,7 @@ class TestCashboxSessionAssignment(common.TransactionCase):
                 "email": f"{login}@example.com",
                 "company_id": cls.company.id,
                 "company_ids": [(6, 0, cls.company.ids)],
-                "groups_id": [(6, 0, cls.env.ref("account.group_account_user").ids)],
+                "groups_id": [(6, 0, cls.env.ref(group).ids)],
                 "requiere_account_cashbox_session": True,
             }
         )
@@ -71,12 +72,15 @@ class TestCashboxSessionAssignment(common.TransactionCase):
         session.user_ids = user
         return session
 
-    def _post_payment(self, journal, **values):
-        payment = (
+    def _create_payment(self, journal, **values):
+        return (
             self.env["account.payment"]
             .with_user(self.cashier)
             .create(dict({"payment_type": "inbound", "amount": 100.0, "journal_id": journal.id}, **values))
         )
+
+    def _post_payment(self, journal, **values):
+        payment = self._create_payment(journal, **values)
         payment.action_post()
         return payment
 
@@ -111,3 +115,40 @@ class TestCashboxSessionAssignment(common.TransactionCase):
         )
         self.assertEqual(transfer.cashbox_session_id, session_a)
         self.assertFalse(transfer.paired_internal_transfer_payment_id.cashbox_session_id)
+
+    def test_available_journals_limited_to_session(self):
+        """A payment of a session only offers the journals of that session"""
+        session_a = self._open_session(self.cashbox_a, self.cashier)
+        payment = self._create_payment(self.journal_a, cashbox_session_id=session_a.id)
+        self.assertIn(self.journal_a, payment.available_journal_ids)
+        self.assertNotIn(self.journal_b, payment.available_journal_ids)
+
+    def test_user_outside_session_opens_payment(self):
+        """An invoicing user who is not in a restricted session can still open the form of a posted
+        payment of that session"""
+        self._open_session(self.cashbox_a, self.cashier)
+        payment = self._post_payment(self.journal_a)
+        # cached session values skip record rules: drop them so the user reads from the database
+        self.env.invalidate_all()
+        payment_form = Form(payment.with_user(self.invoice_user))
+        self.assertEqual(payment_form.journal_id, self.journal_a)
+
+    def test_user_outside_session_cancel_on_closed_session(self):
+        """An invoicing user who is not in the session gets the closed session message, not an
+        access error, when cancelling a payment of a closed session"""
+        session_a = self._open_session(self.cashbox_a, self.cashier)
+        payment = self._post_payment(self.journal_a)
+        session_a.state = "closed"
+        self.env.invalidate_all()
+        with self.assertRaisesRegex(UserError, "closed payment session"):
+            payment.with_user(self.invoice_user).action_cancel()
+
+    def test_user_outside_session_post_on_closed_session(self):
+        """An invoicing user who is not in the session gets the session not open message, not an
+        access error, when posting a draft payment of a closed session"""
+        session_a = self._open_session(self.cashbox_a, self.cashier)
+        payment = self._create_payment(self.journal_a, cashbox_session_id=session_a.id)
+        session_a.state = "closed"
+        self.env.invalidate_all()
+        with self.assertRaisesRegex(UserError, "session that is not open"):
+            payment.with_user(self.invoice_user).action_post()
