@@ -525,6 +525,11 @@ msgid "Agregar botón de débito"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__line_ids
+msgid "All checks"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
 #: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
@@ -707,7 +712,7 @@ msgid "Check rejection - recovery from supplier: %s"
 msgstr ""
 
 #. module: l10n_latam_check_ux
-#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__line_ids
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__kept_line_ids
 msgid "Checks"
 msgstr ""
 
@@ -760,6 +765,16 @@ msgstr ""
 msgid ""
 "Checks in gray can't be edited or taken out of the payment: they have a "
 "later operation, or were debited or voided."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__removed_line_ids
+msgid "Checks to take out"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+msgid "Checks to take out of the payment"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1112,6 +1127,16 @@ msgid "Fecha de pago"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__has_locked_checks
+msgid "Has Locked Checks"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__has_removed_checks
+msgid "Has Removed Checks"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__has_withholdings
 msgid "Has Withholdings"
 msgstr ""
@@ -1224,6 +1249,16 @@ msgid "Invoices After the Return"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__is_third_party
+msgid "Is Third Party"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__issue_state
+msgid "Issue State"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__l10n_latam_check__check_state__handed
 #: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__l10n_latam_check__issue_state__handed
 msgid "Issued"
@@ -1232,6 +1267,11 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__issuer_vat
 msgid "Issuer Vat"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__issuer_vat
+msgid "Issuer VAT"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1295,6 +1335,11 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_journal_form_inherited
 msgid "Latam Checks"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+msgid "Later operation"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1901,7 +1946,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
 msgid ""
 "This payment has withholdings: the amount of its checks can't be changed and"
-" they can't be taken out of the payment. The number, bank and date can."
+" they can't be taken out of the payment. The other data of the checks can."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1952,6 +1997,11 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_payment_mass_transfer__transfer_mode
 msgid "Transfer Mode"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+msgid "Undo"
 msgstr ""
 
 #. module: l10n_latam_check_ux

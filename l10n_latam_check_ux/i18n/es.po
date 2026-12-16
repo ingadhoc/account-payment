@@ -544,6 +544,11 @@ msgid "Agregar botón de débito"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__line_ids
+msgid "All checks"
+msgstr "Todos los cheques"
+
+#. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
 #: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
@@ -731,7 +736,7 @@ msgid "Check rejection - recovery from supplier: %s"
 msgstr "Rechazo de cheque - recuperación del proveedor: %s"
 
 #. module: l10n_latam_check_ux
-#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__line_ids
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__kept_line_ids
 msgid "Checks"
 msgstr "Cheques"
 
@@ -787,6 +792,16 @@ msgid ""
 msgstr ""
 "Los cheques en gris no se pueden editar ni quitar del pago: tienen una "
 "operación posterior, o fueron debitados o anulados."
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__removed_line_ids
+msgid "Checks to take out"
+msgstr "Cheques a quitar"
+
+#. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+msgid "Checks to take out of the payment"
+msgstr "Cheques a quitar del pago"
 
 #. module: l10n_latam_check_ux
 #: model:ir.actions.server,name:l10n_latam_check_ux.ir_cron_update_check_observations_ir_actions_server
@@ -1113,6 +1128,16 @@ msgid "Fecha de pago"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__has_locked_checks
+msgid "Has Locked Checks"
+msgstr "Tiene cheques bloqueados"
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__has_removed_checks
+msgid "Has Removed Checks"
+msgstr "Tiene cheques a quitar"
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard__has_withholdings
 msgid "Has Withholdings"
 msgstr "Tiene retenciones"
@@ -1225,6 +1250,16 @@ msgid "Invoices After the Return"
 msgstr "Facturas después de la devolución"
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__is_third_party
+msgid "Is Third Party"
+msgstr "Es de terceros"
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__issue_state
+msgid "Issue State"
+msgstr "Estado de Emisión"
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__l10n_latam_check__check_state__handed
 #: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__l10n_latam_check__issue_state__handed
 msgid "Issued"
@@ -1233,6 +1268,11 @@ msgstr "Emitido"
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__issuer_vat
 msgid "Issuer Vat"
+msgstr "CUIT del Emisor"
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__issuer_vat
+msgid "Issuer VAT"
 msgstr "CUIT del Emisor"
 
 #. module: l10n_latam_check_ux
@@ -1292,6 +1332,11 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_journal_form_inherited
 msgid "Latam Checks"
 msgstr "Cheques LATAM"
+
+#. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+msgid "Later operation"
+msgstr "Operación posterior"
 
 #. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.checks_to_date
@@ -1900,10 +1945,10 @@ msgstr "Este pago ha sido creado desde: "
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
 msgid ""
 "This payment has withholdings: the amount of its checks can't be changed and"
-" they can't be taken out of the payment. The number, bank and date can."
+" they can't be taken out of the payment. The other data of the checks can."
 msgstr ""
-"Este pago tiene retenciones: no se puede cambiar el importe de sus cheques "
-"ni quitarlos del pago. Sí se pueden cambiar el número, el banco y la fecha."
+"Este pago tiene retenciones: no se puede cambiar el importe de sus cheques ni "
+"quitarlos del pago. Sí se pueden cambiar los demás datos de los cheques."
 
 #. module: l10n_latam_check_ux
 #. odoo-python
@@ -1954,6 +1999,11 @@ msgstr "Transferir cheques"
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_payment_mass_transfer__transfer_mode
 msgid "Transfer Mode"
 msgstr "Modo de transferencia"
+
+#. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+msgid "Undo"
+msgstr "Deshacer"
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__user_can_write
