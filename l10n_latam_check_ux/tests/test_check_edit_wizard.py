@@ -100,13 +100,17 @@ class TestCheckEditWizard(LatamCheckCommon):
         self.assertEqual(wizard.kept_line_ids, wizard.line_ids)
         self.assertFalse(wizard.has_removed_checks)
 
-        line.action_remove()
+        action = line.action_remove()
 
+        with self.subTest("el botón vuelve a abrir el mismo asistente, si no el diálogo se cierra"):
+            self.assertEqual(
+                (action["res_model"], action["res_id"], action["target"]), (wizard._name, wizard.id, "new")
+            )
         with self.subTest("sale de la lista y pasa a la de quitar"):
             self.assertEqual(wizard.removed_line_ids, line)
             self.assertNotIn(line, wizard.kept_line_ids)
             self.assertTrue(wizard.has_removed_checks)
-        line.action_undo_remove()
+        self.assertEqual(line.action_undo_remove()["res_id"], wizard.id)
         with self.subTest("deshacer lo devuelve y el cheque sigue en el cobro"):
             self.assertEqual(wizard.kept_line_ids, wizard.line_ids)
             self.assertFalse(wizard.has_removed_checks)
@@ -136,15 +140,23 @@ class TestCheckEditWizard(LatamCheckCommon):
         self.assertIn("search_default_check_state_on_hand", context)
         self.assertNotIn("search_default_checks_on_hand", context)
 
-    def test_a_locked_check_can_not_be_edited(self):
+    def test_a_locked_check_can_still_change_its_data_but_not_its_amount(self):
         receipt, moved, _free = self._receipt_with_two_moved_checks()
+        check = moved[0]
+        operation = check._get_last_operation()
         wizard = self._open_wizard(receipt)
-        wizard.line_ids.filtered(lambda line: line.check_id == moved[0]).name = "EDT00888"
+        line = wizard.line_ids.filtered(lambda line: line.check_id == check)
+        line.name = "EDT00888"
 
-        with self.assertRaises(UserError):
-            wizard.action_confirm()
+        wizard.action_confirm()
 
-        self.assertNotEqual(moved[0].name, "EDT00888")
+        with self.subTest("el dato cambia y la operación posterior sigue"):
+            self.assertEqual(check.name, "EDT00888")
+            self.assertEqual(check._get_last_operation(), operation)
+        line.amount = 9999.0
+        with self.subTest("el importe no"):
+            with self.assertRaises(UserError):
+                wizard.action_confirm()
 
     def test_the_gray_note_shows_only_when_a_check_is_locked(self):
         receipt, _moved, _free = self._receipt_with_two_moved_checks()
@@ -153,13 +165,12 @@ class TestCheckEditWizard(LatamCheckCommon):
         free_receipt = self._receive_third_party_checks([1000.0], numbers=["EDT00961"])
         self.assertFalse(self._open_wizard(free_receipt).has_locked_checks)
 
-    def test_the_button_warns_when_every_check_is_locked(self):
+    def test_the_button_opens_even_when_every_check_is_locked(self):
         receipt, moved, free = self._receipt_with_two_moved_checks()
-        with self.assertRaises(UserError):
-            # a receipt whose free check was also moved has nothing left to edit
-            with patch.object(type(receipt), "_get_locked_checks", return_value={c: "x" for c in moved | free}):
-                receipt.action_edit_checks()
-        self.assertTrue(receipt.action_edit_checks()["res_model"])
+
+        # their data can still be edited, only the amount and taking them out are not allowed
+        with patch.object(type(receipt), "_get_locked_checks", return_value={c: "x" for c in moved | free}):
+            self.assertTrue(receipt.action_edit_checks()["res_id"])
 
     def test_the_wizard_is_not_for_a_draft_payment(self):
         receipt = self._receive_third_party_checks([1000.0], numbers=["EDT00951"])
@@ -363,6 +374,8 @@ class TestCheckEditWizardPaymentOrder(LatamCheckCommon):
         wizard = self._open_wizard(order)
 
         self.assertFalse(wizard.line_ids)
+        with self.assertRaises(UserError):
+            order.action_edit_checks()
 
     def test_the_lock_reason_of_a_debited_check_is_translated(self):
         self.env["res.lang"]._activate_and_install_lang("es_419")

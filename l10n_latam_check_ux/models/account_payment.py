@@ -576,13 +576,8 @@ class AccountPayment(models.Model):
 
     def action_edit_checks(self):
         self.ensure_one()
-        locked = self._get_locked_checks()
-        if not self.l10n_latam_new_check_ids.filtered(lambda c: c not in locked):
-            raise UserError(
-                _(
-                    "All the checks of this payment have a later operation or were debited or voided: there is nothing to edit."
-                )
-            )
+        if not self.l10n_latam_new_check_ids:
+            raise UserError(_("This payment has no checks to edit."))
         # saved right away so its lines have an id and the take out / undo buttons of the list can run
         wizard = self.env["account.payment.check.edit.wizard"].with_context(default_payment_id=self.id).create({})
         return {

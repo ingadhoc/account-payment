@@ -13,7 +13,7 @@
                     This payment has withholdings: the amount of its checks can't be changed and they can't be taken out of the payment. The other data of the checks can.
                 </div>
                 <p class="text-muted" invisible="not has_locked_checks">
-                    Checks in gray can't be edited or taken out of the payment: they have a later operation, or were debited or voided.
+                    The amount in gray can't be changed and the check can't be taken out of the payment: it has a later operation, or was debited or voided. The rest of its data can be edited.
                 </p>
                 <field name="payment_id" invisible="1"/>
                 <field name="has_withholdings" invisible="1"/>
@@ -21,25 +21,28 @@
                 <field name="has_locked_checks" invisible="1"/>
                 <field name="has_removed_checks" invisible="1"/>
                 <field name="kept_line_ids" nolabel="1">
-                    <list editable="bottom" create="false" delete="false" decoration-muted="lock_reason" decoration-warning="amount_changed">
+                    <list editable="bottom" create="false" delete="false" decoration-warning="amount_changed">
                         <field name="amount_changed" column_invisible="1"/>
                         <field name="is_third_party" column_invisible="1"/>
                         <field name="currency_id" column_invisible="1"/>
                         <field name="check_id" column_invisible="1"/>
-                        <field name="name" width="120px" readonly="lock_reason" force_save="1"/>
-                        <field name="bank_id" width="180px" readonly="lock_reason" force_save="1"/>
-                        <field name="payment_date" width="120px" readonly="lock_reason" force_save="1"/>
-                        <field name="amount" width="130px" readonly="lock_reason or parent.has_withholdings" force_save="1"/>
-                        <field name="issuer_vat" optional="hide" width="130px" readonly="lock_reason or not is_third_party" force_save="1"/>
-                        <field name="bank_account_id" optional="hide" width="200px" readonly="lock_reason or not is_third_party" force_save="1"
+                        <field name="name" width="120px" force_save="1"/>
+                        <field name="bank_id" width="180px" force_save="1"/>
+                        <field name="payment_date" width="120px" force_save="1"/>
+                        <field name="amount" width="130px" readonly="lock_reason or parent.has_withholdings" decoration-muted="lock_reason" force_save="1"/>
+                        <field name="issuer_vat" optional="hide" width="130px" readonly="not is_third_party" force_save="1"/>
+                        <field name="bank_account_id" optional="hide" width="200px" readonly="not is_third_party" force_save="1"
                                domain="[('bank_id', '=', bank_id)] if bank_id else []"/>
                         <field name="lock_reason" string="Later operation" readonly="1"/>
-                        <button name="action_remove" type="object" icon="fa-trash" title="Take out of payment"
+                        <button name="action_remove" type="object" icon="delete" title="Take out of payment"
                                 invisible="lock_reason or parent.has_withholdings"/>
                     </list>
                 </field>
                 <div invisible="not has_removed_checks">
                     <separator string="Checks to take out of the payment"/>
+                    <div class="alert alert-warning" role="alert">
+                        When you confirm, these checks are taken out of the payment: its total changes and what it is applied to (the entry, the reconciliation with the documents and the open balance) is applied again.
+                    </div>
                     <field name="removed_line_ids" nolabel="1">
                         <list create="false" delete="false" edit="false">
                             <field name="name" width="120px"/>
@@ -47,7 +50,7 @@
                             <field name="payment_date" width="120px"/>
                             <field name="currency_id" column_invisible="1"/>
                             <field name="amount" width="130px"/>
-                            <button name="action_undo_remove" type="object" icon="fa-undo" string="Undo"/>
+                            <button name="action_undo_remove" type="object" icon="undo" string="Undo"/>
                         </list>
                     </field>
                 </div>

@@ -90,10 +90,10 @@ class AccountPaymentCheckEditWizard(models.TransientModel):
             vals = {field: line[field] for field in EDITABLE_FIELDS if line[field] != check[field]}
             if not (line.remove or vals):
                 continue
-            if check in locked:
+            if check in locked and (line.remove or "amount" in vals):
                 raise UserError(
                     _(
-                        "Check %(check)s can't be edited or taken out of the payment: %(reason)s",
+                        "The amount of check %(check)s can't be changed and it can't be taken out of the payment: %(reason)s",
                         check=check.display_name,
                         reason=locked[check],
                     )
@@ -146,6 +146,19 @@ class AccountPaymentCheckEditWizardLine(models.TransientModel):
 
     def action_remove(self):
         self.write({"remove": True})
+        return self._reopen_wizard()
 
     def action_undo_remove(self):
         self.write({"remove": False})
+        return self._reopen_wizard()
+
+    def _reopen_wizard(self):
+        # a button that returns no action closes the dialog
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Edit Checks"),
+            "res_model": "account.payment.check.edit.wizard",
+            "res_id": self.wizard_id.id,
+            "view_mode": "form",
+            "target": "new",
+        }
