@@ -1074,15 +1074,21 @@ class AccountPayment(models.Model):
             rec.payment_difference = rec.to_pay_amount - rec.payment_total
 
     def _get_payment_difference_in_currency_a(self):
-        """Convierte payment_difference (B2) a moneda A (currency_id del pago)."""
+        """Convierte payment_difference (B2) a moneda A (currency_id del pago).
+
+        With B1 = B2 the exact difference is recovered by removing the rounding
+        already applied to counterpart_currency_amount.
+        """
         self.ensure_one()
         if self.counterpart_currency_id != self.destination_currency_id:
             # B1 ≠ B2 (reconcile): B2=C siempre → C→A = diff * accounting_rate
             return self.payment_difference * (self.accounting_rate or 1.0)
-        else:
-            # B1 = B2: counterpart_rate = B1/A → A = diff / counterpart_rate
-            counterpart = self.counterpart_rate or 1.0
-            return self.payment_difference / counterpart if counterpart else self.payment_difference
+        counterpart = self.counterpart_rate
+        if not counterpart:
+            return self.payment_difference
+        base_amount = self.amount_exact or self.amount
+        diff_exact_in_b = self.payment_difference + self.counterpart_currency_amount - base_amount * counterpart
+        return diff_exact_in_b / counterpart
 
     def action_amount_from_checks(self):
         """Set amount back to the sum of the checks."""
@@ -1167,7 +1173,7 @@ class AccountPayment(models.Model):
             if rec.payment_difference <= 0:
                 continue
             diff_in_a = rec._get_payment_difference_in_currency_a()
-            amount = rec.amount + diff_in_a
+            amount = (rec.amount_exact or rec.amount) + diff_in_a
             rec.amount = amount if amount > 0 else 0
             rec.amount_exact = amount if amount > 0 else 0
 
