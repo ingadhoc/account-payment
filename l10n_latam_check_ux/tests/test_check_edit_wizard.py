@@ -69,6 +69,67 @@ class TestCheckEditWizard(LatamCheckCommon):
             self.assertNotEqual(receipt.state, "draft")
             self.assertEqual(sorted(moved.mapped("name")), ["EDT00001", "EDT00002"])
 
+    def test_the_issuer_vat_and_the_bank_account_of_a_free_check_can_be_edited(self):
+        receipt, moved, free = self._receipt_with_two_moved_checks()
+        bank = self.env["res.bank"].create({"name": "Edit Bank"})
+        account = self.env["res.partner.bank"].create(
+            {"account_number": "EDIT-0001", "partner_id": receipt.partner_id.id, "bank_id": bank.id}
+        )
+        wizard = self._open_wizard(receipt)
+        line = wizard.line_ids.filtered(lambda line: line.check_id == free)
+        line.write({"bank_id": bank.id, "bank_account_id": account.id, "issuer_vat": "20111111112"})
+
+        wizard.action_confirm()
+
+        self.assertEqual((free.bank_id, free.bank_account_id, free.issuer_vat), (bank, account, "20111111112"))
+
+    def test_the_lines_start_with_the_current_data_of_the_checks(self):
+        receipt, _moved, free = self._receipt_with_two_moved_checks()
+
+        line = self._open_wizard(receipt).line_ids.filtered(lambda line: line.check_id == free)
+
+        self.assertEqual(
+            (line.issuer_vat, line.bank_account_id, line.is_third_party),
+            (free.issuer_vat, free.bank_account_id, True),
+        )
+
+    def test_taking_a_check_out_moves_it_to_the_removed_list_and_undo_brings_it_back(self):
+        receipt, moved, free = self._receipt_with_two_moved_checks()
+        wizard = self._open_wizard(receipt)
+        line = wizard.line_ids.filtered(lambda line: line.check_id == free)
+        self.assertEqual(wizard.kept_line_ids, wizard.line_ids)
+        self.assertFalse(wizard.has_removed_checks)
+
+        line.action_remove()
+
+        with self.subTest("sale de la lista y pasa a la de quitar"):
+            self.assertEqual(wizard.removed_line_ids, line)
+            self.assertNotIn(line, wizard.kept_line_ids)
+            self.assertTrue(wizard.has_removed_checks)
+        line.action_undo_remove()
+        with self.subTest("deshacer lo devuelve y el cheque sigue en el cobro"):
+            self.assertEqual(wizard.kept_line_ids, wizard.line_ids)
+            self.assertFalse(wizard.has_removed_checks)
+            wizard.action_confirm()
+            self.assertEqual(receipt.l10n_latam_new_check_ids, moved | free)
+
+    def test_the_action_opens_a_saved_wizard_with_its_lines(self):
+        receipt, _moved, _free = self._receipt_with_two_moved_checks()
+
+        action = receipt.action_edit_checks()
+
+        wizard = self.env["account.payment.check.edit.wizard"].browse(action["res_id"])
+        self.assertEqual(wizard.payment_id, receipt)
+        self.assertEqual(len(wizard.line_ids), 3)
+
+    def test_the_issue_state_and_the_check_state_name_an_issued_check_the_same_way(self):
+        fields_ = self.env["l10n_latam.check"]._fields
+
+        self.assertEqual(
+            dict(fields_["issue_state"]._description_selection(self.env))["handed"],
+            dict(fields_["check_state"]._description_selection(self.env))["handed"],
+        )
+
     def test_a_locked_check_can_not_be_edited(self):
         receipt, moved, _free = self._receipt_with_two_moved_checks()
         wizard = self._open_wizard(receipt)

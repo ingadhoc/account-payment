@@ -47,6 +47,8 @@ class l10nLatamAccountPaymentCheck(models.Model):
 
     _unique = models.UniqueIndex("(name, payment_method_line_id) WHERE issue_state IS NOT NULL")
 
+    # same name as the check state ("Issued"), so the card, the column and the filter agree
+    issue_state = fields.Selection(selection_add=[("handed", "Issued")])
     name = fields.Char(tracking=True)
     issuer_vat = fields.Char(tracking=True)
     payment_date = fields.Date(tracking=True)

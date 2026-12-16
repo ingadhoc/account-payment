@@ -583,13 +583,15 @@ class AccountPayment(models.Model):
                     "All the checks of this payment have a later operation or were debited or voided: there is nothing to edit."
                 )
             )
+        # saved right away so its lines have an id and the take out / undo buttons of the list can run
+        wizard = self.env["account.payment.check.edit.wizard"].with_context(default_payment_id=self.id).create({})
         return {
             "type": "ir.actions.act_window",
             "name": _("Edit Checks"),
             "res_model": "account.payment.check.edit.wizard",
+            "res_id": wizard.id,
             "view_mode": "form",
             "target": "new",
-            "context": {"default_payment_id": self.id},
         }
 
     def _l10n_latam_check_apply_changes(self, checks, removed):

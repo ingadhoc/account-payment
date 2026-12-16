@@ -5,7 +5,7 @@
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
 
-EDITABLE_FIELDS = ("name", "bank_id", "payment_date", "amount")
+EDITABLE_FIELDS = ("name", "bank_id", "payment_date", "issuer_vat", "bank_account_id", "amount")
 
 
 class AccountPaymentCheckEditWizard(models.TransientModel):
@@ -13,10 +13,21 @@ class AccountPaymentCheckEditWizard(models.TransientModel):
     _description = "Edit the checks of a confirmed payment"
 
     payment_id = fields.Many2one("account.payment", required=True, readonly=True)
-    line_ids = fields.One2many("account.payment.check.edit.wizard.line", "wizard_id", string="Checks")
+    line_ids = fields.One2many("account.payment.check.edit.wizard.line", "wizard_id", string="All checks")
+    # the same lines in two lists: the ones that stay and the ones to take out of the payment
+    kept_line_ids = fields.One2many(
+        "account.payment.check.edit.wizard.line", "wizard_id", domain=[("remove", "=", False)], string="Checks"
+    )
+    removed_line_ids = fields.One2many(
+        "account.payment.check.edit.wizard.line",
+        "wizard_id",
+        domain=[("remove", "=", True)],
+        string="Checks to take out",
+    )
     has_withholdings = fields.Boolean(compute="_compute_has_withholdings")
     amount_changed = fields.Boolean(compute="_compute_amount_changed")
     has_locked_checks = fields.Boolean(compute="_compute_has_locked_checks")
+    has_removed_checks = fields.Boolean(compute="_compute_has_removed_checks")
 
     @api.depends("payment_id")
     def _compute_has_withholdings(self):
@@ -28,10 +39,15 @@ class AccountPaymentCheckEditWizard(models.TransientModel):
         for wizard in self:
             wizard.has_locked_checks = any(wizard.line_ids.mapped("lock_reason"))
 
-    @api.depends("line_ids.amount_changed")
+    @api.depends("removed_line_ids")
+    def _compute_has_removed_checks(self):
+        for wizard in self:
+            wizard.has_removed_checks = bool(wizard.removed_line_ids)
+
+    @api.depends("kept_line_ids.amount_changed")
     def _compute_amount_changed(self):
         for wizard in self:
-            wizard.amount_changed = any(wizard.line_ids.mapped("amount_changed"))
+            wizard.amount_changed = any(wizard.kept_line_ids.mapped("amount_changed"))
 
     @api.model
     def default_get(self, fields_list):
@@ -50,6 +66,8 @@ class AccountPaymentCheckEditWizard(models.TransientModel):
                     "name": check.name,
                     "bank_id": check.bank_id.id,
                     "payment_date": check.payment_date,
+                    "issuer_vat": check.issuer_vat,
+                    "bank_account_id": check.bank_account_id.id,
                     "amount": check.amount,
                     "lock_reason": locked.get(check, False),
                 }
@@ -104,6 +122,9 @@ class AccountPaymentCheckEditWizardLine(models.TransientModel):
     name = fields.Char(string="Number")
     bank_id = fields.Many2one("res.bank", string="Bank")
     payment_date = fields.Date()
+    issuer_vat = fields.Char(string="Issuer VAT")
+    bank_account_id = fields.Many2one("res.partner.bank", string="Bank Account")
+    is_third_party = fields.Boolean(compute="_compute_is_third_party")
     currency_id = fields.Many2one(related="wizard_id.payment_id.currency_id")
     amount = fields.Monetary(currency_field="currency_id")
     amount_changed = fields.Boolean(compute="_compute_amount_changed")
@@ -112,3 +133,19 @@ class AccountPaymentCheckEditWizardLine(models.TransientModel):
     def _compute_amount_changed(self):
         for line in self:
             line.amount_changed = bool(line.check_id) and line.amount != line.check_id.amount
+
+    @api.depends("check_id")
+    def _compute_is_third_party(self):
+        for line in self:
+            line.is_third_party = line.check_id.payment_method_line_id.code == "new_third_party_checks"
+
+    @api.onchange("bank_id")
+    def _onchange_bank_id(self):
+        for line in self.filtered("is_third_party"):
+            line.bank_account_id = line.check_id.partner_id.bank_ids.filtered(lambda a: a.bank_id == line.bank_id)[:1]
+
+    def action_remove(self):
+        self.write({"remove": True})
+
+    def action_undo_remove(self):
+        self.write({"remove": False})
