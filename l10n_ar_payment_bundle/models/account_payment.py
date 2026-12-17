@@ -181,6 +181,15 @@ class AccountPayment(models.Model):
         main_paments.amount_exact = 0.0
         super(AccountPayment, self - main_paments)._compute_amount()
 
+    def _keep_typed_net_amount(self, delta):
+        # the main payment moves no money: its withholdings are not added to an amount that must stay zero
+        self.ensure_one()
+        if not self.is_main_payment:
+            super()._keep_typed_net_amount(delta)
+
+    def _inverse_withholding_net_amount(self):
+        super(AccountPayment, self - self.filtered("is_main_payment"))._inverse_withholding_net_amount()
+
     @api.onchange("to_pay_move_line_ids", "is_main_payment")
     def _onchange_to_pay_lines_adjust_amount(self):
         """Para pagos principales del bundle, amount siempre debe ser 0; evita que
