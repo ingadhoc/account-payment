@@ -118,12 +118,6 @@ msgid "'Cheques a fecha - %s' % (object.to_date)"
 msgstr ""
 
 #. module: l10n_latam_check_ux
-#. odoo-python
-#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
-msgid "* %(check)s: from %(origin)s to %(destination)s"
-msgstr "* %(check)s: de %(origin)s a %(destination)s"
-
-#. module: l10n_latam_check_ux
 #: model:ir.module.module,description:base.module_l10n_latam_check_ux
 msgid ""
 ".. |company| replace:: ADHOC SA\n"
@@ -677,8 +671,10 @@ msgid "Check Operation"
 msgstr "Operación del cheque"
 
 #. module: l10n_latam_check_ux
+#. odoo-javascript
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
+#: code:addons/l10n_latam_check_ux/static/src/later_operation_button/later_operation_button.xml:0
 #: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_third_party_check_tree_reject
 msgid "Check Operations"
@@ -1308,11 +1304,6 @@ msgid "Latam Checks"
 msgstr "Cheques LATAM"
 
 #. module: l10n_latam_check_ux
-#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
-msgid "Later operation"
-msgstr "Operación posterior"
-
-#. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.checks_to_date
 msgid "Listado de cheques pendientes al"
 msgstr ""
@@ -1685,7 +1676,8 @@ msgid "State"
 msgstr "Estado"
 
 #. module: l10n_latam_check_ux
-#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+#. odoo-javascript
+#: code:addons/l10n_latam_check_ux/static/src/later_operation_button/later_operation_button.xml:0
 msgid "Take out of payment"
 msgstr "Quitar del pago"
 
@@ -2036,6 +2028,51 @@ msgid ""
 "Checks:\n"
 "%s"
 msgstr "No puede reabrir un pago si sus cheques fueron movidos por una operación posterior. Primero deshaga esa operación.\nCheques:\n%s"
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid ""
+"You can't cancel or re-open a payment with checks if some check has been debited or been voided.\n"
+"Checks:\n"
+"%s"
+msgstr "No puede cancelar o reabrir un pago con cheques si algún cheque fue debitado o anulado.\nCheques:\n%s"
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
+msgid "Check %(number)s taken out of the payment (amount %(amount)s)"
+msgstr "Cheque %(number)s sacado del pago (importe %(amount)s)"
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
+msgid "%(field)s: %(old)s → %(new)s"
+msgstr "%(field)s: %(old)s → %(new)s"
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
+msgid "Check %(number)s: %(changes)s"
+msgstr "Cheque %(number)s: %(changes)s"
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
+msgid "Checks edited with Edit Checks:"
+msgstr "Cheques editados con Editar cheques:"
+
+#. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_form_inherited
+msgid "Operations"
+msgstr "Operaciones"
+
+#. module: l10n_latam_check_ux
+#. odoo-javascript
+#: code:addons/l10n_latam_check_ux/static/src/later_operation_button/later_operation_button.js:0
+msgid "Operations button"
+msgstr "Botón de operaciones"
 
 #. module: l10n_latam_check_ux
 #: model:ir.actions.server,name:l10n_latam_check_ux.action_view_check_operations
