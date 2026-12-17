@@ -102,3 +102,17 @@ class TestAmountFromChecks(TestArCommon):
 
         self.assertEqual(payment.amount, 250_000)
         self.assertEqual(payment.payment_total, 250_000)
+
+    def test_payment_total_follows_a_check_edited_in_the_form(self):
+        receipt = self._receipt_form("new_third_party_checks")
+        with receipt.l10n_latam_new_check_ids.new() as check:
+            check.name = "00000021"
+            check.payment_date = fields.Date.today()
+            check.amount = 100_000
+        self.assertEqual(receipt.payment_total, 100_000)
+
+        with receipt.l10n_latam_new_check_ids.edit(0) as check:
+            check.amount = 300_000
+
+        self.assertEqual(receipt.amount, 300_000)
+        self.assertEqual(receipt.payment_total, 300_000)

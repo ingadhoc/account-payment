@@ -32,6 +32,13 @@
             <attribute name="optional">hide</attribute>
             <attribute name="domain">[('bank_id', '=', bank_id)] if bank_id else []</attribute>
         </xpath>
+        <xpath expr="//list[@name='new_checks']/button[@name='get_record_default_action']" position="after">
+            <field name="has_later_operation" widget="later_operation_button" string="Operations"
+                   column_invisible="parent.state == 'draft' or not parent.has_checks_with_later_operation"/>
+        </xpath>
+        <xpath expr="//field[@name='l10n_latam_new_check_ids']" position="after">
+            <field name="has_checks_with_later_operation" invisible="1"/>
+        </xpath>
         <xpath expr="//list[@name='new_checks']/field[@name='bank_account_id']" position="before">
             <field name="bank_id" column_invisible="parent.payment_method_code == 'own_checks'"/>
         </xpath>

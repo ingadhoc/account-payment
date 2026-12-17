@@ -680,7 +680,9 @@ class AccountPayment(models.Model):
     )
     def _compute_counterpart_currency_amount(self):
         for rec in self:
-            amount = rec.amount_exact or rec.amount
+            # amount is read first: computing it syncs amount_exact, which would otherwise still hold the old value
+            amount = rec.amount
+            amount = rec.amount_exact or amount
             if rec._has_counterpart_amount_per_check():
                 # Same as the journal entry: each check line is rounded on its own, at the entry rate.
                 rate = amount / rec.accounting_rate / rec.amount

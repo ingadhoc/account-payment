@@ -51,6 +51,17 @@ class TestCheckEditWizard(LatamCheckCommon):
                 self.assertIn(operation.display_name, line.lock_reason)
                 self.assertTrue(line.lock_reason.startswith("Transfer"))
 
+    def test_the_wizard_links_the_locked_checks_to_their_operations(self):
+        receipt, moved, free = self._receipt_with_two_moved_checks()
+
+        wizard = self._open_wizard(receipt)
+
+        self.assertEqual(wizard.line_ids.filtered("has_later_operation").check_id, moved)
+        line = wizard.line_ids.filtered(lambda line: line.check_id == moved[0])
+        action = line.button_open_check_operations()
+        self.assertEqual(action["res_model"], "account.payment")
+        self.assertIn(moved[0]._get_last_operation().id, action["domain"][0][2])
+
     def test_editing_a_free_check_updates_it_and_its_entry_line_without_drafting_the_payment(self):
         receipt, moved, free = self._receipt_with_two_moved_checks()
         new_date = free.payment_date + timedelta(days=10)
@@ -68,6 +79,11 @@ class TestCheckEditWizard(LatamCheckCommon):
         with self.subTest("el cobro sigue confirmado y los movidos no cambian"):
             self.assertNotEqual(receipt.state, "draft")
             self.assertEqual(sorted(moved.mapped("name")), ["EDT00001", "EDT00002"])
+        with self.subTest("el cambio queda en el chatter del pago como nota interna"):
+            note = receipt.message_ids[0]
+            self.assertEqual(note.subtype_id, self.env.ref("mail.mt_note"))
+            self.assertIn("EDT00999", note.body)
+            self.assertIn("EDT00003", note.body)
 
     def test_the_issuer_vat_and_the_bank_account_of_a_free_check_can_be_edited(self):
         receipt, moved, free = self._receipt_with_two_moved_checks()
@@ -299,6 +315,9 @@ class TestCheckEditWizard(LatamCheckCommon):
         with self.subTest("los movidos siguen y el cobro sigue confirmado"):
             self.assertEqual(receipt.l10n_latam_new_check_ids, moved)
             self.assertNotEqual(receipt.state, "draft")
+        with self.subTest("la baja queda en el chatter del pago"):
+            self.assertIn("EDT00003", receipt.message_ids[0].body)
+            self.assertIn("taken out", receipt.message_ids[0].body)
 
     def test_a_locked_check_can_not_be_removed(self):
         receipt, moved, _free = self._receipt_with_two_moved_checks()

@@ -45,6 +45,9 @@ class TestCheckResetToDraft(LatamCheckCommon):
 
         with self.subTest("recién cobrado, el cheque está en la cartera del cobro"):
             self.assertEqual(check.current_journal_id, self.third_party_journal)
+        with self.subTest("sin operaciones posteriores, el cheque no muestra el botón de operaciones"):
+            self.assertFalse(check.has_later_operation)
+            self.assertFalse(receipt.has_checks_with_later_operation)
 
         receipt.action_draft()
         check.invalidate_recordset()
@@ -117,6 +120,9 @@ class TestCheckResetToDraft(LatamCheckCommon):
         with self.subTest("el cobro original no puede volver a borrador con el pase encima"):
             with self.assertRaises(UserError):
                 receipt.action_draft()
+        with self.subTest("el cheque avisa que tiene una operación posterior, para el botón de operaciones"):
+            self.assertTrue(check.has_later_operation)
+            self.assertTrue(receipt.has_checks_with_later_operation)
 
         # revertir el pase se hace desde su lado inbound: resetearlo arrastra al outbound
         # emparejado (ver test_third_party_check_lifecycle._revert_last_transfer)

@@ -33,9 +33,10 @@
                         <field name="issuer_vat" optional="hide" width="130px" readonly="not is_third_party" force_save="1"/>
                         <field name="bank_account_id" optional="hide" width="200px" readonly="not is_third_party" force_save="1"
                                domain="[('bank_id', '=', bank_id)] if bank_id else []"/>
-                        <field name="lock_reason" string="Later operation" readonly="1"/>
-                        <button name="action_remove" type="object" icon="delete" title="Take out of payment"
-                                invisible="lock_reason or parent.has_withholdings"/>
+                        <field name="has_later_operation" widget="later_operation_button" string="Operations"
+                               options="{'remove_method': 'action_remove'}"/>
+                        <field name="can_remove" column_invisible="1"/>
+                        <field name="lock_reason" column_invisible="1"/>
                     </list>
                 </field>
                 <div invisible="not has_removed_checks">
@@ -44,7 +45,7 @@
                         When you confirm, these checks are taken out of the payment: its total changes and what it is applied to (the entry, the reconciliation with the documents and the open balance) is applied again.
                     </div>
                     <field name="removed_line_ids" nolabel="1">
-                        <list create="false" delete="false" edit="false">
+                        <list create="false" delete="false" edit="false" no_open="1">
                             <field name="name" width="120px"/>
                             <field name="bank_id" width="180px"/>
                             <field name="payment_date" width="120px"/>

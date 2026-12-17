@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="l10n_latam_check_ux.LaterOperationButtonField">
+        <button t-if="this.props.record.data[this.props.name]" class="btn btn-link p-0" title="Check Operations"
+                t-on-click.prevent.stop="this.openOperations">
+            <i class="o_button_icon oi" data-icon="history"/>
+        </button>
+        <button t-elif="this.canRemove" class="btn btn-link p-0" title="Take out of payment"
+                t-on-click.prevent.stop="this.removeCheck">
+            <i class="o_button_icon oi" data-icon="delete"/>
+        </button>
+    </t>
+
+</templates>

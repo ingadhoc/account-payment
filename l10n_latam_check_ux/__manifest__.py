@@ -54,6 +54,7 @@
     "assets": {
         "web.assets_backend": [
             "l10n_latam_check_ux/static/src/check_dashboard/*",
+            "l10n_latam_check_ux/static/src/later_operation_button/*",
         ],
     },
     "demo": [],

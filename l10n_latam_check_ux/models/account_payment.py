@@ -11,6 +11,7 @@ class AccountPayment(models.Model):
 
     # No default on purpose: this field means "when this operation was confirmed", so it stays
     # empty while the payment is a draft and it is filled on the first action_post().
+    has_checks_with_later_operation = fields.Boolean(compute="_compute_has_checks_with_later_operation")
     l10n_latam_move_check_ids_operation_date = fields.Datetime(
         string="Operation Date",
     )
@@ -535,6 +536,11 @@ class AccountPayment(models.Model):
                     "\n".join(f"* {check.name} ({states[check.issue_state]})" for check in checks),
                 )
             )
+
+    @api.depends("l10n_latam_new_check_ids.has_later_operation")
+    def _compute_has_checks_with_later_operation(self):
+        for rec in self:
+            rec.has_checks_with_later_operation = any(rec.l10n_latam_new_check_ids.mapped("has_later_operation"))
 
     def _get_checks_with_later_operation(self):
         """Return ``(payment, check, last_operation)`` for each check moved by a later operation."""

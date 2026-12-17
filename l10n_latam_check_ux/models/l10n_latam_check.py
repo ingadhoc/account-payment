@@ -78,6 +78,10 @@ class l10nLatamAccountPaymentCheck(models.Model):
     user_can_write = fields.Boolean(
         compute="_compute_user_can_write",
     )
+    has_later_operation = fields.Boolean(
+        compute="_compute_has_later_operation",
+        help="The check was moved by a confirmed operation after the payment that created it.",
+    )
     observation_type_ids = fields.Many2many(
         comodel_name="l10n_latam.check.observation.type",
         string="Observations",
@@ -381,6 +385,16 @@ class l10nLatamAccountPaymentCheck(models.Model):
     )
     def _compute_current_journal(self):
         super()._compute_current_journal()
+
+    @api.depends(
+        "payment_id",
+        "operation_ids.state",
+        "operation_ids.l10n_latam_move_check_ids_operation_date",
+    )
+    def _compute_has_later_operation(self):
+        for check in self:
+            last_operation = check._get_last_operation()
+            check.has_later_operation = bool(last_operation) and last_operation != check.payment_id
 
     def button_open_check_operations(self):
         super(l10nLatamAccountPaymentCheck, self.sudo()).button_open_check_operations()

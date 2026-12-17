@@ -2,8 +2,10 @@
 # For copyright and license notices, see __manifest__.py file in module root
 # directory
 ##############################################################################
+from markupsafe import Markup
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import format_amount, format_date
 
 EDITABLE_FIELDS = ("name", "bank_id", "payment_date", "issuer_vat", "bank_account_id", "amount")
 
@@ -85,6 +87,7 @@ class AccountPaymentCheckEditWizard(models.TransientModel):
         has_withholdings = payment._has_withholdings()
         changes = self.env["l10n_latam.check"]
         removed = self.env["l10n_latam.check"]
+        notes = []
         for line in self.line_ids:
             check = line.check_id
             vals = {field: line[field] for field in EDITABLE_FIELDS if line[field] != check[field]}
@@ -103,12 +106,56 @@ class AccountPaymentCheckEditWizard(models.TransientModel):
                     _("The amount of the checks can't be changed or taken out of the payment when it has withholdings.")
                 )
             if line.remove:
+                notes.append(
+                    _(
+                        "Check %(number)s taken out of the payment (amount %(amount)s)",
+                        number=check.name,
+                        amount=self._format_value("amount", check.amount),
+                    )
+                )
                 removed |= check
             else:
+                notes.append(self._describe_changes(check, vals))
                 check.write(vals)
                 changes |= check
         payment._l10n_latam_check_apply_changes(changes, removed)
+        self._post_edit_note(notes)
         return {"type": "ir.actions.act_window_close"}
+
+    def _format_value(self, field, value):
+        if isinstance(value, models.BaseModel):
+            return value.display_name or "-"
+        if field == "amount":
+            return format_amount(self.env, value, self.payment_id.currency_id)
+        if field == "payment_date":
+            return format_date(self.env, value) if value else "-"
+        return value or "-"
+
+    def _describe_changes(self, check, vals):
+        changes = ", ".join(
+            _(
+                "%(field)s: %(old)s → %(new)s",
+                field=check._fields[field]._description_string(self.env),
+                old=self._format_value(field, check[field]),
+                new=self._format_value(field, new_value),
+            )
+            for field, new_value in vals.items()
+        )
+        return _("Check %(number)s: %(changes)s", number=check.name, changes=changes)
+
+    def _post_edit_note(self, notes):
+        notes = [note for note in notes if note]
+        if not notes:
+            return
+        body = Markup("<p>%s</p><ul>%s</ul>") % (
+            _("Checks edited with Edit Checks:"),
+            Markup("").join(Markup("<li>%s</li>") % note for note in notes),
+        )
+        payments = self.payment_id
+        if "main_payment_id" in payments._fields:
+            payments |= payments.main_payment_id
+        for payment in payments:
+            payment.message_post(body=body, subtype_xmlid="mail.mt_note")
 
 
 class AccountPaymentCheckEditWizardLine(models.TransientModel):
@@ -119,6 +166,8 @@ class AccountPaymentCheckEditWizardLine(models.TransientModel):
     check_id = fields.Many2one("l10n_latam.check", required=True)
     remove = fields.Boolean()
     lock_reason = fields.Char(readonly=True)
+    has_later_operation = fields.Boolean(related="check_id.has_later_operation")
+    can_remove = fields.Boolean(compute="_compute_can_remove")
     name = fields.Char(string="Number")
     bank_id = fields.Many2one("res.bank", string="Bank")
     payment_date = fields.Date()
@@ -128,6 +177,11 @@ class AccountPaymentCheckEditWizardLine(models.TransientModel):
     currency_id = fields.Many2one(related="wizard_id.payment_id.currency_id")
     amount = fields.Monetary(currency_field="currency_id")
     amount_changed = fields.Boolean(compute="_compute_amount_changed")
+
+    @api.depends("lock_reason", "wizard_id.has_withholdings")
+    def _compute_can_remove(self):
+        for line in self:
+            line.can_remove = not line.lock_reason and not line.wizard_id.has_withholdings
 
     @api.depends("amount", "check_id")
     def _compute_amount_changed(self):
@@ -143,6 +197,10 @@ class AccountPaymentCheckEditWizardLine(models.TransientModel):
     def _onchange_bank_id(self):
         for line in self.filtered("is_third_party"):
             line.bank_account_id = line.check_id.partner_id.bank_ids.filtered(lambda a: a.bank_id == line.bank_id)[:1]
+
+    def button_open_check_operations(self):
+        self.ensure_one()
+        return self.check_id.button_open_check_operations()
 
     def action_remove(self):
         self.write({"remove": True})
