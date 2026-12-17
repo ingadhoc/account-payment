@@ -383,7 +383,7 @@ class TestCheckOperationOrder(AccountTestInvoicingCommon):
     def test_reposting_a_receipt_with_its_entry_in_draft_keeps_the_check_delivered(self):
         """Whatever happens to the entry, the check must not move."""
         receipt, delivery, check = self._deliver_check_created_before_the_receipt("00000111")
-        receipt.move_id.button_draft()
+        receipt.move_id.with_context(force_payment_entry_draft=True).button_draft()
 
         receipt.action_post()
 

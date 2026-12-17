@@ -13,7 +13,7 @@ class TestOwnCheckCancel(LatamCheckCommon):
         payment = self._create_own_check_payment([100], numbers=["00009201"])
         payment.action_post()
 
-        payment.move_id.button_draft()
+        payment.move_id.with_context(force_payment_entry_draft=True).button_draft()
         payment.move_id.button_cancel()
 
         self.assertFalse(payment.l10n_latam_new_check_ids.outstanding_line_id)
