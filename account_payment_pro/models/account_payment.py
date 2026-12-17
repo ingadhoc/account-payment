@@ -1087,8 +1087,8 @@ class AccountPayment(models.Model):
         if not counterpart:
             return self.payment_difference
         base_amount = self.amount_exact or self.amount
-        diff_exact_in_b = self.payment_difference + self.counterpart_currency_amount - base_amount * counterpart
-        return diff_exact_in_b / counterpart
+        rounding = self.counterpart_currency_amount - base_amount * counterpart
+        return (self.payment_difference + rounding) / counterpart
 
     def action_amount_from_checks(self):
         """Set amount back to the sum of the checks."""

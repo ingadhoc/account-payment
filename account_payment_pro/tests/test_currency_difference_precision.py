@@ -8,8 +8,8 @@ from .test_payment_multimoneda import TestPaymentMultimoneda
 
 @tagged("post_install", "-at_install")
 class TestCurrencyDifferencePrecision(TestPaymentMultimoneda):
-    """El ajuste por cotización no debe dejar centavos sobrantes al convertir
-    la diferencia desde la moneda de deuda ya redondeada.
+    """The rate adjustment must not leave extra cents when converting the
+    difference from the already rounded debt currency.
     """
 
     @classmethod
@@ -60,8 +60,8 @@ class TestCurrencyDifferencePrecision(TestPaymentMultimoneda):
         )
 
     def test_register_payment_onchange_uses_todays_rate_without_drift(self):
-        """Al cargar el pago desde una factura a 1.200 con cotización de hoy
-        a 1.400, el importe queda en 140.000 y la diferencia en cero.
+        """Loading the payment from a bill at 1,200 with today's rate at 1,400
+        gives an amount of 140,000 and no difference.
         """
         invoice = self._create_usd_invoice_at_old_rate()
         invoice.action_post()
@@ -70,13 +70,13 @@ class TestCurrencyDifferencePrecision(TestPaymentMultimoneda):
             form.journal_id = self.bank_ars
         payment = form.record
 
-        self.assertAlmostEqual(payment.amount, 140000.0, places=2, msg="El importe debe usar la tasa de hoy")
-        self.assertAlmostEqual(payment.amount_exact, 140000.0, places=4, msg="amount_exact no debe arrastrar el desvío")
-        self.assertAlmostEqual(payment.payment_total, 100.0, places=2, msg="payment_total debe cubrir la deuda en USD")
-        self.assertAlmostEqual(payment.payment_difference, 0.0, places=2, msg="No debe quedar diferencia en pesos")
+        self.assertAlmostEqual(payment.amount, 140000.0, places=2, msg="The amount must use today's rate")
+        self.assertAlmostEqual(payment.amount_exact, 140000.0, places=4, msg="amount_exact must not carry the drift")
+        self.assertAlmostEqual(payment.payment_total, 100.0, places=2, msg="payment_total must cover the USD debt")
+        self.assertAlmostEqual(payment.payment_difference, 0.0, places=2, msg="No difference must be left in pesos")
 
     def test_adjust_amount_for_difference_uses_exact_rate(self):
-        """El botón de ajuste corrige el importe a 140.000, no a 140.006."""
+        """The adjust button sets the amount to 140,000, not 140,006."""
         invoice = self._create_usd_invoice_at_old_rate()
         invoice.action_post()
         debt_lines = self._get_debt_lines(invoice)
@@ -86,10 +86,10 @@ class TestCurrencyDifferencePrecision(TestPaymentMultimoneda):
             to_pay_move_line_ids=[Command.set(debt_lines.ids)],
         )
         payment.amount_exact = 120000.0
-        self.assertGreater(payment.payment_difference, 0.0, "El escenario debe partir con diferencia positiva")
+        self.assertGreater(payment.payment_difference, 0.0, "The scenario must start with a positive difference")
 
         payment.action_adjust_amount_for_difference()
 
-        self.assertAlmostEqual(payment.amount_exact, 140000.0, places=4, msg="Debe sumar 20.000, no 20.006")
+        self.assertAlmostEqual(payment.amount_exact, 140000.0, places=4, msg="It must add 20,000, not 20,006")
         self.assertAlmostEqual(payment.amount, 140000.0, places=2)
-        self.assertAlmostEqual(payment.payment_difference, 0.0, places=2, msg="La diferencia debe quedar en cero")
+        self.assertAlmostEqual(payment.payment_difference, 0.0, places=2, msg="The difference must end up at zero")
