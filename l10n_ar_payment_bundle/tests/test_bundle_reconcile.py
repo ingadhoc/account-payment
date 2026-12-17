@@ -193,6 +193,8 @@ class TestBundleReconcile(TransactionCase):
         first = self._create_linked_payment(main, 600.0, "outbound", self.cash_journal)
         second = self._create_linked_payment(main, 400.0, "outbound", self.cash_journal)
         main.action_post()
+        (first | second).state = "paid"
+        self.assertEqual(main.state, "paid", "None of its linked payments is reconciled")
         first.state = "reconciled"
         self.assertEqual(main.state, "paid", "One linked payment is still not reconciled")
         second.state = "reconciled"
@@ -245,7 +247,7 @@ class TestBundleReconcile(TransactionCase):
             main.amount_company_currency_signed, 0.0, places=2, msg="El pago principal siempre vale 0 en la compañía"
         )
         self.assertTrue(debt_line.full_reconcile_id, "La deuda debería quedar totalmente conciliada")
-        self.assertEqual(main.state, "paid", "El pago principal se queda en Pagado")
+        self.assertEqual(main.state, "reconciled", "El pago principal sigue a su pago vinculado")
 
     def test_bundle_same_sign_lines_still_reconcile(self):
         """Control: dos pagos en el mismo sentido que cierran la deuda exacta siguen conciliando."""
