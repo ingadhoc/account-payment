@@ -1137,6 +1137,22 @@ msgstr "Tipo de Ajuste"
 
 #. module: account_payment_pro
 #. odoo-python
+#: code:addons/account_payment_pro/models/account_move.py:0
+msgid ""
+"You cannot reset to draft the journal entry of a payment while the payment "
+"is confirmed. Reset the payment to draft instead: editing the entry "
+"recomputes the withholdings and leaves them at zero.\n"
+"Payments:\n"
+"%s"
+msgstr ""
+"No puede restablecer a borrador el asiento contable de un pago mientras el "
+"pago esté confirmado. Restablezca el pago a borrador: al editar el asiento "
+"se recalculan las retenciones y quedan en cero.\n"
+"Pagos:\n"
+"%s"
+
+#. module: account_payment_pro
+#. odoo-python
 #: code:addons/account_payment_pro/wizards/account_payment_invoice_wizard.py:0
 msgid "You can only set amount total if taxes are of type percentage"
 msgstr ""
