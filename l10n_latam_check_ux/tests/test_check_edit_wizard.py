@@ -221,6 +221,79 @@ class TestCheckEditWizard(LatamCheckCommon):
         with self.assertRaises(UserError):
             wizard.action_confirm()
 
+    def test_lowering_a_check_of_a_receipt_with_withholdings_lowers_the_total_in_any_currency(self):
+        if "withholding_line_ids" not in self.env["account.payment"]._fields:
+            self.skipTest("l10n_ar_tax is not installed")
+        usd = self.env.ref("base.USD")
+        usd.active = True
+        self.env["res.currency.rate"].create(
+            {"name": self.today, "currency_id": usd.id, "company_id": self.company.id, "inverse_company_rate": 1200.0}
+        )
+        self.company.use_payment_pro = True
+        account = self._create_account("TWHS", "Test Suffered Withholding", account_type="asset_current")
+        self.company.withholding_tax_base_account_id = self._create_account(
+            "TWHB", "Test Withholding Base", account_type="asset_current"
+        )
+        tax = self.env["account.tax"].create(
+            {
+                "name": "Test Suffered 5%",
+                "type_tax_use": "sale",
+                "is_withholding_tax": True,
+                "amount_type": "percent",
+                "amount": -5.0,
+                "tax_group_id": self.env["account.tax.group"].create({"name": "Test Group"}).id,
+                "invoice_repartition_line_ids": [
+                    Command.create({"repartition_type": "base"}),
+                    Command.create({"repartition_type": "tax", "account_id": account.id}),
+                ],
+                "refund_repartition_line_ids": [
+                    Command.create({"repartition_type": "base"}),
+                    Command.create({"repartition_type": "tax", "account_id": account.id}),
+                ],
+            }
+        )
+        journal = self.env["account.journal"].create(
+            {"name": "Test Sales", "type": "sale", "code": "TSLS", "company_id": self.company.id}
+        )
+        income = self.env["account.account"].search(
+            [("account_type", "=", "income"), ("company_ids", "in", self.company.id)], limit=1
+        )
+        for currency in (self.company_currency, usd):
+            with self.subTest(currency=currency.name):
+                receipt = self._receive_third_party_checks([300.0, 300.0], currency=currency)
+                invoice = self.env["account.move"].create(
+                    {
+                        "move_type": "out_invoice",
+                        "partner_id": self.partner.id,
+                        "journal_id": journal.id,
+                        "currency_id": currency.id,
+                        "invoice_date": self.today,
+                        "invoice_line_ids": [
+                            Command.create(
+                                {"name": "Test", "quantity": 1, "price_unit": 605.0, "account_id": income.id}
+                            )
+                        ],
+                    }
+                )
+                invoice.action_post()
+                receipt.to_pay_move_line_ids = invoice.line_ids.filtered(
+                    lambda line: line.account_id.account_type == "asset_receivable"
+                )
+                receipt.withholding_line_ids = [
+                    Command.create({"tax_id": tax.id, "base_amount": 100.0, "amount": 5.0, "name": "TEST-WTH"})
+                ]
+                receipt.action_post()
+                wizard = self._open_wizard(receipt)
+                wizard.line_ids[0].amount = 250.0
+
+                wizard.action_confirm()
+
+                self.assertEqual(receipt.payment_total, 555.0)
+                self.assertEqual(receipt.amount, 555.0)
+                self.assertEqual(receipt.matched_amount, 555.0)
+                self.assertEqual(receipt.unmatched_amount, 0.0)
+                self.assertEqual(invoice.amount_residual, 50.0)
+
     def test_a_payment_with_withholdings_does_not_allow_changing_the_amount(self):
         receipt, _moved, free = self._receipt_with_two_moved_checks()
         wizard = self._open_wizard(receipt)

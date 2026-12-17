@@ -657,8 +657,23 @@ class AccountPayment(models.Model):
         # amount_exact is synced inside the amount compute, which does not trigger what depends on it
         if "amount_exact" in self._fields:
             self.modified(["amount_exact"])
+        self._l10n_latam_check_follow_checks_amount()
         if reconciled_with:
             (counterpart + reconciled_with).filtered(lambda line: not line.reconciled).reconcile()
+
+    def _l10n_latam_check_follow_checks_amount(self):
+        """Keep the gross amount of a payment with withholdings on its checks.
+
+        Once confirmed, such a payment keeps the amount it was confirmed with (``l10n_ar_tax``), so the new
+        amount of the checks does not reach it: the gross one is the checks, the net amount, plus the withholdings.
+        """
+        self.ensure_one()
+        if "withholding_line_ids" not in self._fields or not self.withholding_line_ids:
+            return
+        gross = self.l10n_latam_checks_amount + sum(self.withholding_line_ids.mapped("amount"))
+        if not self.currency_id.is_zero(gross - self.amount):
+            # the entry was already rewritten above: syncing it again would rebuild it from the old lines
+            self.with_context(skip_account_move_synchronization=True).write({"amount": gross, "amount_exact": gross})
 
     def action_draft(self):
         blocked = self._get_checks_with_later_operation()
