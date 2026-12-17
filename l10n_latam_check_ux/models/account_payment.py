@@ -582,7 +582,9 @@ class AccountPayment(models.Model):
             return False
         # with several payment methods the withholdings live in the main payment, not in the one with the checks
         main = self.main_payment_id if "main_payment_id" in self._fields else self.browse()
-        return bool((main or self).withholding_line_ids)
+        payment = main or self
+        # only the withholdings of a payment order lock the checks: those suffered in a receipt do not
+        return payment.partner_type == "supplier" and bool(payment.withholding_line_ids)
 
     def action_edit_checks(self):
         self.ensure_one()
