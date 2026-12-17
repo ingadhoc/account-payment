@@ -118,10 +118,15 @@ class TestOwnChecksAutomaticDebit(AccountTestInvoicingCommon):
         self.assertEqual(payment.move_id.state, "posted")
 
     def test_automatic_debit_check_can_reset_journal_entry_to_draft(self):
+        """El bloqueo del core sobre cheques debitados no aplica acá.
+
+        El contexto es la salida programática de ``account_payment_pro``, que bloquea el asiento de
+        un pago confirmado; sin ese módulo instalado no hace nada.
+        """
         self._set_automatic_debit()
         payment = self._create_own_check_payment("00000102")
 
-        payment.move_id.button_draft()
+        payment.move_id.with_context(force_payment_entry_draft=True).button_draft()
 
         self.assertEqual(payment.move_id.state, "draft")
 

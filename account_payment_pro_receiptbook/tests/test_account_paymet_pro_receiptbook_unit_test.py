@@ -265,7 +265,7 @@ class TestAccountPaymentProReceiptbookUnitTest(AccountTestInvoicingCommon):
         self.assertFalse(third.made_sequence_gap)
 
         # Removing the middle entry frees its number, so the next one makes the gap.
-        second.button_draft()
+        second.with_context(force_payment_entry_draft=True).button_draft()
         second.with_context(force_delete=True).unlink()
 
         third._update_receiptbook_made_sequence_gap()
@@ -294,7 +294,7 @@ class TestAccountPaymentProReceiptbookUnitTest(AccountTestInvoicingCommon):
 
         # Free the first number of the main receiptbook: only its own successor
         # makes a gap, the other receiptbook is untouched.
-        first.button_draft()
+        first.with_context(force_payment_entry_draft=True).button_draft()
         first.with_context(force_delete=True).unlink()
 
         (second + other_second)._update_receiptbook_made_sequence_gap()

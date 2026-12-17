@@ -72,7 +72,7 @@ class TestCheckPaymentJournalEntry(AccountTestInvoicingCommon):
     def test_cannot_delete_journal_entry_of_confirmed_check_payment(self):
         payment = self._create_third_party_check_payment()
         move = payment.move_id
-        move.button_draft()
+        move.with_context(force_payment_entry_draft=True).button_draft()
 
         with self.assertRaisesRegex(UserError, "payment with checks while the payment is confirmed"):
             move.unlink()
@@ -92,7 +92,7 @@ class TestCheckPaymentJournalEntry(AccountTestInvoicingCommon):
         """``force_delete`` sigue siendo la salida programática, igual que en los ondelete de core."""
         payment = self._create_third_party_check_payment()
         move = payment.move_id
-        move.button_draft()
+        move.with_context(force_payment_entry_draft=True).button_draft()
 
         move.with_context(force_delete=True).unlink()
 
