@@ -24,7 +24,7 @@ Installation
 
 To install this module, you need to:
 
-#. This module is auto-installed
+#. Install the module. It is not auto-installed.
 
 Configuration
 =============
