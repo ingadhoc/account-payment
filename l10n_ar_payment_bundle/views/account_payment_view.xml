@@ -144,7 +144,10 @@
                 </page>
             </xpath>
             <label for="amount" position="attributes">
-                <attribute name="invisible">is_main_payment</attribute>
+                <attribute name="invisible" separator=" or " add="is_main_payment"/>
+            </label>
+            <label for="withholding_net_amount" position="attributes">
+                <attribute name="invisible" separator=" or " add="is_main_payment"/>
             </label>
             <div name="amount_div" position="attributes">
                 <attribute name="invisible">is_main_payment</attribute>
