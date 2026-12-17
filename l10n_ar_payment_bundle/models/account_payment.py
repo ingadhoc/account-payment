@@ -25,6 +25,8 @@ class AccountPayment(models.Model):
         string="Payment Total (signed)",
     )
     partner_id = fields.Many2one(recursive=True)
+    state = fields.Selection(recursive=True)
+    is_reconciled = fields.Boolean(recursive=True)
 
     show_move_button = fields.Boolean(compute="_compute_show_move_button")
     warnings = fields.Json(
@@ -70,11 +72,22 @@ class AccountPayment(models.Model):
         for rec in self:
             rec.is_main_payment = rec.payment_method_line_id.payment_method_id.code == "payment_bundle"
 
+    @api.depends("link_payment_ids.state")
     def _compute_state(self):
         super()._compute_state()
-        # The main payment keeps the Paid state: without a liquidity line the core would turn it Reconciled,
-        # and the actual state of each payment method is the one of its linked payment.
-        self.filtered(lambda x: x.is_main_payment and x.state == "reconciled").state = "paid"
+        # Without a liquidity line the core would turn the main payment Reconciled on its own, so it follows
+        # its linked payments instead: Reconciled only when all the active ones are.
+        for rec in self.filtered(lambda x: x.is_main_payment and x.state in ("paid", "reconciled")):
+            active_links = rec.link_payment_ids.filtered(lambda p: p.state != "cancel")
+            rec.state = "reconciled" if active_links and all(p.state == "reconciled" for p in active_links) else "paid"
+
+    @api.depends("link_payment_ids.is_reconciled", "link_payment_ids.state")
+    def _compute_reconciliation_status(self):
+        super()._compute_reconciliation_status()
+        # The main payment has no journal entry of its own, so the core never marks it as applied to a debt
+        for rec in self.filtered("is_main_payment"):
+            active_links = rec.link_payment_ids.filtered(lambda p: p.state != "cancel")
+            rec.is_reconciled = bool(active_links) and all(active_links.mapped("is_reconciled"))
 
     @api.onchange("company_id", "partner_id")
     def _onchange_company_id(self):
