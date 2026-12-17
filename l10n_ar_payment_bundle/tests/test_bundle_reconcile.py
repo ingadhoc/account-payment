@@ -156,6 +156,48 @@ class TestBundleReconcile(TransactionCase):
             rounding.matched_amount, 0.5, places=2, msg="El ajuste por redondeo debería quedar imputado"
         )
 
+    def test_main_payment_is_reconciled_when_its_linked_payments_are(self):
+        bill = self._create_bill(1000.0)
+        debt_line = bill.line_ids.filtered(lambda x: x.account_id.account_type == "liability_payable")
+        main = self.env["account.payment"].create(
+            {
+                "payment_type": "outbound",
+                "partner_type": "supplier",
+                "partner_id": self.partner.id,
+                "journal_id": self.bundle_journal.id,
+                "payment_method_line_id": self.payment_method_line.id,
+                "amount": 0,
+                "to_pay_move_line_ids": [Command.set(debt_line.ids)],
+            }
+        )
+        self._create_linked_payment(main, 1000.0, "outbound", self.cash_journal)
+        self.assertFalse(main.is_reconciled, "A draft bundle is not applied to any debt")
+        main.action_post()
+        self.assertTrue(main.link_payment_ids.is_reconciled)
+        self.assertTrue(main.is_reconciled, "The main payment follows its linked payments")
+
+    def test_main_payment_state_follows_its_linked_payments(self):
+        bill = self._create_bill(1000.0)
+        debt_line = bill.line_ids.filtered(lambda x: x.account_id.account_type == "liability_payable")
+        main = self.env["account.payment"].create(
+            {
+                "payment_type": "outbound",
+                "partner_type": "supplier",
+                "partner_id": self.partner.id,
+                "journal_id": self.bundle_journal.id,
+                "payment_method_line_id": self.payment_method_line.id,
+                "amount": 0,
+                "to_pay_move_line_ids": [Command.set(debt_line.ids)],
+            }
+        )
+        first = self._create_linked_payment(main, 600.0, "outbound", self.cash_journal)
+        second = self._create_linked_payment(main, 400.0, "outbound", self.cash_journal)
+        main.action_post()
+        first.state = "reconciled"
+        self.assertEqual(main.state, "paid", "One linked payment is still not reconciled")
+        second.state = "reconciled"
+        self.assertEqual(main.state, "reconciled", "All its linked payments are reconciled")
+
     def test_main_payment_write_off_without_liquidity_line(self):
         """Pago principal con solo ajuste (sin retenciones): el asiento no lleva línea de liquidez en cero."""
         bill = self._create_bill(1000.0)
