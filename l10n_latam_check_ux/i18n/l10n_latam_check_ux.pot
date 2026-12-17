@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 13:18+0000\n"
-"PO-Revision-Date: 2026-12-10 13:18+0000\n"
+"POT-Creation-Date: 2026-12-15 20:43+0000\n"
+"PO-Revision-Date: 2026-12-15 20:43+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -19,6 +19,23 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/models/l10n_latam_check.py:0
 msgid " or "
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
+msgid ""
+"\"%(company)s\" has no rejected checks journal. Mark \"Rejected Checks "
+"Journal\" on one of its bank or cash journals to reject checks."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
+msgid ""
+"\"%(company)s\" has no rejected checks journal. Mark \"Rejected Checks "
+"Journal\" on one of its bank or cash journals, or transfer the checks to "
+"\"%(parent)s\" and reject them there."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -143,7 +160,7 @@ msgid ""
 "\n"
 "* **Enhanced Mass Transfer Wizard**: Improved wizard for transferring multiple checks between journals with additional validation.\n"
 "* **Split Payment Option**: Ability to create individual payments for each check instead of grouping them into a single payment.\n"
-"* **Inter-company Transfer Validation**: Checks can be transferred between branches only when both companies share the VAT number and the Inter-Banks Transfer Account.\n"
+"* **Inter-company Transfer Validation**: Checks can be transferred between companies of the same branch tree that share the Inter-Banks Transfer Account (a branch without one uses the account of its parent), as internal transfers do. The VAT number is not checked.\n"
 "* **Automatic Pairing**: Automatic creation and pairing of inbound/outbound payments for internal transfers.\n"
 "\n"
 "User Interface Enhancements\n"
@@ -191,7 +208,7 @@ msgid ""
 "-------------------------\n"
 "\n"
 "* Date validation ensuring debit dates are not before issue dates.\n"
-"* Company validation for mass transfer operations: transfers between companies with a different VAT number are blocked.\n"
+"* Company validation for mass transfer operations: transfers to a company outside the branch tree are blocked, and the destination journal only offers journals of the branch tree.\n"
 "* Outstanding account validation for debit operations.\n"
 "* Check operation sequence validation.\n"
 "* Debit checks from payments: Adds a button in the check record to perform the debit action, streamlining check management.\n"
@@ -275,7 +292,7 @@ msgid ""
 "The system will:\n"
 "\n"
 "* Validate that all checks belong to the same company\n"
-"* Block the transfer when the source and destination companies have a different VAT number or Inter-Banks Transfer Account\n"
+"* Block the transfer when the source and destination companies are not in the same branch tree or have a different Inter-Banks Transfer Account\n"
 "* Create appropriate internal transfer payments\n"
 "* Maintain proper operation sequencing and dates\n"
 "* Link outbound and inbound payments automatically\n"
@@ -325,9 +342,9 @@ msgid ""
 "\n"
 "* Solution: Switch to the appropriate company context before performing the transfer\n"
 "\n"
-"**\"Checks can only be transferred between companies with the same VAT\"**\n"
+"**\"Checks can only be transferred between companies of the same branch group\"**\n"
 "\n"
-"* Solution: Transfer checks only between branches of the same company (same VAT number)\n"
+"* Solution: Transfer checks only between the parent company and its branches. Companies with no parent relation are separate groups, even with the same VAT number\n"
 "\n"
 "**\"All selected checks must belong to the same company\"**\n"
 "\n"
@@ -409,13 +426,6 @@ msgid ""
 msgstr ""
 
 #. module: l10n_latam_check_ux
-#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_check_reject_wizard_form_view
-msgid ""
-"<i class=\"fa fa-exclamation-triangle me-1\"/>\n"
-"                    No rejected checks journal: mark \"Rejected Checks Journal\" on a bank or cash journal to reject checks."
-msgstr ""
-
-#. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.report_account_transfer_document
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.report_payment_receipt_document
 msgid "<span>Amount</span>"
@@ -490,6 +500,20 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__case_description
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_return_wizard__case_description
 msgid "Action Summary"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_payment.py:0
+msgid "Activate \"%(companies)s\" in the company selector to undo this transfer."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
+msgid ""
+"Activate \"%(company)s\" in the company selector to transfer to "
+"\"%(journal)s\"."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -686,9 +710,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
 msgid ""
-"Checks can only be transferred between companies with the same VAT: "
-"\"%(source_company)s\" and \"%(destination_company)s\" have different VAT "
-"numbers."
+"Checks can only be transferred between companies of the same branch group: "
+"\"%(source_company)s\" and \"%(destination_company)s\" are not."
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1016,6 +1039,11 @@ msgid "Fecha de pago"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_payment_mass_transfer__from_root_company
+msgid "From Root Company"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__has_observations
 msgid "Has Observations"
 msgstr ""
@@ -1201,6 +1229,12 @@ msgid "Mark \"Rejected Checks Journal\" on a bank or cash journal"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
+msgid "Mark a journal as Rejected Checks Journal to reject checks."
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__memo
 msgid "Memo"
 msgstr ""
@@ -1208,6 +1242,11 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__missing_rejected_journal
 msgid "Missing Rejected Journal"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__missing_rejected_journal_message
+msgid "Missing Rejected Journal Message"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1900,6 +1939,14 @@ msgstr ""
 msgid ""
 "You cannot reset this operation to draft because it is not the last "
 "operation for the checks."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
+msgid ""
+"You do not have access to \"%(company)s\", the company of the destination "
+"journal \"%(journal)s\"."
 msgstr ""
 
 #. module: l10n_latam_check_ux

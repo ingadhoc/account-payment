@@ -39,6 +39,7 @@ class AccountCheckRejectWizard(models.TransientModel):
         compute="_compute_missing_rejected_journal",
         help="The company of the checks has no journal marked as Rejected Checks Journal, so none can be chosen.",
     )
+    missing_rejected_journal_message = fields.Char(compute="_compute_missing_rejected_journal")
 
     @api.model
     def default_get(self, fields_list):
@@ -72,6 +73,24 @@ class AccountCheckRejectWizard(models.TransientModel):
             rec.missing_rejected_journal = bool(
                 self.env["account.journal"]._l10n_latam_check_companies_without_rejected_journal(rec.company_id)
             )
+            rec.missing_rejected_journal_message = rec.missing_rejected_journal and rec._get_missing_journal_message()
+
+    def _get_missing_journal_message(self):
+        self.ensure_one()
+        company = self.company_id
+        if company.parent_id:
+            # sudo: a user of the branch may have no access to its parent company
+            return _(
+                '"%(company)s" has no rejected checks journal. Mark "Rejected Checks Journal" on one of its bank or '
+                'cash journals, or transfer the checks to "%(parent)s" and reject them there.',
+                company=company.display_name,
+                parent=company.sudo().parent_id.display_name,
+            )
+        return _(
+            '"%(company)s" has no rejected checks journal. Mark "Rejected Checks Journal" on one of its bank or cash '
+            "journals to reject checks.",
+            company=company.display_name,
+        )
 
     def action_open_rejected_checks_journals(self):
         return self.env["l10n_latam.check"].action_open_rejected_checks_journals(self.company_id.ids)
@@ -144,7 +163,10 @@ class AccountCheckRejectWizard(models.TransientModel):
 
         # Required in the view only when there is a journal to choose, so the warning button can save the wizard
         if not self.rejected_journal_id:
-            raise UserError(_("Mark a journal as Rejected Checks Journal to reject checks."))
+            raise UserError(
+                self.missing_rejected_journal_message
+                or _("Mark a journal as Rejected Checks Journal to reject checks.")
+            )
 
         # The rejection must stay within the company that holds the check: creating the
         # payments in another company of the branch tree silently moves the check there

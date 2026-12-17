@@ -29,6 +29,13 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
         help="Deposit: the checks go to a bank journal. Transfer: they go to a journal that is not a bank, "
         "such as another third party checks journal or a branch.",
     )
+    # an id and not a record: a user with access only to a branch cannot read its parent company
+    from_root_company = fields.Integer(compute="_compute_from_root_company")
+
+    @api.depends("from_journal_id")
+    def _compute_from_root_company(self):
+        for wizard in self:
+            wizard.from_root_company = wizard.from_journal_id.company_id.sudo().root_id.id
 
     @api.constrains("transfer_mode", "to_journal_id")
     def _check_transfer_mode_destination(self):
@@ -79,13 +86,40 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
         return self.with_company(company)._create_grouped_payment()
 
     def _check_transfer_companies(self):
-        """Same check as the core, plus the companies must share the VAT: checks only move between branches."""
+        """Same companies as an internal transfer: the same branch tree and the same transfer account."""
         self.ensure_one()
         from_company = self.from_journal_id.company_id
         to_company = self.to_journal_id.company_id
         if from_company == to_company:
             return
-        if from_company.transfer_account_id != to_company.transfer_account_id:
+        # sudo: the name of a company the user cannot access is not readable
+        if to_company not in self.env.user.company_ids:
+            raise UserError(
+                _(
+                    'You do not have access to "%(company)s", the company of the destination journal "%(journal)s".',
+                    company=to_company.sudo().display_name,
+                    journal=self.to_journal_id.display_name,
+                )
+            )
+        # the inbound payment is created in the company of the destination journal, which has to be active
+        if to_company not in self.env.companies:
+            raise UserError(
+                _(
+                    'Activate "%(company)s" in the company selector to transfer to "%(journal)s".',
+                    company=to_company.display_name,
+                    journal=self.to_journal_id.display_name,
+                )
+            )
+        if from_company.root_id != to_company.root_id:
+            raise ValidationError(
+                _(
+                    'Checks can only be transferred between companies of the same branch group: "%(source_company)s" '
+                    'and "%(destination_company)s" are not.',
+                    source_company=from_company.display_name,
+                    destination_company=to_company.display_name,
+                )
+            )
+        if self._get_transfer_account(from_company) != self._get_transfer_account(to_company):
             raise UserError(
                 _(
                     'The Inter-Banks Transfer Account of "%(source_company)s" and "%(destination_company)s" must be the '
@@ -94,15 +128,12 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
                     destination_company=to_company.display_name,
                 )
             )
-        if from_company.vat != to_company.vat:
-            raise ValidationError(
-                _(
-                    'Checks can only be transferred between companies with the same VAT: "%(source_company)s" and '
-                    '"%(destination_company)s" have different VAT numbers.',
-                    source_company=from_company.display_name,
-                    destination_company=to_company.display_name,
-                )
-            )
+
+    @api.model
+    def _get_transfer_account(self, company):
+        """Transfer account of the company, or of its closest parent that has one, as internal transfers do."""
+        # sudo: the parent companies may not be among the active ones
+        return company.sudo().parent_ids[::-1].filtered("transfer_account_id")[:1].transfer_account_id
 
     def _create_grouped_payment(self):
         """Grouped check deposit, registered as an internal transfer.
@@ -135,6 +166,7 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
                 "payment_type": "outbound",
                 "memo": self.communication,
                 "journal_id": self.from_journal_id.id,
+                "company_id": self.from_journal_id.company_id.id,
                 "currency_id": currency_id.id,
                 "is_internal_transfer": True,
                 "payment_method_line_id": pay_method_line.id if pay_method_line else False,
@@ -154,6 +186,7 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
                 "payment_type": "inbound",
                 "memo": self.communication,
                 "journal_id": self.to_journal_id.id,
+                "company_id": self.to_journal_id.company_id.id,
                 "currency_id": currency_id.id,
                 "is_internal_transfer": True,
                 "payment_method_line_id": dest_payment_method.id,
@@ -207,6 +240,7 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
                         "payment_type": "outbound",
                         "memo": self.communication,
                         "journal_id": self.from_journal_id.id,
+                        "company_id": self.from_journal_id.company_id.id,
                         "currency_id": currency_id.id,
                         "is_internal_transfer": True,
                         "payment_method_line_id": pay_method_line.id if pay_method_line else False,
@@ -228,6 +262,7 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
                         "payment_type": "inbound",
                         "memo": self.communication,
                         "journal_id": self.to_journal_id.id,
+                        "company_id": self.to_journal_id.company_id.id,
                         "currency_id": currency_id.id,
                         "is_internal_transfer": True,
                         "destination_journal_id": self.from_journal_id.id,
