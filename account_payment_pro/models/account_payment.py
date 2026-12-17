@@ -686,9 +686,11 @@ class AccountPayment(models.Model):
             if rec._has_counterpart_amount_per_check():
                 # Same as the journal entry: each check line is rounded on its own, at the entry rate.
                 rate = amount / rec.accounting_rate / rec.amount
-                rec.counterpart_currency_amount = sum(
-                    rec.company_currency_id.round(check.amount * rate)
-                    for check in rec.l10n_latam_new_check_ids | rec.l10n_latam_move_check_ids
+                checks = rec.l10n_latam_new_check_ids | rec.l10n_latam_move_check_ids
+                # what the amount adds to the checks (the withholdings) is part of the counterpart too
+                extra = rec.currency_id.round(amount - sum(checks.mapped("amount")))
+                rec.counterpart_currency_amount = rec.company_currency_id.round(extra * rate) + sum(
+                    rec.company_currency_id.round(check.amount * rate) for check in checks
                 )
             elif rec.counterpart_currency_id and rec.counterpart_currency_id != rec.currency_id:
                 if rec.counterpart_rate:

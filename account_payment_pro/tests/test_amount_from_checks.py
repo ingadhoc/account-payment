@@ -116,3 +116,17 @@ class TestAmountFromChecks(TestArCommon):
 
         self.assertEqual(receipt.amount, 300_000)
         self.assertEqual(receipt.payment_total, 300_000)
+
+    def test_payment_total_includes_what_the_amount_adds_to_several_checks(self):
+        """With several checks the total is not only their sum: withholdings add to the amount of the payment."""
+        receipt = self._receipt_form("new_third_party_checks")
+        for number, amount in (("00000031", 100_000), ("00000032", 200_000)):
+            with receipt.l10n_latam_new_check_ids.new() as check:
+                check.name = number
+                check.payment_date = fields.Date.today()
+                check.amount = amount
+        payment = receipt.save()
+
+        payment.amount = 350_000
+
+        self.assertEqual(payment.payment_total, 350_000)
