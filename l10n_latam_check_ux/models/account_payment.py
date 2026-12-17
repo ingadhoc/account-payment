@@ -9,9 +9,10 @@ from odoo.tools import format_amount, format_date
 class AccountPayment(models.Model):
     _inherit = "account.payment"
 
+    has_checks_with_later_operation = fields.Boolean(compute="_compute_has_checks_with_later_operation")
+
     # No default on purpose: this field means "when this operation was confirmed", so it stays
     # empty while the payment is a draft and it is filled on the first action_post().
-    has_checks_with_later_operation = fields.Boolean(compute="_compute_has_checks_with_later_operation")
     l10n_latam_move_check_ids_operation_date = fields.Datetime(
         string="Operation Date",
     )
