@@ -34,7 +34,7 @@ from odoo.addons.l10n_ar_tax.tests.test_payment_withholding_multimoneda import (
     TestPaymentWithholdingMultimoneda,
 )
 from odoo.exceptions import ValidationError
-from odoo.tests import tagged
+from odoo.tests import Form, tagged
 
 
 @tagged("post_install", "-at_install")
@@ -1028,3 +1028,25 @@ class TestPaymentBundle(TestPaymentWithholdingMultimoneda):
         main.action_post()
         self.assertEqual(main.name, new_name, "after repost")
         self.assertEqual((first.name, second.name), (f"{new_name} (1)", f"{new_name} (2)"), "linked after repost")
+
+    def test_customer_receipt_manual_withholding_keeps_main_amount_zero(self):
+        """A withholding typed by hand in a customer receipt does not move the amount of the main payment."""
+        tax_sale = self.tax_ret_iibb.copy({"name": "Ret IIBB sufrida 3%", "type_tax_use": "sale"})
+        with Form(
+            self.env["account.payment"]
+            .with_company(self.company)
+            .with_context(default_payment_type="inbound", default_partner_type="customer")
+        ) as form:
+            form.partner_id = self.partner
+            form.journal_id = self.bundle_journal
+            form.date = self.today
+            with form.withholding_line_ids.new() as line:
+                line.tax_id = tax_sale
+                line.name = "CERT-0001"
+                line.l10n_ar_base_amount = 16_667
+                line.l10n_ar_amount = 500
+        main = form.record
+        self.assertTrue(main.is_main_payment)
+        self.assertEqual(main.amount, 0.0)
+        self.assertEqual(main.withholding_amount, 500.0)
+        self.assertEqual(main.payment_total, 500.0, "the withholding counts once")
