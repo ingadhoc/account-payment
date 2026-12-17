@@ -193,12 +193,17 @@ class TestBundleReconcile(TransactionCase):
         first = self._create_linked_payment(main, 600.0, "outbound", self.cash_journal)
         second = self._create_linked_payment(main, 400.0, "outbound", self.cash_journal)
         main.action_post()
-        (first | second).state = "paid"
-        self.assertEqual(main.state, "paid", "None of its linked payments is reconciled")
-        first.state = "reconciled"
-        self.assertEqual(main.state, "paid", "One linked payment is still not reconciled")
-        second.state = "reconciled"
-        self.assertEqual(main.state, "reconciled", "All its linked payments are reconciled")
+        # Linked payments are really reconciled after posting: force their states and recompute the main one
+        with self.env.protecting([first._fields["state"]], first | second):
+            (first | second).state = "paid"
+            main._compute_state()
+            self.assertEqual(main.state, "paid", "None of its linked payments is reconciled")
+            first.state = "reconciled"
+            main._compute_state()
+            self.assertEqual(main.state, "paid", "One linked payment is still not reconciled")
+            second.state = "reconciled"
+            main._compute_state()
+            self.assertEqual(main.state, "reconciled", "All its linked payments are reconciled")
 
     def test_main_payment_write_off_without_liquidity_line(self):
         """Pago principal con solo ajuste (sin retenciones): el asiento no lleva línea de liquidez en cero."""
