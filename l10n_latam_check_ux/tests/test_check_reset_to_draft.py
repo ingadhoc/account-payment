@@ -157,11 +157,7 @@ class TestCheckResetToDraft(LatamCheckCommon):
         message = error.exception.args[0]
         for check in moved:
             with self.subTest(blocked_check=check.name):
-                self.assertIn(check.display_name, message)
-                self.assertIn(
-                    f"{check.display_name}: from {self.third_party_journal.display_name} to {other_journal.display_name}",
-                    message,
-                )
+                self.assertIn(f"* {check.name}", message.splitlines())
         for check in kept:
             with self.subTest(free_check=check.name):
                 self.assertNotIn(check.display_name, message)

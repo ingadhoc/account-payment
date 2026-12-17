@@ -523,14 +523,18 @@ class AccountPayment(models.Model):
         del core existe para no romper la conciliación que debitó o anuló el cheque, así que en
         este caso no aplica y el pago se puede restablecer a borrador o cancelar.
         """
-        payments_with_reconciled_checks = self.filtered(
-            lambda payment: payment.l10n_latam_new_check_ids.filtered(
-                lambda check: (
-                    check.issue_state in ("debited", "voided") and check.outstanding_line_id.account_id.reconcile
+        checks = self.l10n_latam_new_check_ids.filtered(
+            lambda check: check.issue_state in ("debited", "voided") and check.outstanding_line_id.account_id.reconcile
+        )
+        if checks:
+            states = dict(checks._fields["issue_state"]._description_selection(self.env))
+            raise UserError(
+                self.env._(
+                    "You can't cancel or re-open a payment with checks if some check has been debited or been voided.\n"
+                    "Checks:\n%s",
+                    "\n".join(f"* {check.name} ({states[check.issue_state]})" for check in checks),
                 )
             )
-        )
-        return super(AccountPayment, payments_with_reconciled_checks)._get_reconciled_checks_error()
 
     def _get_checks_with_later_operation(self):
         """Return ``(payment, check, last_operation)`` for each check moved by a later operation."""
@@ -654,15 +658,7 @@ class AccountPayment(models.Model):
                 self.env._(
                     "You can't re-open a payment if its checks have been moved by a later operation. "
                     "Please undo that operation first.\nChecks:\n%s",
-                    "\n".join(
-                        self.env._(
-                            "* %(check)s: from %(origin)s to %(destination)s",
-                            check=check.display_name,
-                            origin=rec._get_check_origin_name(),
-                            destination=check.current_journal_id.display_name or operation.partner_id.display_name,
-                        )
-                        for rec, check, operation in blocked
-                    ),
+                    "\n".join(f"* {check.name}" for _payment, check, _operation in blocked),
                 )
             )
 
@@ -681,11 +677,6 @@ class AccountPayment(models.Model):
             # a debt paid meanwhile by something else stays as it is, and so does the receipt
             (receipt_lines | rec.l10n_latam_check_reopened_line_ids).filtered(lambda x: not x.reconciled).reconcile()
             rec.l10n_latam_check_reopened_line_ids = False
-
-    def _get_check_origin_name(self):
-        """Where this payment leaves its checks: the wallet that receives them, or the partner they go to."""
-        self.ensure_one()
-        return self.journal_id.display_name if self.payment_type == "inbound" else self.partner_id.display_name
 
     def _is_latam_check_transfer(self):
         self.ensure_one()
