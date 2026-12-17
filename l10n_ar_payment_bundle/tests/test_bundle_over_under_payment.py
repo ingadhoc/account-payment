@@ -215,7 +215,9 @@ class TestBundleOverUnderPayment(AccountInvariantsMixin, TransactionCase):
         self._assert_bundle_invariants(main, "bundle a cuenta sin deuda seleccionada")
 
         with self.subTest("el pago a cuenta postea sin exigir deuda"):
-            self.assertEqual(main.state, "paid")
+            links = main.link_payment_ids
+            expected = "reconciled" if all(p.state == "reconciled" for p in links) else "paid"
+            self.assertEqual(main.state, expected, "El principal sigue el estado de sus pagos vinculados")
         with self.subTest("una factura vieja sin relación con este pago no se toca"):
             self.assertEqual(old_bill.payment_state, "not_paid")
             self.assertEqual(old_bill.amount_residual, 15000.0)

@@ -156,6 +156,58 @@ class TestBundleReconcile(TransactionCase):
             rounding.matched_amount, 0.5, places=2, msg="El ajuste por redondeo debería quedar imputado"
         )
 
+    def test_main_payment_is_reconciled_when_its_linked_payments_are(self):
+        bill = self._create_bill(1000.0)
+        debt_line = bill.line_ids.filtered(lambda x: x.account_id.account_type == "liability_payable")
+        main = self.env["account.payment"].create(
+            {
+                "payment_type": "outbound",
+                "partner_type": "supplier",
+                "partner_id": self.partner.id,
+                "journal_id": self.bundle_journal.id,
+                "payment_method_line_id": self.payment_method_line.id,
+                "amount": 0,
+                "to_pay_move_line_ids": [Command.set(debt_line.ids)],
+            }
+        )
+        self._create_linked_payment(main, 1000.0, "outbound", self.cash_journal)
+        self.assertFalse(main.is_reconciled, "A draft bundle is not applied to any debt")
+        main.action_post()
+        self.assertTrue(main.link_payment_ids.is_reconciled)
+        self.assertTrue(main.is_reconciled, "The main payment follows its linked payments")
+
+    def test_main_payment_state_follows_its_linked_payments(self):
+        bill = self._create_bill(1000.0)
+        debt_line = bill.line_ids.filtered(lambda x: x.account_id.account_type == "liability_payable")
+        main = self.env["account.payment"].create(
+            {
+                "payment_type": "outbound",
+                "partner_type": "supplier",
+                "partner_id": self.partner.id,
+                "journal_id": self.bundle_journal.id,
+                "payment_method_line_id": self.payment_method_line.id,
+                "amount": 0,
+                "to_pay_move_line_ids": [Command.set(debt_line.ids)],
+            }
+        )
+        first = self._create_linked_payment(main, 600.0, "outbound", self.cash_journal)
+        second = self._create_linked_payment(main, 400.0, "outbound", self.cash_journal)
+        main.action_post()
+        # Linked payments are really reconciled after posting: force their states and recompute the main one
+        with self.env.protecting([first._fields["state"]], first | second):
+            (first | second).state = "paid"
+            main._compute_state()
+            self.assertEqual(main.state, "paid", "None of its linked payments is reconciled")
+            first.state = "reconciled"
+            main._compute_state()
+            self.assertEqual(main.state, "paid", "One linked payment is still not reconciled")
+            second.state = "reconciled"
+            main._compute_state()
+            self.assertEqual(main.state, "reconciled", "All its linked payments are reconciled")
+            (first | second).state = "canceled"
+            main._compute_state()
+            self.assertEqual(main.state, "paid", "Only canceled linked payments: nothing was paid")
+
     def test_main_payment_write_off_without_liquidity_line(self):
         """Pago principal con solo ajuste (sin retenciones): el asiento no lleva línea de liquidez en cero."""
         bill = self._create_bill(1000.0)
@@ -203,7 +255,17 @@ class TestBundleReconcile(TransactionCase):
             main.amount_company_currency_signed, 0.0, places=2, msg="El pago principal siempre vale 0 en la compañía"
         )
         self.assertTrue(debt_line.full_reconcile_id, "La deuda debería quedar totalmente conciliada")
-        self.assertEqual(main.state, "paid", "El pago principal se queda en Pagado")
+        self.assertEqual(main.state, "reconciled", "El pago principal sigue a su pago vinculado")
+        self.assertTrue(main.is_reconciled, "Sus líneas propias y las del vinculado están imputadas")
+
+        # The write-off line of the main payment is no longer applied while its linked payment still is
+        main.move_id.line_ids.filtered(
+            lambda x: x.account_id.account_type == "liability_payable"
+        ).remove_move_reconcile()
+        main.link_payment_ids.invalidate_recordset(["is_reconciled"])
+        main._compute_reconciliation_status()
+        self.assertTrue(main.link_payment_ids.is_reconciled)
+        self.assertFalse(main.is_reconciled, "Falta imputar una línea propia del pago principal")
 
     def test_bundle_same_sign_lines_still_reconcile(self):
         """Control: dos pagos en el mismo sentido que cierran la deuda exacta siguen conciliando."""

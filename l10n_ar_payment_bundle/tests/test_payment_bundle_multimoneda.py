@@ -108,6 +108,18 @@ class TestPaymentBundle(TestPaymentWithholdingMultimoneda):
     def _wth_move_lines(self, payment):
         return payment.move_id.line_ids.filtered(lambda x: x.account_id == self.account_tax_wth)
 
+    def _assert_main_state_follows_links(self, main):
+        """The main payment has no liquidity line: it is Paid when all its active linked payments are.
+
+        With no linked payments at all there is no statement to wait for: it is Paid if it has its own entry.
+        """
+        active = main.link_payment_ids.filtered(lambda p: p.state != "canceled")
+        if active:
+            expected = "reconciled" if all(p.state == "reconciled" for p in active) else "paid"
+        else:
+            expected = "reconciled" if main.move_id and not main.link_payment_ids else "paid"
+        self.assertEqual(main.state, expected, "The main payment follows its linked payments")
+
     def _assert_main_settles_debt(self, main, balance, amount_currency=None):
         """The withholdings of the main payment settle the debt, and nothing goes to the bundle journal."""
         payable = main.move_id.line_ids.filtered(lambda x: x.account_id.account_type == "liability_payable")
@@ -115,7 +127,7 @@ class TestPaymentBundle(TestPaymentWithholdingMultimoneda):
         if amount_currency is not None:
             self.assertAlmostEqual(sum(payable.mapped("amount_currency")), amount_currency, places=2)
         self.assertFalse(main.move_id.line_ids.filtered(lambda x: x.account_id == main.outstanding_account_id))
-        self.assertEqual(main.state, "paid", "The main payment keeps the Paid state")
+        self._assert_main_state_follows_links(main)
 
     def _create_main_payment(self, invoice, fiscal_position=None, **kw):
         """Crea el pago principal del bundle (amount=0, is_main_payment=True).
@@ -909,7 +921,7 @@ class TestPaymentBundle(TestPaymentWithholdingMultimoneda):
         main.action_post()
 
         self.assertEqual((main.name, linked.name), (main_name, linked_name))
-        self.assertEqual(main.state, "paid")
+        self._assert_main_state_follows_links(main)
         self.assertIn(linked.state, ("paid", "reconciled"))
         self.assertEqual(len(main.withholding_line_ids), 1)
         self._assert_main_settles_debt(main, 300)
@@ -938,6 +950,8 @@ class TestPaymentBundle(TestPaymentWithholdingMultimoneda):
         main.action_post()
 
         self._assert_main_settles_debt(main, 300)
+        self.assertEqual(main.state, "reconciled", "Without linked payments there is no statement to wait for")
+        self.assertTrue(main.is_reconciled, "Its own withholding lines are applied to the debt")
         self._assert_balanced(main)
         self.assertAlmostEqual(invoice.amount_residual, 11_800, places=2)
         self.assertEqual(invoice.payment_state, "partial")
@@ -988,7 +1002,7 @@ class TestPaymentBundle(TestPaymentWithholdingMultimoneda):
         main.action_post()
 
         self.assertFalse(main.move_id, "Without withholdings or write-off the main payment has no entry")
-        self.assertEqual(main.state, "paid")
+        self._assert_main_state_follows_links(main)
         self.assertTrue(set(linked.mapped("state")) <= {"paid", "reconciled"})
         self._assert_balanced(linked)
         self.assertAlmostEqual(invoice.amount_residual, 0, places=2)
