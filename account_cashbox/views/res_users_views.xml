@@ -6,8 +6,16 @@
         <field name="inherit_id" ref="base.view_users_form"/>
         <field name="arch" type="xml">
             <page name="preferences" position="inside">
+<<<<<<< b339935d554ed1b124a5ee7bba6bd2174f6a5c5c
                 <group name="pop_users_conf" string="Cashboxes">
                     <field name="allowed_cashbox_ids" widget="many2many_tags" readonly="1"/>
+||||||| d6045706ecc63744e814a7ea111f7796771315f4
+                <group name="pop_users_conf" string="Cajas">
+                    <field name="allowed_cashbox_ids" widget="many2many_tags"/>
+=======
+                <group name="pop_users_conf" string="Cajas" groups="account.group_account_invoice">
+                    <field name="allowed_cashbox_ids" widget="many2many_tags"/>
+>>>>>>> e33cc1c8dd817d7839c8d4ca96eade1fd645f19e
                     <field name="requiere_account_cashbox_session"/>
                     <field name="default_cashbox_id"  options="{'no_create': True}"/>
                 </group>
