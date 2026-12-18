@@ -75,6 +75,11 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
                     )
                 )
 
+    @api.model
+    def _get_source_journal(self, checks):
+        # sudo: the check may have been received in a company the user has no access to
+        return super()._get_source_journal(checks.sudo()).with_env(self.env)
+
     def _create_payments(self):
         self._check_transfer_companies()
 

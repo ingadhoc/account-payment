@@ -40,6 +40,11 @@ class AccountCheckRejectWizard(models.TransientModel):
         help="The company of the checks has no journal marked as Rejected Checks Journal, so none can be chosen.",
     )
     missing_rejected_journal_message = fields.Char(compute="_compute_missing_rejected_journal")
+    return_blocked_message = fields.Char(
+        compute="_compute_return_blocked_message",
+        help="The checks were received in a company the user has no access to, so they cannot be returned to the "
+        "customer from here: they only go to the rejected checks journal.",
+    )
 
     @api.model
     def default_get(self, fields_list):
@@ -60,7 +65,14 @@ class AccountCheckRejectWizard(models.TransientModel):
                 )
                 .id
             )
+        if "return_to_customer" in fields_list and checks._get_received_without_access():
+            res["return_to_customer"] = False
         return res
+
+    @api.depends_context("active_ids")
+    def _compute_return_blocked_message(self):
+        for rec in self:
+            rec.return_blocked_message = rec._get_checks()._get_return_blocked_message()
 
     @api.depends_context("active_ids")
     def _compute_company_id(self):
@@ -136,7 +148,11 @@ class AccountCheckRejectWizard(models.TransientModel):
                     parts.append(_("%d endorsed check(s): supplier receipt will be created.") % len(endorsed))
                 if deposited:
                     parts.append(_("%d deposited check(s): bank outgoing transfer will be created.") % len(deposited))
-                parts.append(_("The checks stay in the rejected checks journal, to return them to the customer later."))
+                # who can return them is said by the warning on top
+                if not checks._get_received_without_access():
+                    parts.append(
+                        _("The checks stay in the rejected checks journal, to return them to the customer later.")
+                    )
             rec.case_description = "  ".join(parts) if parts else False
 
     def _returns_to_customer(self):
@@ -167,6 +183,8 @@ class AccountCheckRejectWizard(models.TransientModel):
                 self.missing_rejected_journal_message
                 or _("Mark a journal as Rejected Checks Journal to reject checks.")
             )
+        if self.return_to_customer and self.return_blocked_message:
+            raise UserError(self.return_blocked_message)
 
         # The rejection must stay within the company that holds the check: creating the
         # payments in another company of the branch tree silently moves the check there
