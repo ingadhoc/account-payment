@@ -204,6 +204,9 @@ class TestBundleReconcile(TransactionCase):
             second.state = "reconciled"
             main._compute_state()
             self.assertEqual(main.state, "reconciled", "All its linked payments are reconciled")
+            (first | second).state = "canceled"
+            main._compute_state()
+            self.assertEqual(main.state, "paid", "Only canceled linked payments: nothing was paid")
 
     def test_main_payment_write_off_without_liquidity_line(self):
         """Pago principal con solo ajuste (sin retenciones): el asiento no lleva línea de liquidez en cero."""
@@ -253,6 +256,16 @@ class TestBundleReconcile(TransactionCase):
         )
         self.assertTrue(debt_line.full_reconcile_id, "La deuda debería quedar totalmente conciliada")
         self.assertEqual(main.state, "reconciled", "El pago principal sigue a su pago vinculado")
+        self.assertTrue(main.is_reconciled, "Sus líneas propias y las del vinculado están imputadas")
+
+        # The write-off line of the main payment is no longer applied while its linked payment still is
+        main.move_id.line_ids.filtered(
+            lambda x: x.account_id.account_type == "liability_payable"
+        ).remove_move_reconcile()
+        main.link_payment_ids.invalidate_recordset(["is_reconciled"])
+        main._compute_reconciliation_status()
+        self.assertTrue(main.link_payment_ids.is_reconciled)
+        self.assertFalse(main.is_reconciled, "Falta imputar una línea propia del pago principal")
 
     def test_bundle_same_sign_lines_still_reconcile(self):
         """Control: dos pagos en el mismo sentido que cierran la deuda exacta siguen conciliando."""

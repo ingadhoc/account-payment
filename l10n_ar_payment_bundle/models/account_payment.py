@@ -76,18 +76,45 @@ class AccountPayment(models.Model):
     def _compute_state(self):
         super()._compute_state()
         # Without a liquidity line the core would turn the main payment Reconciled on its own, so it follows
-        # its linked payments instead: Reconciled only when all the active ones are.
+        # its linked payments instead: Reconciled only when all the active ones are. With no linked payments at
+        # all there is no statement to wait for: it is Reconciled as soon as it has its own entry.
         for rec in self.filtered(lambda x: x.is_main_payment and x.state in ("paid", "reconciled")):
-            active_links = rec.link_payment_ids.filtered(lambda p: p.state != "cancel")
-            rec.state = "reconciled" if active_links and all(p.state == "reconciled" for p in active_links) else "paid"
+            active_links = rec.link_payment_ids.filtered(lambda p: p.state != "canceled")
+            if active_links:
+                done = all(p.state == "reconciled" for p in active_links)
+            else:
+                done = bool(rec.move_id) and not rec.link_payment_ids
+            rec.state = "reconciled" if done else "paid"
 
-    @api.depends("link_payment_ids.is_reconciled", "link_payment_ids.state")
+    def _is_own_debt_applied(self):
+        """Whether the debt lines of the main payment's own entry (withholdings, write-off) are settled.
+
+        The core cannot tell it: it always reads a zero-amount payment as reconciled.
+        """
+        self.ensure_one()
+        if not self.move_id:
+            return True
+        __, counterpart_lines, write_off_lines = self._seek_for_lines()
+        lines = (counterpart_lines + write_off_lines).filtered(lambda line: line.account_id.reconcile)
+        residual = "amount_residual" if self.currency_id == self.company_id.currency_id else "amount_residual_currency"
+        return self.currency_id.is_zero(sum(lines.mapped(residual)))
+
+    @api.depends(
+        "link_payment_ids.is_reconciled",
+        "link_payment_ids.state",
+        "move_id.line_ids.amount_residual",
+        "move_id.line_ids.amount_residual_currency",
+    )
     def _compute_reconciliation_status(self):
         super()._compute_reconciliation_status()
-        # The main payment has no journal entry of its own, so the core never marks it as applied to a debt
+        # The main payment is applied when its own lines and the ones of all its active linked payments are
         for rec in self.filtered("is_main_payment"):
-            active_links = rec.link_payment_ids.filtered(lambda p: p.state != "cancel")
-            rec.is_reconciled = bool(active_links) and all(active_links.mapped("is_reconciled"))
+            active_links = rec.link_payment_ids.filtered(lambda p: p.state != "canceled")
+            rec.is_reconciled = (
+                bool(rec.move_id or active_links)
+                and rec._is_own_debt_applied()
+                and all(active_links.mapped("is_reconciled"))
+            )
 
     @api.onchange("company_id", "partner_id")
     def _onchange_company_id(self):
