@@ -2,9 +2,17 @@
 
 ## Estrategia de scripts
 
-- **Pre-migrate**: solo backup de columnas originales (`x_bkp_*`), creación de columnas
-  nuevas con defaults seguros para que el ORM no encole recomputes masivos, y marcado
-  de todas las filas existentes con un sentinel `x_bkp_migrated = TRUE`.
+- **Pre-migrate**: no reescribe `account_payment`. Las columnas nuevas se crean con
+  `DEFAULT` y se les saca enseguida (en PostgreSQL 11+ eso no reescribe la tabla):
+  `x_bkp_migrated = TRUE`, `accounting_rate` y `counterpart_rate` en 1.0,
+  `write_off_amount` y `unreconciled_amount` en 0. `counterpart_currency_amount` y
+  `multi_currency_warning_dismissed` se crean vacías. Así el ORM no encola recomputes
+  masivos.
+- **Respaldos**: `counterpart_exchange_rate`, `force_amount_company_currency`,
+  `write_off_amount` y `unreconciled_amount` se renombran a `x_bkp_*`, sin copias. Renombrar
+  no reescribe la tabla. Las dos primeras ya no son campos en la 19: si quedaran con su
+  nombre, Odoo borraría sus columnas al final del `-u`, como hace con todo campo que ya no
+  existe; las `x_bkp_*` no las borra.
 - **Post-migrate**: toda la lógica de transformación de valores. Cada UPDATE filtra por
   `x_bkp_migrated = TRUE` para que **pagos creados después de la migración nunca sean
   tocados**, incluso si el post se re-ejecuta. Lectura siempre desde `x_bkp_*` (inmutables).
@@ -120,7 +128,7 @@ Todos los pasos filtran por `x_bkp_migrated = TRUE` (sentinel del pre-migrate).
 
 | Paso | Campo | Acción |
 |------|-------|--------|
-| 1a | `accounting_rate` | A == C → 1.0 |
+| 1a | `accounting_rate` | A == C → 1.0 (valor inicial del pre-migrate, sin UPDATE) |
 | 1b | `accounting_rate` | A ≠ C con force → `amount / x_bkp_force` |
 | 1c | `accounting_rate` | A ≠ C sin force → tasa histórica de `res_currency_rate` |
 | 2 | `counterpart_rate` | Restaurar `1 / x_bkp_counterpart_exchange_rate` (caso a) |
