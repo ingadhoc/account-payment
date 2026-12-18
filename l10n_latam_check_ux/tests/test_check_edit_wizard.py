@@ -371,6 +371,90 @@ class TestCheckEditWizard(LatamCheckCommon):
             self.assertTrue(debt_line.reconciled)
             self.assertEqual(counterpart.amount_residual, -500.0)
 
+    def _receipt_applied_to_two_debts(self):
+        receipt, moved, free = self._receipt_with_two_moved_checks()
+        lines = []
+        for amount, days in ((4000.0, 5), (4000.0, 30)):
+            debt = self.env["account.move"].create(
+                {
+                    "move_type": "entry",
+                    "date": self.today,
+                    "company_id": self.company.id,
+                    "line_ids": [
+                        Command.create(
+                            {
+                                "name": "debt",
+                                "account_id": receipt.destination_account_id.id,
+                                "partner_id": self.partner.id,
+                                "debit": amount,
+                                "date_maturity": self.today + timedelta(days=days),
+                            }
+                        ),
+                        Command.create({"name": "debt cp", "account_id": self.expense_account.id, "credit": amount}),
+                    ],
+                }
+            )
+            debt.action_post()
+            lines.append(debt.line_ids.filtered(lambda line: line.account_id == receipt.destination_account_id))
+        counterpart = receipt.move_id.line_ids.filtered(lambda line: line.account_id == receipt.destination_account_id)
+        (lines[0] + lines[1] + counterpart).reconcile()
+        return receipt, free, lines[0], lines[1]
+
+    def test_a_lower_amount_leaves_a_note_with_how_it_was_spread_over_the_debts(self):
+        receipt, free, early, late = self._receipt_applied_to_two_debts()
+        wizard = self._open_wizard(receipt)
+        wizard.line_ids.filtered(lambda line: line.check_id == free).amount = 500.0
+
+        wizard.action_confirm()
+
+        self.assertEqual((early.amount_residual, late.amount_residual), (500.0, 4000.0))
+        note = receipt.message_ids[0].body
+        with self.subTest("la nota dice cada comprobante con lo imputado antes y después"):
+            self.assertIn(early.move_id.name, note)
+            self.assertIn(late.move_id.name, note)
+            self.assertIn("applied again", note)
+
+    def test_the_wizard_warns_before_confirming_only_when_the_amount_is_spread_over_debts(self):
+        receipt, free, early, late = self._receipt_applied_to_two_debts()
+        wizard = self._open_wizard(receipt)
+        line = wizard.line_ids.filtered(lambda line: line.check_id == free)
+        self.assertFalse(wizard.spreads_over_debts)
+        line.amount = 3500.0
+        self.assertFalse(wizard.spreads_over_debts)
+        line.amount = 500.0
+        self.assertTrue(wizard.spreads_over_debts)
+
+    def test_a_payment_applied_with_a_breakdown_locks_the_amount_and_says_why(self):
+        receipt, moved, free = self._receipt_with_two_moved_checks()
+        counterpart = receipt.move_id.line_ids.filtered(lambda line: line.account_id == receipt.destination_account_id)
+        # what the breakdown does: the counterpart is split in one line per debt
+        ctx = {"check_move_validity": False, "skip_account_move_synchronization": True}
+        half = counterpart.balance / 2
+        counterpart.with_context(**ctx).write({"balance": half, "amount_currency": half})
+        counterpart.with_context(**ctx).copy({"balance": half, "amount_currency": half})
+        wizard = self._open_wizard(receipt)
+        line = wizard.line_ids.filtered(lambda line: line.check_id == free)
+
+        self.assertTrue(wizard.has_split_counterpart)
+        self.assertTrue(wizard.amount_locked)
+        self.assertFalse(line.can_remove)
+        line.amount = 500.0
+        self.assertFalse(wizard.spreads_over_debts)
+        with self.assertRaisesRegex(UserError, "breakdown"):
+            wizard.action_confirm()
+        with self.subTest("los demás datos del cheque se siguen editando"):
+            line.amount = free.amount
+            line.name = "EDT00777"
+            wizard.action_confirm()
+            self.assertEqual(free.name, "EDT00777")
+
+    def test_a_higher_amount_or_a_single_debt_leaves_no_spread_note(self):
+        receipt, free, early, late = self._receipt_applied_to_two_debts()
+        wizard = self._open_wizard(receipt)
+        wizard.line_ids.filtered(lambda line: line.check_id == free).amount = 3500.0
+        wizard.action_confirm()
+        self.assertNotIn("applied again", receipt.message_ids[0].body)
+
     def test_removing_a_free_check_drops_it_and_its_entry_line(self):
         receipt, moved, free = self._receipt_with_two_moved_checks()
         free_line = free.outstanding_line_id

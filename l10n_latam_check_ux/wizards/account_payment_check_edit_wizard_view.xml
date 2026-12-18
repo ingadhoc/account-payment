@@ -6,17 +6,26 @@
         <field name="model">account.payment.check.edit.wizard</field>
         <field name="arch" type="xml">
             <form string="Edit Checks">
-                <div class="alert alert-warning" role="alert" invisible="not amount_changed or has_withholdings">
+                <div class="alert alert-warning" role="alert" invisible="not amount_changed or amount_locked">
                     Changing the amount of a check also changes the amount of the payment and what it is applied to (the entry, the reconciliation with the documents and the open balance). Only the checks are modified: the rest of the payment is not touched.
                 </div>
                 <div class="alert alert-info" role="alert" invisible="not has_withholdings">
                     This payment has withholdings: the amount of its checks can't be changed and they can't be taken out of the payment. The other data of the checks can.
+                </div>
+                <div class="alert alert-info" role="alert" invisible="not has_split_counterpart or has_withholdings">
+                    This payment is applied to its documents with a breakdown (an amount for each one): the amount of its checks can't be changed and they can't be taken out of the payment. The other data of the checks can.
+                </div>
+                <div class="alert alert-info" role="alert" invisible="not spreads_over_debts">
+                    The payment is applied to several documents. When you lower its amount it is applied again from the earliest due date, so the documents that expire last are the first to be left open. The detail is left in a note of the payment.
                 </div>
                 <p class="text-muted" invisible="not has_locked_checks">
                     The amount in gray can't be changed and the check can't be taken out of the payment: it has a later operation, or was debited or voided. The rest of its data can be edited.
                 </p>
                 <field name="payment_id" invisible="1"/>
                 <field name="has_withholdings" invisible="1"/>
+                <field name="spreads_over_debts" invisible="1"/>
+                <field name="has_split_counterpart" invisible="1"/>
+                <field name="amount_locked" invisible="1"/>
                 <field name="amount_changed" invisible="1"/>
                 <field name="has_locked_checks" invisible="1"/>
                 <field name="has_removed_checks" invisible="1"/>
@@ -29,7 +38,7 @@
                         <field name="name" width="120px" force_save="1"/>
                         <field name="bank_id" width="180px" force_save="1"/>
                         <field name="payment_date" width="120px" force_save="1"/>
-                        <field name="amount" width="130px" readonly="lock_reason or parent.has_withholdings" decoration-muted="lock_reason" force_save="1"/>
+                        <field name="amount" width="130px" readonly="lock_reason or parent.amount_locked" decoration-muted="lock_reason" force_save="1"/>
                         <field name="issuer_vat" optional="hide" width="130px" readonly="not is_third_party" force_save="1"/>
                         <field name="bank_account_id" optional="hide" width="200px" readonly="not is_third_party" force_save="1"
                                domain="[('bank_id', '=', bank_id)] if bank_id else []"/>
