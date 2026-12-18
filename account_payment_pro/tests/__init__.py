@@ -24,3 +24,4 @@ from . import test_rate_direction
 from . import test_receipt_branch_debt_no_access
 from . import test_currency_round_trip
 from . import test_check_return
+from . import test_currency_difference_precision
