@@ -532,6 +532,12 @@ msgstr ""
 "el límite de crédito. Aplica a todas las compañías de la base de datos."
 
 #. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
+msgid "After"
+msgstr "Después"
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_journal__check_add_debit_button
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__check_add_debit_button
 msgid "Agregar botón de débito"
@@ -594,6 +600,12 @@ msgstr "Banco"
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__bank_account_id
 msgid "Bank Account"
 msgstr "Cuenta bancaria"
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
+msgid "Before"
+msgstr "Antes"
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__can_reject
@@ -1022,6 +1034,18 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_res_partner__display_name
 msgid "Display Name"
 msgstr "Nombre en pantalla"
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
+msgid "Document"
+msgstr "Comprobante"
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
+msgid "Due"
+msgstr "Vence"
 
 #. module: l10n_latam_check_ux
 #. odoo-python
@@ -1720,6 +1744,16 @@ msgstr ""
 
 #. module: l10n_latam_check_ux
 #. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
+msgid ""
+"The amount of the checks can't be changed or taken out of the payment when "
+"it is applied to its documents with a breakdown."
+msgstr ""
+"No se puede cambiar el importe de los cheques ni sacarlos del pago cuando "
+"está imputado a sus comprobantes con un desglose."
+
+#. module: l10n_latam_check_ux
+#. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
 msgid ""
 "The Inter-Banks Transfer Account of \"%(source_company)s\" and "
@@ -1876,6 +1910,28 @@ msgid ""
 msgstr "El diario '%s' necesita un método de pago saliente del tipo 'Devolución de cheque de terceros' o 'Cheque de terceros (salida)' para devolver el cheque rechazado al cliente y generar la deuda."
 
 #. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+msgid ""
+"The payment is applied to several documents. When you lower its amount it is"
+" applied again from the earliest due date, so the documents that expire last"
+" are the first to be left open. The detail is left in a note of the payment."
+msgstr ""
+"El pago está imputado a varios comprobantes. Si bajás su importe se vuelve a"
+" imputar desde el vencimiento más antiguo, así que los comprobantes que "
+"vencen último son los primeros en quedar abiertos. El detalle queda en una "
+"nota del pago."
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
+msgid ""
+"The payment went down by %(amount)s and was applied again to its documents "
+"from the earliest due date:"
+msgstr ""
+"El pago bajó %(amount)s y se volvió a imputar a sus comprobantes desde el "
+"vencimiento más antiguo:"
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,help:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__currency_id
 msgid "The payment's currency."
 msgstr "La moneda del pago."
@@ -1942,6 +1998,17 @@ msgid ""
 msgstr ""
 "Este pago tiene retenciones: no se puede cambiar el importe de sus cheques ni "
 "quitarlos del pago. Sí se pueden cambiar los demás datos de los cheques."
+
+#. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.account_payment_check_edit_wizard_form_view
+msgid ""
+"This payment is applied to its documents with a breakdown (an amount for "
+"each one): the amount of its checks can't be changed and they can't be taken"
+" out of the payment. The other data of the checks can."
+msgstr ""
+"Este pago está imputado a sus comprobantes con un desglose (un importe para "
+"cada uno): no se puede cambiar el importe de sus cheques ni sacarlos del "
+"pago. Los demás datos de los cheques sí."
 
 #. module: l10n_latam_check_ux
 #. odoo-python
