@@ -2,6 +2,7 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
 from odoo import Command, api, fields, models
+from odoo.exceptions import UserError
 
 
 class AccountMove(models.Model):
@@ -101,6 +102,33 @@ class AccountMove(models.Model):
     def button_draft(self):
         self.filtered(lambda x: x.state == "posted" and x.pay_now_journal_id).write({"pay_now_journal_id": False})
         return super().button_draft()
+
+    def _check_draftable(self):
+        """Block the reset to draft of the journal entry of a confirmed payment.
+
+        Posting the entry again recomputes the withholdings, leaves them at zero and balances the
+        move against the liquidity account of the journal, which the customer cannot fix easily.
+        The supported path is resetting the payment, which recomputes everything that depends on
+        it: ``account.payment.action_draft`` sets the payment to draft before calling
+        ``button_draft``, so this only blocks entering from the entry itself. Like ``force_delete``
+        in the core ondeletes, ``force_payment_entry_draft`` stays the programmatic way out.
+        """
+        payments = (
+            self.env["account.payment"]
+            if self.env.context.get("force_payment_entry_draft")
+            else self.origin_payment_id.filtered(lambda payment: payment.state not in ("draft", "canceled"))
+        )
+        if payments:
+            raise UserError(
+                self.env._(
+                    "You cannot reset to draft the journal entry of a payment while the payment is confirmed. "
+                    "Reset the payment to draft instead: editing the entry recomputes the withholdings and "
+                    "leaves them at zero.\n"
+                    "Payments:\n%s",
+                    "\n".join("* %s" % payment.display_name for payment in payments),
+                )
+            )
+        return super()._check_draftable()
 
     def _post(self, soft=False):
         res = super()._post(soft=soft)
