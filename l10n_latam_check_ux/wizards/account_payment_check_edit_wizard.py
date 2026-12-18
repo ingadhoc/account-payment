@@ -27,6 +27,10 @@ class AccountPaymentCheckEditWizard(models.TransientModel):
         string="Checks to take out",
     )
     has_withholdings = fields.Boolean(compute="_compute_has_withholdings")
+    spreads_over_debts = fields.Boolean(compute="_compute_spreads_over_debts")
+    # a payment applied with a breakdown has one counterpart line per debt: the core can't redo it as a whole
+    has_split_counterpart = fields.Boolean(compute="_compute_has_split_counterpart")
+    amount_locked = fields.Boolean(compute="_compute_amount_locked")
     amount_changed = fields.Boolean(compute="_compute_amount_changed")
     has_locked_checks = fields.Boolean(compute="_compute_has_locked_checks")
     has_removed_checks = fields.Boolean(compute="_compute_has_removed_checks")
@@ -35,6 +39,32 @@ class AccountPaymentCheckEditWizard(models.TransientModel):
     def _compute_has_withholdings(self):
         for wizard in self:
             wizard.has_withholdings = bool(wizard.payment_id) and wizard.payment_id._has_withholdings()
+
+    @api.depends("payment_id")
+    def _compute_has_split_counterpart(self):
+        for wizard in self:
+            payment = wizard.payment_id
+            wizard.has_split_counterpart = (
+                bool(payment.move_id) and len(payment._l10n_latam_check_counterpart_lines()) > 1
+            )
+
+    @api.depends("has_withholdings", "has_split_counterpart")
+    def _compute_amount_locked(self):
+        for wizard in self:
+            wizard.amount_locked = wizard.has_withholdings or wizard.has_split_counterpart
+
+    @api.depends("kept_line_ids.amount", "removed_line_ids")
+    def _compute_spreads_over_debts(self):
+        for wizard in self:
+            payment = wizard.payment_id
+            # the form only loads the two lists, so it is read from them and not from line_ids
+            lines = wizard.kept_line_ids | wizard.removed_line_ids
+            drop = sum(line.check_id.amount for line in lines) - sum(wizard.kept_line_ids.mapped("amount"))
+            wizard.spreads_over_debts = (
+                bool(payment.move_id)
+                and payment.currency_id.compare_amounts(drop, 0.0) > 0
+                and bool(payment._l10n_latam_check_preview_redistribution(drop))
+            )
 
     @api.depends("line_ids.lock_reason")
     def _compute_has_locked_checks(self):
@@ -88,6 +118,7 @@ class AccountPaymentCheckEditWizard(models.TransientModel):
         changes = self.env["l10n_latam.check"]
         removed = self.env["l10n_latam.check"]
         notes = []
+        drop = 0.0
         for line in self.line_ids:
             check = line.check_id
             vals = {field: line[field] for field in EDITABLE_FIELDS if line[field] != check[field]}
@@ -105,6 +136,13 @@ class AccountPaymentCheckEditWizard(models.TransientModel):
                 raise UserError(
                     _("The amount of the checks can't be changed or taken out of the payment when it has withholdings.")
                 )
+            if self.has_split_counterpart and (line.remove or "amount" in vals):
+                raise UserError(
+                    _(
+                        "The amount of the checks can't be changed or taken out of the payment when it is applied "
+                        "to its documents with a breakdown."
+                    )
+                )
             if line.remove:
                 notes.append(
                     _(
@@ -114,12 +152,16 @@ class AccountPaymentCheckEditWizard(models.TransientModel):
                     )
                 )
                 removed |= check
+                drop += check.amount
             else:
                 notes.append(self._describe_changes(check, vals))
+                drop += check.amount - vals.get("amount", check.amount)
                 check.write(vals)
                 changes |= check
+        # before applying: it reads the reconciliation that the change is about to redo
+        redistribution = self._describe_redistribution(drop)
         payment._l10n_latam_check_apply_changes(changes, removed)
-        self._post_edit_note(notes)
+        self._post_edit_note(notes, redistribution)
         return {"type": "ir.actions.act_window_close"}
 
     def _format_value(self, field, value):
@@ -143,7 +185,52 @@ class AccountPaymentCheckEditWizard(models.TransientModel):
         )
         return _("Check %(number)s: %(changes)s", number=check.name, changes=changes)
 
-    def _post_edit_note(self, notes):
+    def _describe_redistribution(self, drop):
+        """Tell how a lower payment was spread over its documents, as the core applies it by due date."""
+        payment = self.payment_id
+        if payment.currency_id.compare_amounts(drop, 0.0) <= 0:
+            return False
+        changes = payment._l10n_latam_check_preview_redistribution(drop)
+        if not changes:
+            return False
+        cell = Markup('style="padding: 0 12px"')
+        number_cell = Markup('style="padding: 0 12px; white-space: nowrap"')
+        amount_cell = Markup('style="padding: 0 12px; text-align: right"')
+        rows = Markup("").join(
+            Markup("<tr><td %s>%s</td><td %s>%s</td><td %s>%s</td><td %s>%s</td></tr>")
+            % (
+                number_cell,
+                debt.move_id.name,
+                cell,
+                format_date(self.env, debt.date_maturity or debt.date),
+                amount_cell,
+                self._format_value("amount", applied_now),
+                amount_cell,
+                self._format_value("amount", applied_after),
+            )
+            for debt, applied_now, applied_after in changes
+        )
+        return Markup(
+            "<p>%s</p><table><thead><tr><th %s>%s</th><th %s>%s</th><th %s>%s</th><th %s>%s</th></tr></thead>"
+            "<tbody>%s</tbody></table>"
+        ) % (
+            _(
+                "The payment went down by %(amount)s and was applied again to its documents from the earliest "
+                "due date:",
+                amount=self._format_value("amount", drop),
+            ),
+            cell,
+            _("Document"),
+            cell,
+            _("Due"),
+            amount_cell,
+            _("Before"),
+            amount_cell,
+            _("After"),
+            rows,
+        )
+
+    def _post_edit_note(self, notes, redistribution=False):
         notes = [note for note in notes if note]
         if not notes:
             return
@@ -151,6 +238,8 @@ class AccountPaymentCheckEditWizard(models.TransientModel):
             _("Checks edited with Edit Checks:"),
             Markup("").join(Markup("<li>%s</li>") % note for note in notes),
         )
+        if redistribution:
+            body += redistribution
         payments = self.payment_id
         if "main_payment_id" in payments._fields:
             payments |= payments.main_payment_id
@@ -178,10 +267,10 @@ class AccountPaymentCheckEditWizardLine(models.TransientModel):
     amount = fields.Monetary(currency_field="currency_id")
     amount_changed = fields.Boolean(compute="_compute_amount_changed")
 
-    @api.depends("lock_reason", "wizard_id.has_withholdings")
+    @api.depends("lock_reason", "wizard_id.amount_locked")
     def _compute_can_remove(self):
         for line in self:
-            line.can_remove = not line.lock_reason and not line.wizard_id.has_withholdings
+            line.can_remove = not line.lock_reason and not line.wizard_id.amount_locked
 
     @api.depends("amount", "check_id")
     def _compute_amount_changed(self):

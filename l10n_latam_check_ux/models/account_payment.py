@@ -602,6 +602,55 @@ class AccountPayment(models.Model):
             "target": "new",
         }
 
+    def _l10n_latam_check_counterpart_lines(self):
+        self.ensure_one()
+        return self.move_id.line_ids.filtered(
+            lambda line: line.account_id.account_type in ("liability_payable", "asset_receivable")
+            or line.account_id == self.company_id.transfer_account_id
+        )
+
+    def _l10n_latam_check_preview_redistribution(self, drop):
+        """Preview how lowering the payment by ``drop`` is spread over the debts it is applied to.
+
+        The payment is reconciled again with its debts, and the core takes them by due date, so the
+        reduction ends up on the latest ones. Return ``[(debt line, applied now, applied after)]`` for
+        the debts whose applied amount changes, or an empty list when it can't be told (several
+        counterpart lines, or a debt in another currency than the payment).
+        """
+        self.ensure_one()
+        counterpart = self._l10n_latam_check_counterpart_lines()
+        if len(counterpart) != 1:
+            return []
+        partials = counterpart.matched_debit_ids | counterpart.matched_credit_ids
+        debts = (partials.debit_move_id | partials.credit_move_id) - counterpart
+        currency = counterpart.currency_id
+        if len(debts) < 2 or any(debt.currency_id != currency for debt in debts):
+            return []
+        applied_now = dict.fromkeys(debts, 0.0)
+        for partial in partials:
+            if partial.debit_move_id in debts:
+                applied_now[partial.debit_move_id] += partial.debit_amount_currency
+            else:
+                applied_now[partial.credit_move_id] += partial.credit_amount_currency
+        # same order as the core when it reconciles (account.move.line, _prepare_reconciliation_plan)
+        ordered = debts.sorted(
+            key=lambda debt: (
+                debt.date_maturity or debt.date,
+                debt.currency_id.id,
+                debt.amount_currency,
+                debt.balance,
+            )
+        )
+        to_apply = abs(counterpart.amount_currency) - drop
+        result = []
+        for debt in ordered:
+            available = abs(debt.amount_residual_currency) + applied_now[debt]
+            applied_after = max(min(available, to_apply), 0.0)
+            to_apply -= applied_after
+            if not currency.is_zero(applied_after - applied_now[debt]):
+                result.append((debt, applied_now[debt], applied_after))
+        return result
+
     def _l10n_latam_check_apply_changes(self, checks, removed):
         """Copy the edited checks into the posted entry, drop the removed ones and re-apply the reconciliation."""
         self.ensure_one()
@@ -624,10 +673,7 @@ class AccountPayment(models.Model):
         removed_lines = removed.outstanding_line_id.filtered(lambda line: line.move_id == self.move_id)
         if not updates and not removed_lines:
             return
-        counterpart = self.move_id.line_ids.filtered(
-            lambda line: line.account_id.account_type in ("liability_payable", "asset_receivable")
-            or line.account_id == self.company_id.transfer_account_id
-        )
+        counterpart = self._l10n_latam_check_counterpart_lines()
         if len(counterpart) != 1:
             raise UserError(
                 _("The amount of a check can't be changed in a payment with more than one counterpart line.")
