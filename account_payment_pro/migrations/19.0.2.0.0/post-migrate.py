@@ -5,10 +5,11 @@ Post-migration script for account_payment_pro 19.0.2.0.0
 Se ejecuta después de que el ORM cargó el nuevo código del módulo.
 
 Qué supone:
-  - El pre-migrate creó columnas x_bkp_* con los valores originales.
-  - counterpart_rate fue renombrado desde counterpart_exchange_rate (pre-migrate)
-    con valores en formato viejo. accounting_rate y counterpart_currency_amount
-    fueron pre-creados con defaults seguros (1.0 y amount respectivamente).
+  - counterpart_exchange_rate y force_amount_company_currency siguen en la
+    tabla con los valores originales (ya no son campos en la 19).
+  - El pre-migrate renombró write_off_amount y unreconciled_amount a x_bkp_*.
+  - accounting_rate y counterpart_rate fueron pre-creados con 1.0, y
+    counterpart_currency_amount vacío.
 
 Qué garantiza al terminar:
   - accounting_rate contiene el rate efectivo A/C para cada pago.
@@ -19,10 +20,10 @@ Qué garantiza al terminar:
     y con signo corregido para los escenarios invertidos.
   - counterpart_currency_amount pre-poblado y siempre positivo.
 
-Re-ejecutable: todas las transformaciones leen de x_bkp_* (inmutables) y
-filtran por x_bkp_migrated = TRUE (sentinel del pre-migrate). Esto garantiza
-que pagos creados después de la migración nunca son tocados, aunque el post
-se vuelva a correr.
+Re-ejecutable: todas las transformaciones leen de las columnas originales o
+de x_bkp_* (que no se modifican) y filtran por x_bkp_migrated = TRUE
+(sentinel del pre-migrate). Esto garantiza que pagos creados después de la
+migración nunca son tocados, aunque el post se vuelva a correr.
 """
 
 import logging
@@ -36,8 +37,8 @@ def migrate(cr, version):
     if not version:
         return
 
-    has_bkp_counterpart = openupgrade.column_exists(cr, "account_payment", "x_bkp_counterpart_exchange_rate")
-    has_bkp_force = openupgrade.column_exists(cr, "account_payment", "x_bkp_force_amount_company_currency")
+    has_bkp_counterpart = openupgrade.column_exists(cr, "account_payment", "counterpart_exchange_rate")
+    has_bkp_force = openupgrade.column_exists(cr, "account_payment", "force_amount_company_currency")
     has_bkp_write_off = openupgrade.column_exists(cr, "account_payment", "x_bkp_write_off_amount")
     has_bkp_unreconciled = openupgrade.column_exists(cr, "account_payment", "x_bkp_unreconciled_amount")
 
@@ -45,33 +46,19 @@ def migrate(cr, version):
     # PASO 1: accounting_rate
     # ══════════════════════════════════════════════════════════════════════════
     # accounting_rate = A/C (formato Odoo: _get_conversion_rate(C, A))
-    # Se computa en 3 sub-pasos ordenados por prioridad.
-
-    # 1a) Misma moneda (A == C) → rate = 1.0
-    cr.execute("""
-        UPDATE account_payment ap
-        SET accounting_rate = 1.0
-        FROM res_company rc
-        WHERE rc.id = ap.company_id
-          AND ap.x_bkp_migrated = TRUE
-          AND ap.currency_id = rc.currency_id;
-    """)
-    _logger.info(
-        "account_payment_pro: [1a] accounting_rate = 1.0 for same-currency (%s rows)",
-        cr.rowcount,
-    )
+    # Misma moneda (A == C) ya arranca en 1.0 desde el pre-migrate.
 
     # 1b) Con cotización forzada (A ≠ C) → rate = amount / force
     if has_bkp_force:
         cr.execute("""
             UPDATE account_payment ap
-            SET accounting_rate = ap.amount / ap.x_bkp_force_amount_company_currency
+            SET accounting_rate = ap.amount / ap.force_amount_company_currency
             FROM res_company rc
             WHERE rc.id = ap.company_id
               AND ap.x_bkp_migrated = TRUE
               AND ap.currency_id != rc.currency_id
-              AND ap.x_bkp_force_amount_company_currency IS NOT NULL
-              AND ap.x_bkp_force_amount_company_currency != 0
+              AND ap.force_amount_company_currency IS NOT NULL
+              AND ap.force_amount_company_currency != 0
               AND ap.amount IS NOT NULL
               AND ap.amount != 0;
         """)
@@ -101,8 +88,8 @@ def migrate(cr, version):
           AND ap.x_bkp_migrated = TRUE
           AND ap.currency_id != rc.currency_id
           AND (NOT %(has_bkp_force)s
-               OR ap.x_bkp_force_amount_company_currency IS NULL
-               OR ap.x_bkp_force_amount_company_currency = 0);
+               OR ap.force_amount_company_currency IS NULL
+               OR ap.force_amount_company_currency = 0);
     """
         % {"has_bkp_force": has_bkp_force}
     )
@@ -119,10 +106,10 @@ def migrate(cr, version):
     if has_bkp_counterpart:
         cr.execute("""
             UPDATE account_payment
-            SET counterpart_rate = 1.0 / x_bkp_counterpart_exchange_rate
+            SET counterpart_rate = 1.0 / counterpart_exchange_rate
             WHERE x_bkp_migrated = TRUE
-              AND x_bkp_counterpart_exchange_rate IS NOT NULL
-              AND x_bkp_counterpart_exchange_rate != 0;
+              AND counterpart_exchange_rate IS NOT NULL
+              AND counterpart_exchange_rate != 0;
         """)
         _logger.info(
             "account_payment_pro: [2] counterpart_rate from backup (%s rows)",
@@ -161,29 +148,14 @@ def migrate(cr, version):
     # ══════════════════════════════════════════════════════════════════════════
     # PASO 5: counterpart_rate para registros recién poblados
     # ══════════════════════════════════════════════════════════════════════════
-    # Registros que no tenían counterpart_exchange_rate (x_bkp NULL/0) pero
+    # Registros que no tenían counterpart_exchange_rate (NULL/0) pero
     # ahora tienen counterpart_currency_id poblado por el paso 4.
-    # counterpart_rate sigue con el default 1.0; corregirlo según B1 vs A vs C.
-
-    # 5a) B1 = A → counterpart_rate = 1.0
-    cr.execute("""
-        UPDATE account_payment ap
-        SET counterpart_rate = 1.0
-        WHERE ap.x_bkp_migrated = TRUE
-          AND (ap.counterpart_rate IS NULL OR ap.counterpart_rate = 0)
-          AND ap.counterpart_currency_id IS NOT NULL
-          AND ap.counterpart_currency_id = ap.currency_id;
-    """)
-    _logger.info(
-        "account_payment_pro: [5a] counterpart_rate = 1.0 for B1=A (%s rows)",
-        cr.rowcount,
-    )
+    # counterpart_rate sigue con el valor inicial 1.0, que ya es el correcto
+    # para B1 = A; corregirlo para B1 = C y B1 ≠ A ≠ C.
 
     # 5b) B1 = C y A ≠ C → counterpart_rate = 1/accounting_rate (= C/A)
     bkp_null_condition = (
-        "(ap.x_bkp_counterpart_exchange_rate IS NULL OR ap.x_bkp_counterpart_exchange_rate = 0)"
-        if has_bkp_counterpart
-        else "TRUE"
+        "(ap.counterpart_exchange_rate IS NULL OR ap.counterpart_exchange_rate = 0)" if has_bkp_counterpart else "TRUE"
     )
     cr.execute(  # pylint: disable=sql-injection
         """
