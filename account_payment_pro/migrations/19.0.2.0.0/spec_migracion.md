@@ -2,12 +2,19 @@
 
 ## Estrategia de scripts
 
-- **Pre-migrate**: solo backup de columnas originales (`x_bkp_*`), creación de columnas
-  nuevas con defaults seguros para que el ORM no encole recomputes masivos, y marcado
-  de todas las filas existentes con un sentinel `x_bkp_migrated = TRUE`.
+- **Pre-migrate**: no reescribe `account_payment`. Las columnas nuevas se crean con
+  `DEFAULT` y se les saca enseguida (en PostgreSQL 11+ eso no reescribe la tabla):
+  `x_bkp_migrated = TRUE`, `accounting_rate` y `counterpart_rate` en 1.0,
+  `write_off_amount` y `unreconciled_amount` en 0. `counterpart_currency_amount` se crea
+  vacía. Así el ORM no encola recomputes masivos.
+- **Respaldos**: `write_off_amount` y `unreconciled_amount` se renombran a
+  `x_bkp_write_off_amount` y `x_bkp_unreconciled_amount` antes de crear las nuevas, sin
+  copias. `counterpart_exchange_rate` y `force_amount_company_currency` ya no son campos en
+  la 19: quedan en la tabla y sirven como respaldo.
 - **Post-migrate**: toda la lógica de transformación de valores. Cada UPDATE filtra por
   `x_bkp_migrated = TRUE` para que **pagos creados después de la migración nunca sean
-  tocados**, incluso si el post se re-ejecuta. Lectura siempre desde `x_bkp_*` (inmutables).
+  tocados**, incluso si el post se re-ejecuta. Lectura siempre desde los respaldos, que no se
+  modifican.
 - **Motivo**: facilita auditoría, re-ejecución ante bugs, y aísla los pagos nuevos.
 
 ---
@@ -120,10 +127,10 @@ Todos los pasos filtran por `x_bkp_migrated = TRUE` (sentinel del pre-migrate).
 
 | Paso | Campo | Acción |
 |------|-------|--------|
-| 1a | `accounting_rate` | A == C → 1.0 |
-| 1b | `accounting_rate` | A ≠ C con force → `amount / x_bkp_force` |
+| 1a | `accounting_rate` | A == C → 1.0 (valor inicial del pre-migrate, sin UPDATE) |
+| 1b | `accounting_rate` | A ≠ C con force → `amount / force_amount_company_currency` |
 | 1c | `accounting_rate` | A ≠ C sin force → tasa histórica de `res_currency_rate` |
-| 2 | `counterpart_rate` | Restaurar `1 / x_bkp_counterpart_exchange_rate` (caso a) |
+| 2 | `counterpart_rate` | Restaurar `1 / counterpart_exchange_rate` (caso a) |
 | 3 | `counterpart_currency_id` + `counterpart_rate` | Fix caso (b): A≠C con counterpart definida → B1=A, rate=1 |
 | 4.1–4.4 | `counterpart_currency_id` | Poblar NULLs según lógica del compute |
 | 5b | `counterpart_rate` | B1 = C recién poblado → `1/accounting_rate` |
@@ -425,8 +432,8 @@ WHERE x_bkp_migrated IS NULL;
 --    (debe dar 0)
 SELECT COUNT(*) FROM account_payment
 WHERE x_bkp_migrated IS NULL
-  AND (x_bkp_counterpart_exchange_rate IS NOT NULL
-       OR x_bkp_force_amount_company_currency IS NOT NULL
+  AND (counterpart_exchange_rate IS NOT NULL
+       OR force_amount_company_currency IS NOT NULL
        OR x_bkp_write_off_amount IS NOT NULL
        OR x_bkp_unreconciled_amount IS NOT NULL);
 
@@ -444,12 +451,12 @@ afectan al ORM):
 | Columna | Para qué se usa post-migración |
 |---|---|
 | `x_bkp_migrated` | Sentinel de exclusión de pagos nuevos |
-| `x_bkp_counterpart_exchange_rate` | Source para fix re-runs de `counterpart_rate` |
-| `x_bkp_force_amount_company_currency` | Source para fix re-runs de `accounting_rate` |
+| `counterpart_exchange_rate` | Source para fix re-runs de `counterpart_rate` |
+| `force_amount_company_currency` | Source para fix re-runs de `accounting_rate` |
 | `x_bkp_write_off_amount` | Source para re-runs del recompute de `write_off_amount` |
 | `x_bkp_unreconciled_amount` | Source para re-runs del recompute de `unreconciled_amount` |
 
 Quedan indefinidamente. Si en el futuro se decide eliminarlas (limpieza tras un
-período de gracia), un script `ALTER TABLE account_payment DROP COLUMN x_bkp_*`
+período de gracia), un script `ALTER TABLE account_payment DROP COLUMN` sobre estas columnas
 es suficiente. **No conviene removerlas mientras siga existiendo la posibilidad
 de necesitar un fix-script adicional.**
