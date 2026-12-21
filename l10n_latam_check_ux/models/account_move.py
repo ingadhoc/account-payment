@@ -2,6 +2,8 @@ from odoo import _, api, models
 from odoo.exceptions import UserError
 from odoo.tools import formatLang
 
+from .res_partner import ADD_ENDORSED_CHECK_CREDIT_PARAM
+
 
 class AccountMove(models.Model):
     _inherit = "account.move"
@@ -71,11 +73,9 @@ class AccountMove(models.Model):
     def _add_checks_credit_warning_line(self, message, checks_amount, company):
         if not message or not checks_amount:
             return message
-        return (
-            message
-            + "\n"
-            + _(
-                "Includes third party checks on hand: %(amount)s",
-                amount=formatLang(self.env, checks_amount, currency_obj=company.currency_id),
-            )
-        )
+        amount = formatLang(self.env, checks_amount, currency_obj=company.currency_id)
+        if self.env["ir.config_parameter"].sudo().get_param(ADD_ENDORSED_CHECK_CREDIT_PARAM):
+            line = _("Includes third party checks on hand and endorsed: %(amount)s", amount=amount)
+        else:
+            line = _("Includes third party checks on hand: %(amount)s", amount=amount)
+        return message + "\n" + line
