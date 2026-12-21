@@ -175,6 +175,12 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
+msgid "Check '%(check)s' is already in the journal '%(journal)s'."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/account_check_reject_wizard.py:0
 msgid ""
 "Check '%s' cannot be rejected. Only third-party checks in valid states can "
 "be rejected."
