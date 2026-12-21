@@ -492,47 +492,15 @@ class l10nLatamAccountPaymentCheck(models.Model):
             if account and not account.reconcile:
                 rec.issue_state = "debited"
 
-    @api.depends(
-        "payment_method_line_id",
-        "payment_id.state",
-        "operation_ids.state",
-        "operation_ids.payment_method_line_id",
-        "current_journal_id",
-        "original_journal_id",
-        "check_state",
-    )
+    @api.depends("payment_method_line_id", "payment_id.state", "check_state")
     def _compute_can_reject(self):
         for rec in self:
-            if rec.payment_method_code != "new_third_party_checks" or rec.payment_id.state in ("draft", "cancel"):
-                rec.can_reject = False
-                continue
-
-            # Already returned to customer (rejection already processed).
-            # We include both return_third_party_checks and out_third_party_checks because
-            # some journals might not have the specific "return" method configured.
-            if any(
-                op.state == "posted"
-                and op.payment_type == "outbound"
-                and op.partner_type == "customer"
-                and op.payment_method_code in ("return_third_party_checks", "out_third_party_checks")
-                for op in rec.operation_ids
-            ):
-                rec.can_reject = False
-                continue
-
-            last_op = rec._get_last_operation()
-            if not last_op:
-                rec.can_reject = False
-                continue
-
-            # Case A: endorsed to a vendor (last outbound op with out_third_party_checks)
-            endorsed = last_op.payment_method_code == "out_third_party_checks"
-            # Case B: deposited/transferred to another journal (check is in a different journal than original)
-            deposited = rec.current_journal_id != rec.original_journal_id
-            # Case C: still in portfolio, it goes straight to the rejected checks journal (task 78297)
-            on_hand = rec.check_state == "on_hand"
-
-            rec.can_reject = endorsed or deposited or on_hand
+            # check_state already tells a return to the customer from an endorsement, and a deposit from a return
+            rec.can_reject = (
+                rec.payment_method_code == "new_third_party_checks"
+                and rec.payment_id.state not in ("draft", "canceled")
+                and rec.check_state in CHECK_ACTION_STATES["reject"]
+            )
 
     # ------------------------------------------------------------------
     # List actions: each one is offered only for the states of the matrix
