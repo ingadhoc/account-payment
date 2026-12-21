@@ -10,6 +10,8 @@ single grouped line. Everything asserted here is what a relocation of that
 patch into our modules must keep working. Part of the harness of task 70884.
 """
 
+from datetime import timedelta
+
 from odoo import Command
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
@@ -243,6 +245,49 @@ class TestThirdPartyChecksRejection(LatamCheckCommon):
             active_model="l10n_latam.check", active_ids=check.ids
         ).create({"date": self.today, "rejected_journal_id": self.rejected_journal.id}).action_confirm()
         self.assertEqual(self.partner._get_on_hand_checks_credit(self.company), 0.0, "Rejected: the customer owes it")
+
+    def _endorsed_checks_credit(self, payment_date, number, endorsed_setting=True):
+        """Credit of the checks of the partner after endorsing a new one, with ``payment_date``, to a vendor."""
+        params = self.env["ir.config_parameter"].sudo()
+        params.set_param("l10n_latam_check_ux.add_check_credit", True)
+        params.set_param("l10n_latam_check_ux.add_endorsed_check_credit", endorsed_setting)
+        payment = self._receive_third_party_checks([55], numbers=[number])
+        payment.l10n_latam_new_check_ids.payment_date = payment_date
+        payment.action_post()
+        self._deliver_third_party_checks(payment.l10n_latam_new_check_ids).action_post()
+        self.env.invalidate_all()
+        return self.partner._get_on_hand_checks_credit(self.company)
+
+    def test_endorsed_check_credit_setting_off(self):
+        """By default an endorsed check does not add up, as before."""
+        self.assertEqual(self._endorsed_checks_credit(self.today, "00015001", endorsed_setting=False), 0.0)
+
+    def test_endorsed_check_credit_future_payment_date(self):
+        """With the setting on, an endorsed check adds up while its payment date is still to come."""
+        self.assertEqual(self._endorsed_checks_credit(self.today + timedelta(days=10), "00015002"), 55.0)
+
+    def test_endorsed_check_credit_term(self):
+        """An endorsed check adds up until 30 days after its payment date, and not one day more."""
+        self.assertEqual(self._endorsed_checks_credit(self.today - timedelta(days=30), "00015003"), 55.0)
+        self.assertEqual(
+            self._endorsed_checks_credit(self.today - timedelta(days=31), "00015004"),
+            55.0,
+            "A check past the term adds nothing to the one still within it",
+        )
+
+    def test_endorsed_check_returned_to_the_customer_is_not_counted(self):
+        """A rejected check goes back to the customer, who owes it again: it is not an endorsed one."""
+        self.env["ir.config_parameter"].sudo().set_param("l10n_latam_check_ux.add_endorsed_check_credit", True)
+        payment = self._receive_third_party_checks([55])
+        payment.action_post()
+        check = payment.l10n_latam_new_check_ids
+        self._deliver_third_party_checks(check).action_post()
+        self.env["account.check.reject.wizard"].with_context(
+            active_model="l10n_latam.check", active_ids=check.ids
+        ).create({"date": self.today, "rejected_journal_id": self.rejected_journal.id}).action_confirm()
+        self.env["ir.config_parameter"].sudo().set_param("l10n_latam_check_ux.add_check_credit", True)
+        self.env.invalidate_all()
+        self.assertEqual(self.partner._get_on_hand_checks_credit(self.company), 0.0)
 
 
 @tagged("post_install", "-at_install")

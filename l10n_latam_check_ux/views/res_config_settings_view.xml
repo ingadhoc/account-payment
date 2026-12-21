@@ -11,6 +11,11 @@
                          help="Add the third party checks on hand to the amount due when checking the credit limit">
                     <field name="l10n_latam_check_add_credit"/>
                 </setting>
+                <setting id="l10n_latam_check_add_endorsed_credit"
+                         invisible="not account_use_credit_limit or not l10n_latam_check_add_credit"
+                         help="Add to the credit taken the third party checks handed over to vendors, up to 30 days after their payment date">
+                    <field name="l10n_latam_check_add_endorsed_credit"/>
+                </setting>
             </xpath>
         </field>
     </record>
