@@ -104,6 +104,11 @@ class AccountCheckRejectWizard(models.TransientModel):
             )
 
         for check in checks:
+            if check.current_journal_id == self.rejected_journal_id:
+                raise UserError(
+                    _("Check '%(check)s' is already in the journal '%(journal)s'.")
+                    % {"check": check.name, "journal": self.rejected_journal_id.display_name}
+                )
             last_operation = check._get_last_operation()
             if (
                 check.payment_method_code != "new_third_party_checks"
