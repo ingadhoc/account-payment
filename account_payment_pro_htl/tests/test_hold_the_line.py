@@ -5,6 +5,8 @@ from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.addons.l10n_ar.tests.common import TestArCommon
 from odoo.tests import Form, tagged
 
+WITHHOLDING_PAYMENT = "odoo.addons.account_payment_pro_withholding.models.account_payment.AccountPayment"
+
 
 class HoldTheLineMixin:
     @classmethod
@@ -141,7 +143,7 @@ class TestHoldTheLineChecks(HoldTheLineMixin, TestArCommon):
             .with_context(htl_hold_amount=hold)
             .new({"currency_id": self.company.currency_id.id, **vals})
         )
-        parent = "odoo.addons.l10n_ar_tax.models.account_payment.AccountPayment._follow_selected_debt"
+        parent = f"{WITHHOLDING_PAYMENT}._follow_selected_debt"
         with patch(parent, autospec=True) as standard:
             payment._follow_selected_debt()
         return standard.call_args.args[0]
@@ -168,7 +170,7 @@ class TestHoldTheLineChecks(HoldTheLineMixin, TestArCommon):
                 }
             )
         )
-        parent = "odoo.addons.l10n_ar_tax.models.account_payment.AccountPayment._follow_selected_debt"
+        parent = f"{WITHHOLDING_PAYMENT}._follow_selected_debt"
         with patch(parent, autospec=True) as standard:
             payment._onchange_partner_id_follow_debt()
         self.assertTrue(standard.call_args.args[0])

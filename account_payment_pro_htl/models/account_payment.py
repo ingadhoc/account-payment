@@ -22,15 +22,15 @@ class AccountPayment(models.Model):
         )
 
     def _follow_selected_debt(self):
-        """EXTENDS l10n_ar_tax: when the withholdings change in a vendor payment, the amount loaded by the
-        user stays."""
+        """EXTENDS account_payment_pro_withholding: when the withholdings change in a vendor payment, the
+        amount loaded by the user stays."""
         return super(AccountPayment, self._htl_follows_debt())._follow_selected_debt()
 
     @api.onchange("partner_id")
     def _onchange_partner_id_follow_debt(self):
-        """EXTENDS l10n_ar_tax: a new partner brings a new debt and the amount follows it, in a vendor
-        payment as well, so the hold is lifted for it. Customer payments are not covered by the standard.
-        Unsaved payments are left to the standard."""
+        """EXTENDS account_payment_pro_withholding: a new partner brings a new debt and the amount follows it,
+        in a vendor payment as well, so the hold is lifted for it. Customer payments are not covered by the
+        standard. Unsaved payments are left to the standard."""
         super(AccountPayment, self.with_context(htl_hold_amount=False))._onchange_partner_id_follow_debt()
         if not self.env.context.get("htl_hold_amount"):
             return

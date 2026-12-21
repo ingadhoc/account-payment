@@ -10,6 +10,7 @@
     "license": "AGPL-3",
     "depends": [
         "account_payment_pro",
+        "account_payment_pro_withholding",
         "l10n_ar_tax",
     ],
     "data": [

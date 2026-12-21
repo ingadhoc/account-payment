@@ -46,8 +46,9 @@ Installation
 
 To install this module, you need to:
 
-#. Check that the module ``l10n_ar_tax`` is installed in the database. This module
-   depends on it and, if it is missing, the installation will also install it.
+#. Check that the modules ``account_payment_pro_withholding`` and ``l10n_ar_tax`` are
+   installed in the database. This module depends on them and, if any is missing, the
+   installation will also install it.
 #. Install it from Apps. It is not auto-installed.
 
 **Important:** the module applies to the whole database and to all its companies;
