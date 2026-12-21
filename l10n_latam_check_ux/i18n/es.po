@@ -129,6 +129,26 @@ msgstr ""
 "el límite de crédito. Aplica a todas las compañías de la base de datos."
 
 #. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.res_config_settings_view_form
+msgid ""
+"Add to the credit taken the third party checks handed over to vendors, up to "
+"30 days after their payment date"
+msgstr ""
+"Suma al crédito tomado los cheques de terceros entregados a proveedores "
+"hasta 30 días después de su fecha de pago"
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_res_config_settings__l10n_latam_check_add_endorsed_credit
+msgid ""
+"Adds to the credit taken the third party checks handed over to vendors, up "
+"to 30 days after their payment date, the legal term to present them for "
+"collection. After that term they stop adding up."
+msgstr ""
+"Suma al crédito tomado los cheques de terceros entregados a proveedores "
+"hasta 30 días después de su fecha de pago, el plazo legal para presentarlos "
+"al cobro. Pasado ese plazo dejan de sumar."
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_journal__check_add_debit_button
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__check_add_debit_button
 msgid "Agregar botón de débito"
@@ -383,6 +403,11 @@ msgid "Empresa"
 msgstr "Empresa"
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_res_partner__l10n_latam_check_credit_exempt
+msgid "Exclude Third Party Checks from Credit"
+msgstr "Excluir cheques de terceros del crédito"
+
+#. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.checks_to_date
 msgid "Fecha contable"
 msgstr "Fecha contable"
@@ -438,9 +463,20 @@ msgstr ""
 "transferencia interna."
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_res_config_settings__l10n_latam_check_add_endorsed_credit
+msgid "Include Endorsed Third Party Checks"
+msgstr "Incluir cheques de terceros endosados"
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_res_config_settings__l10n_latam_check_add_credit
 msgid "Include Third Party Checks on Hand"
 msgstr "Incluir cheques de terceros en cartera"
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_move.py:0
+msgid "Includes third party checks on hand and endorsed: %(amount)s"
+msgstr "Incluye cheques de terceros en cartera y endosados: %(amount)s"
 
 #. module: l10n_latam_check_ux
 #. odoo-python
@@ -685,6 +721,15 @@ msgid ""
 "Party Check' or 'Third Party Check (out)' to return the rejected check to "
 "the customer and generate the debt."
 msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_res_partner__l10n_latam_check_credit_exempt
+msgid ""
+"The third party checks of this contact are not added to its credit taken, "
+"even when the global setting to include them is on."
+msgstr ""
+"Los cheques de terceros de este contacto no se suman a su crédito tomado, "
+"aunque esté prendido el ajuste global para incluirlos."
 
 #. module: l10n_latam_check_ux
 #. odoo-python
