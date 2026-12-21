@@ -83,6 +83,7 @@ def migrate(cr, version):
     # 1c) Moneda diferente sin force → tasa histórica desde res_currency_rate
     # _get_conversion_rate(C, A) = A_rate / C_rate.
     # C_rate es siempre 1.0 para la moneda de la compañía, así que = A_rate.
+    # Also withholding only payments (force with amount 0), that 1b cannot compute.
     cr.execute(  # pylint: disable=sql-injection
         """
         UPDATE account_payment ap
@@ -102,7 +103,9 @@ def migrate(cr, version):
           AND ap.currency_id != rc.currency_id
           AND (NOT %(has_bkp_force)s
                OR ap.x_bkp_force_amount_company_currency IS NULL
-               OR ap.x_bkp_force_amount_company_currency = 0);
+               OR ap.x_bkp_force_amount_company_currency = 0
+               OR ap.amount IS NULL
+               OR ap.amount = 0);
     """
         % {"has_bkp_force": has_bkp_force}
     )
