@@ -476,6 +476,22 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
         self._create_third_party_check(self.third_party_check_journal, "UX-CREDIT-0030", partner=contact)
         self.assertEqual(self._checks_credit(), 100.0)
 
+    def test_check_credit_exempt_contact(self):
+        """A contact flagged as exempt keeps its checks out of the credit taken; the others still add up.
+
+        The flag is read on the commercial partner, so it also covers the checks of its contacts.
+        """
+        self._set_check_credit(True)
+        contact = self.env["res.partner"].create({"name": "Contact", "parent_id": self.partner_a.id})
+        self._create_third_party_check(self.third_party_check_journal, "UX-CREDIT-0050", partner=contact)
+        self._create_third_party_check(self.third_party_check_journal, "UX-CREDIT-0051", partner=self.partner_b)
+        self.assertEqual(self._checks_credit(), 100.0)
+
+        self.partner_a.l10n_latam_check_credit_exempt = True
+        self.assertEqual(self._checks_credit(), 0.0)
+        self.assertEqual(self._checks_credit(contact), 0.0, "The contact follows its commercial partner")
+        self.assertEqual(self._checks_credit(self.partner_b), 100.0, "Other partners are not affected")
+
     def test_check_credit_in_foreign_currency(self):
         """A check in another currency (e.g. USD checks) is converted to the company currency."""
         self._set_check_credit(True)

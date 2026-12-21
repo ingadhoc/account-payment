@@ -513,6 +513,21 @@ msgid ""
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.res_config_settings_view_form
+msgid ""
+"Add to the credit taken the third party checks handed over to vendors, up to "
+"30 days after their payment date"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_res_config_settings__l10n_latam_check_add_endorsed_credit
+msgid ""
+"Adds to the credit taken the third party checks handed over to vendors, up "
+"to 30 days after their payment date, the legal term to present them for "
+"collection. After that term they stop adding up."
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/account_payment_check_edit_wizard.py:0
 msgid "After"
@@ -1115,6 +1130,11 @@ msgid "Expired in Portfolio"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_res_partner__l10n_latam_check_credit_exempt
+msgid "Exclude Third Party Checks from Credit"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.checks_to_date
 msgid "Fecha contable"
 msgstr ""
@@ -1219,8 +1239,19 @@ msgid "In the Return Receipt"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_res_config_settings__l10n_latam_check_add_endorsed_credit
+msgid "Include Endorsed Third Party Checks"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_res_config_settings__l10n_latam_check_add_credit
 msgid "Include Third Party Checks on Hand"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/models/account_move.py:0
+msgid "Includes third party checks on hand and endorsed: %(amount)s"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1968,6 +1999,13 @@ msgid ""
 "Third party checks sitting in this journal are shown as rejected, and the "
 "journal is proposed when rejecting checks. The system cannot tell which "
 "journal holds the rejected checks, so it is flagged here."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,help:l10n_latam_check_ux.field_res_partner__l10n_latam_check_credit_exempt
+msgid ""
+"The third party checks of this contact are not added to its credit taken, "
+"even when the global setting to include them is on."
 msgstr ""
 
 #. module: l10n_latam_check_ux

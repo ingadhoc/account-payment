@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_partner_inherit_view_form" model="ir.ui.view">
+        <field name="name">res.partner.inherit.view.form.l10n_latam_check_ux</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="account.view_partner_property_form"/>
+        <field name="arch" type="xml">
+            <field name="credit" position="after">
+                <field name="l10n_latam_check_credit_exempt"/>
+            </field>
+        </field>
+    </record>
+</odoo>
