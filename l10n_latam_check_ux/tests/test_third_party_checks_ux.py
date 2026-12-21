@@ -192,6 +192,117 @@ class TestThirdPartyChecksDeposit(LatamCheckCommon):
 class TestThirdPartyChecksRejection(LatamCheckCommon):
     """Rejection of an endorsed / deposited third party check."""
 
+    def _receive_check(self, number):
+        payment = self._receive_third_party_checks([100], numbers=[number])
+        payment.action_post()
+        return payment.l10n_latam_new_check_ids
+
+    def _transfer(self, checks, destination):
+        payments = (
+            self.env["l10n_latam.payment.mass.transfer"]
+            .with_context(active_model="l10n_latam.check", active_ids=checks.ids)
+            .create({"destination_journal_id": destination.id, "payment_date": self.today})
+            ._create_payments()
+        )
+        checks.invalidate_recordset()
+        return payments
+
+    def _return_to_customer(self, check, method_code):
+        journal = check.current_journal_id
+        payment = self.env["account.payment"].create(
+            {
+                "payment_type": "outbound",
+                "partner_type": "customer",
+                "partner_id": self.partner.id,
+                "journal_id": journal.id,
+                "company_id": self.company.id,
+                "date": self.today,
+                "payment_method_line_id": self._get_method_line(journal, method_code).id,
+                "l10n_latam_move_check_ids": [Command.set(check.ids)],
+            }
+        )
+        payment.action_post()
+        check.invalidate_recordset()
+        return payment
+
+    def _reject_wizard(self, check, journal=None):
+        return (
+            self.env["account.check.reject.wizard"]
+            .with_context(active_model="l10n_latam.check", active_ids=check.ids)
+            .create({"date": self.today, "rejected_journal_id": (journal or self.rejected_journal).id})
+        )
+
+    def test_returned_check_cannot_be_rejected(self):
+        """A check already returned to the customer is out of our hands and its debt is already back: rejecting it
+        again would charge the customer twice. Some journals return with the "return" method, others with "out"."""
+        self._add_method_line(
+            self.third_party_journal,
+            self.return_third_party_method,
+            "Return Third Party Checks",
+            self.third_party_account,
+        )
+        for number, method_code in (
+            ("00013101", "return_third_party_checks"),
+            ("00013102", "out_third_party_checks"),
+        ):
+            with self.subTest(method_code=method_code):
+                check = self._receive_check(number)
+                self._return_to_customer(check, method_code)
+                self.assertFalse(check.current_journal_id)
+                self.assertFalse(check.can_reject)
+                with self.assertRaises(UserError):
+                    self._reject_wizard(check)
+
+    def test_deposited_check_is_rejected_only_once(self):
+        """A deposited check can be rejected; once the rejection returns it to the customer, it can not be
+        rejected again. The deposit is an outbound internal transfer to the bank, which must not read as a
+        return to the customer."""
+        check = self._receive_check("00013103")
+        self._transfer(check, self.bank_journal)
+        self.assertEqual(check.current_journal_id, self.bank_journal)
+        self.assertTrue(check.can_reject)
+
+        self._reject_wizard(check).action_confirm()
+        check.invalidate_recordset()
+        self.assertFalse(check.can_reject)
+        with self.assertRaises(UserError):
+            self._reject_wizard(check)
+
+    def test_endorsed_check_is_rejected_only_once(self):
+        check = self._receive_check("00013104")
+        self._deliver_third_party_checks(check).action_post()
+        self.assertTrue(check.can_reject)
+
+        self._reject_wizard(check).action_confirm()
+        check.invalidate_recordset()
+        self.assertFalse(check.can_reject)
+
+    def test_protested_check(self):
+        """A check moved from the bank to the rejected checks journal by hand (protested) can still be rejected
+        to another journal, but not to the one it is already in."""
+        check = self._receive_check("00013105")
+        self._transfer(check, self.bank_journal)
+        self._transfer(check, self.rejected_journal)
+        self.assertEqual(check.current_journal_id, self.rejected_journal)
+        self.assertTrue(check.can_reject)
+
+        with self.assertRaisesRegex(UserError, "already in the journal"):
+            self._reject_wizard(check).action_confirm()
+
+        other_rejected_journal = self._create_third_party_journal("Test Rejected Checks 2", "TRJC2")
+        self._reject_wizard(check, other_rejected_journal).action_confirm()
+        check.invalidate_recordset()
+        self.assertFalse(check.current_journal_id)
+        self.assertFalse(check.can_reject)
+
+    def test_check_of_a_canceled_payment_cannot_be_rejected(self):
+        payment = self._receive_third_party_checks([100], numbers=["00013106"])
+        payment.action_post()
+        check = payment.l10n_latam_new_check_ids
+        payment.action_draft()
+        payment.action_cancel()
+        self.assertFalse(check.can_reject)
+
     def test_endorsed_check_rejection(self):
         """Rechazo de un cheque endosado: se recupera del proveedor, se devuelve
         al cliente (reabriendo la deuda) y todos los asientos balancean."""

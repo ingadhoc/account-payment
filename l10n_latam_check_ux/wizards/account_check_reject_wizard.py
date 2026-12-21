@@ -165,12 +165,21 @@ class AccountCheckRejectWizard(models.TransientModel):
             )
 
         for check in checks:
+<<<<<<< 7d838c105511a09541143221c2c34557159f9c67
             # a check in portfolio is transferred from its journal: the rejected checks journal has to be another one
             if check.current_journal_id == self.rejected_journal_id:
                 raise UserError(
                     _("Check '%(check)s' is already in the journal '%(journal)s'.")
                     % {"check": check.name, "journal": self.rejected_journal_id.display_name}
                 )
+||||||| 5ccce7c66631276c2339a9f73bcecda8f8fe0550
+=======
+            if check.current_journal_id == self.rejected_journal_id:
+                raise UserError(
+                    _("Check '%(check)s' is already in the journal '%(journal)s'.")
+                    % {"check": check.name, "journal": self.rejected_journal_id.display_name}
+                )
+>>>>>>> 89e34268a7ffa156f5a5cd4eaaa9ce9db74e472e
             last_operation = check._get_last_operation()
             if (
                 check.payment_method_code != "new_third_party_checks"

@@ -497,26 +497,14 @@ class l10nLatamAccountPaymentCheck(models.Model):
         "payment_id.state",
         "operation_ids.state",
         "operation_ids.payment_method_line_id",
+        "operation_ids.partner_type",
         "current_journal_id",
         "original_journal_id",
         "check_state",
     )
     def _compute_can_reject(self):
         for rec in self:
-            if rec.payment_method_code != "new_third_party_checks" or rec.payment_id.state in ("draft", "cancel"):
-                rec.can_reject = False
-                continue
-
-            # Already returned to customer (rejection already processed).
-            # We include both return_third_party_checks and out_third_party_checks because
-            # some journals might not have the specific "return" method configured.
-            if any(
-                op.state == "posted"
-                and op.payment_type == "outbound"
-                and op.partner_type == "customer"
-                and op.payment_method_code in ("return_third_party_checks", "out_third_party_checks")
-                for op in rec.operation_ids
-            ):
+            if rec.payment_method_code != "new_third_party_checks" or rec.payment_id.state in ("draft", "canceled"):
                 rec.can_reject = False
                 continue
 
@@ -525,13 +513,28 @@ class l10nLatamAccountPaymentCheck(models.Model):
                 rec.can_reject = False
                 continue
 
+<<<<<<< 7d838c105511a09541143221c2c34557159f9c67
             # Case A: endorsed to a vendor (last outbound op with out_third_party_checks)
             endorsed = last_op.payment_method_code == "out_third_party_checks"
             # Case B: deposited/transferred to another journal (check is in a different journal than original)
             deposited = rec.current_journal_id != rec.original_journal_id
             # Case C: still in portfolio, it goes straight to the rejected checks journal (task 78297)
             on_hand = rec.check_state == "on_hand"
+||||||| 5ccce7c66631276c2339a9f73bcecda8f8fe0550
+            # Case A: endorsed to a vendor (last outbound op with out_third_party_checks)
+            endorsed = last_op.payment_method_code == "out_third_party_checks"
+            # Case B: deposited/transferred to another journal (check is in a different journal than original)
+            deposited = rec.current_journal_id != rec.original_journal_id
+=======
+            if last_op.payment_type == "outbound":
+                # Case A: endorsed to a vendor. An outbound to a customer means the check was
+                # already returned (with the "return" or the "out" method, whichever the journal has).
+                # An internal transfer is always followed by its inbound pair, so it is never the last one.
+                rec.can_reject = last_op.partner_type == "supplier" and not last_op.is_internal_transfer
+                continue
+>>>>>>> 89e34268a7ffa156f5a5cd4eaaa9ce9db74e472e
 
+<<<<<<< 7d838c105511a09541143221c2c34557159f9c67
             rec.can_reject = endorsed or deposited or on_hand
 
     # ------------------------------------------------------------------
@@ -814,3 +817,9 @@ class l10nLatamAccountPaymentCheck(models.Model):
         action = self.env["ir.actions.act_window"]._for_xml_id("account.action_account_journal_form")
         action["domain"] = [("type", "in", ("bank", "cash")), ("company_id", "in", company_ids)]
         return action
+||||||| 5ccce7c66631276c2339a9f73bcecda8f8fe0550
+            rec.can_reject = endorsed or deposited
+=======
+            # Case B: deposited/transferred to another journal (check is in a different journal than original)
+            rec.can_reject = bool(rec.current_journal_id) and rec.current_journal_id != rec.original_journal_id
+>>>>>>> 89e34268a7ffa156f5a5cd4eaaa9ce9db74e472e
