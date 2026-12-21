@@ -278,18 +278,8 @@ class TestThirdPartyCheckLifecycle(LatamCheckCommon):
         depositado deja un apunte conciliable contra el banco). FCP-R13-E4
         (líneas del depósito, cheques de terceros) ya está cubierto por
         ``test_deposit_to_bank`` en ``test_third_party_checks_ux.py`` — no
-        se repite acá.
-
-        Escenario declarado y NO implementado: el control positivo de que un
-        cheque ya devuelto al cliente no se puede volver a rechazar
-        (``can_reject`` debería quedar en ``False``). ``_compute_can_reject``
-        compara ``op.state == "posted"``, pero ``account.payment.state``
-        nunca vale eso (sus valores son draft/in_process/paid/canceled/
-        rejected) — la guarda no dispara nunca y el cheque queda rechazable
-        dos veces. Es un bug de producto, no de este test: escribir
-        ``assertTrue(check.can_reject)`` acá blindaría el bug como si fuera
-        el comportamiento esperado. Se retoma cuando se corrija
-        ``l10n_latam_check_ux/models/l10n_latam_check.py:106-110``.
+        se repite acá. Que un cheque ya devuelto no se pueda volver a rechazar
+        lo cubre ``TestThirdPartyChecksRejection``.
         """
         income = self._create_account("TCHKINC", "Test Check Income", "income")
         invoice = self.env["account.move"].create(
