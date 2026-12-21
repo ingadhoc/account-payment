@@ -5,6 +5,7 @@
 """Check state, the list actions offered by state and the checks dashboard (task 80427)."""
 
 from lxml import etree
+from odoo import Command
 from odoo.addons.l10n_latam_check_ux.models.l10n_latam_check import CHECK_ACTION_STATES
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
@@ -217,6 +218,53 @@ class TestCheckStateActions(LatamCheckCommon):
         self.assertEqual(returned.check_state, "returned")
         with self.assertRaisesRegex(UserError, "00080062"):
             returned.action_check_reject()
+
+    def test_reject_button_follows_the_check_state(self):
+        """The reject button of the check form is offered for the same states as the list action. A check returned
+        to the customer by hand, without the wizard, can not be rejected again: it would charge the customer twice."""
+        on_hand, deposited, endorsed, rejected, returned = self._receive(
+            [100.0] * 5, ["00080151", "00080152", "00080153", "00080154", "00080155"]
+        )
+        self._deposit(deposited)
+        self._endorse(endorsed)
+        self._reject(rejected, return_to_customer=False)
+        manual_return = self.env["account.payment"].create(
+            {
+                "payment_type": "outbound",
+                "partner_type": "customer",
+                "partner_id": self.partner.id,
+                "journal_id": self.third_party_journal.id,
+                "company_id": self.company.id,
+                "date": self.today,
+                "payment_method_line_id": self.out_third_party_line.id,
+                "l10n_latam_move_check_ids": [Command.set(returned.ids)],
+            }
+        )
+        manual_return.action_post()
+        returned.invalidate_recordset()
+
+        for check, state, can_reject in (
+            (on_hand, "on_hand", True),
+            (deposited, "deposited", True),
+            (endorsed, "endorsed", True),
+            (rejected, "rejected", False),
+            (returned, "returned", False),
+        ):
+            with self.subTest(state=state):
+                self.assertEqual(check.check_state, state)
+                self.assertEqual(check.can_reject, can_reject)
+
+        with self.subTest("rejected once, it can not be rejected again"):
+            self._reject(deposited)
+            self.assertEqual(deposited.check_state, "returned")
+            self.assertFalse(deposited.can_reject)
+
+        with self.subTest("check of a canceled payment"):
+            receipt = self._receive_third_party_checks([100.0], numbers=["00080156"])
+            receipt.action_post()
+            receipt.action_draft()
+            receipt.action_cancel()
+            self.assertFalse(receipt.l10n_latam_new_check_ids.can_reject)
 
     def test_reject_checks_in_portfolio(self):
         """A check in portfolio goes straight to the rejected checks journal, without the manual transfer (task 78297)."""
