@@ -107,6 +107,10 @@ class TestBundleTwoCurrencies(AccountInvariantsMixin, TransactionCase):
                 "vat": "20055361682",
             }
         )
+        # these tests are not about withholdings: a fiscal position without taxes keeps them out
+        cls.vendor.with_company(cls.company).property_account_position_id = cls.env["account.fiscal.position"].create(
+            {"name": "Test bundle without withholdings", "company_id": cls.company.id}
+        )
 
     def test_two_currencies_convert_once_without_spurious_exchange_difference(self):
         """Efectivo ARS $30.000 + banco USD 20 (a $1.000) sobre una deuda de $50.000:
