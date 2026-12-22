@@ -75,6 +75,10 @@ class TestBundleOverUnderPayment(AccountInvariantsMixin, TransactionCase):
                 "vat": "30710158270",
             }
         )
+        # these tests are not about withholdings: a fiscal position without taxes keeps them out
+        cls.vendor.with_company(cls.company).property_account_position_id = cls.env["account.fiscal.position"].create(
+            {"name": "Test bundle without withholdings", "company_id": cls.company.id}
+        )
 
     def _create_bill(self, amount, document_number):
         expense = self.env["account.account"].search(
