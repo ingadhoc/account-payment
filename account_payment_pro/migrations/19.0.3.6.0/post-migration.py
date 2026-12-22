@@ -14,8 +14,8 @@ OLD_AMOUNTS = [
     re.compile(r"format_amount\(\s*object\.payment_total\s*,\s*object\.currency_id\s*\)"),
     re.compile(
         r"format_amount\(\s*object\.payment_total\s*,\s*object\.company_id\.currency_id\s*\)"
-        r"\s+if\s+object\.company_id\.currency_id\s*==\s*object\.currency_id"
-        r"\s+else\s+format_amount\(\s*object\.amount\s*,\s*object\.currency_id\s*\)"
+        r"(?:\s|&#10;)+if(?:\s|&#10;)+object\.company_id\.currency_id\s*==\s*object\.currency_id"
+        r"(?:\s|&#10;)+else(?:\s|&#10;)+format_amount\(\s*object\.amount\s*,\s*object\.currency_id\s*\)"
     ),
 ]
 NEW_AMOUNT = (
