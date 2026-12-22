@@ -62,7 +62,7 @@ _RECOMPUTE_MADE_SEQUENCE_GAP = """
        SET made_sequence_gap = c.made_gap
       FROM computed c
      WHERE am.id = c.id
-       AND am.made_sequence_gap IS DISTINCT FROM c.made_gap
+       AND COALESCE(am.made_sequence_gap, FALSE) <> c.made_gap
 """
 
 
