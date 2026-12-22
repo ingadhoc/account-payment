@@ -267,6 +267,7 @@ class TestCheckOperationOrder(AccountTestInvoicingCommon):
         every correction of a date --a migration script, an import, a manual fix-- left the check
         in the journal of the operation that was the last one before the fix.
 
+<<<<<<< 9ad821e6d51feddf82478ea92d5418a8fbe4ba3c
         The core only keeps a journal while the check has more inbound than outbound operations,
         so the chain is a receipt and an internal transfer to another checks journal.
         """
@@ -309,13 +310,37 @@ class TestCheckOperationOrder(AccountTestInvoicingCommon):
         receipt.l10n_latam_move_check_ids_operation_date = (
             transfer.paired_internal_transfer_payment_id.l10n_latam_move_check_ids_operation_date
             + timedelta(seconds=10)
+||||||| efe140a7d7ae94a04d5eb45b47bfed577fc07e9e
+        # Put the delivery before the receipt: the receipt becomes the last operation again.
+        delivery.l10n_latam_move_check_ids_operation_date = (
+            receipt.l10n_latam_move_check_ids_operation_date - timedelta(seconds=10)
+=======
+        The chain is a receipt and a deposit (an outbound and an inbound payment), so the check is
+        still on hand after the fix: the core leaves a check with as many outbound as inbound
+        operations out of the portfolio whatever their order.
+        """
+        receipt = self._create_receipt("00000108")
+        check = receipt.l10n_latam_new_check_ids
+        self._deposit(check)
+        self.assertEqual(check.current_journal_id, self.deposit_journal)
+
+        # Put both payments of the deposit before the receipt: the receipt is the last one again.
+        check.operation_ids.l10n_latam_move_check_ids_operation_date = (
+            receipt.l10n_latam_move_check_ids_operation_date - timedelta(seconds=10)
+>>>>>>> cd1c286c5f73dc17bc6a10ff81cbc9876e4e80ea
         )
 
         self.assertEqual(check._get_last_operation(), receipt)
         self.assertEqual(
             check.current_journal_id,
             self.check_journal,
+<<<<<<< 9ad821e6d51feddf82478ea92d5418a8fbe4ba3c
             "With the receipt as the last operation the check is back in its journal.",
+||||||| efe140a7d7ae94a04d5eb45b47bfed577fc07e9e
+            "With the receipt as the last operation the check is back in the portfolio.",
+=======
+            "With the receipt as the last operation the check is back in the receipt journal.",
+>>>>>>> cd1c286c5f73dc17bc6a10ff81cbc9876e4e80ea
         )
 
     def test_operations_confirmed_in_the_same_second_are_still_ordered(self):
