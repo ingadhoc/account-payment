@@ -18,8 +18,14 @@ class AccountCheckActionWizard(models.TransientModel):
     def action_confirm(self):
         """Este método sirve para hacer el débito de cheques con cuenta outstanding desde los payments con método de pago de cheques."""
         checks = self.env["l10n_latam.check"].browse(self.env.context.get("active_ids", False))
-        if checks.filtered(lambda x: not x.check_add_debit_button):
-            raise UserError(_("At least one check is in a journal where the 'Add Debit Date' option is not enabled."))
+        disabled_journals = checks.filtered(lambda x: not x.check_add_debit_button).original_journal_id
+        if disabled_journals:
+            raise UserError(
+                _(
+                    "To debit the checks, enable the 'Agregar botón de débito' option in the settings of: %(journals)s.",
+                    journals=", ".join(disabled_journals.mapped("name")),
+                )
+            )
         for check in checks:
             if self.date < check.payment_id.date:
                 raise UserError(

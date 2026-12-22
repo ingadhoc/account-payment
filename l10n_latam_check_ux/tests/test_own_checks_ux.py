@@ -518,5 +518,29 @@ class TestOwnChecksReconciliation(LatamCheckCommon):
             .with_context(active_model="l10n_latam.check", active_ids=payment.l10n_latam_new_check_ids.ids)
             .create({"date": self.today})
         )
-        with self.assertRaisesRegex(UserError, "Add Debit Date"):
+        with self.assertRaisesRegex(UserError, f"Agregar botón de débito.*{self.bank_journal.name}"):
             wizard.action_confirm()
+
+    def test_debit_error_names_only_disabled_journals(self):
+        """The error lists the journals to configure, not the ones already enabled."""
+        other_journal = self.env["account.journal"].create(
+            {"name": "Second Checks Bank", "code": "BCK2", "type": "bank", "company_id": self.company.id}
+        )
+        other_line = self._add_method_line(
+            other_journal, self.own_checks_method, "Own Checks", self.deferred_check_account
+        )
+        self.bank_journal.check_add_debit_button = True
+        other_journal.check_add_debit_button = False
+        payments = self._create_own_check_payment([50], numbers=["00004302"])
+        payments += self._create_own_check_payment([60], numbers=["00004303"], method_line=other_line)
+        payments.action_post()
+
+        wizard = (
+            self.env["account.check.action.wizard"]
+            .with_context(active_model="l10n_latam.check", active_ids=payments.l10n_latam_new_check_ids.ids)
+            .create({"date": self.today})
+        )
+        with self.assertRaises(UserError) as error:
+            wizard.action_confirm()
+        self.assertIn(other_journal.name, str(error.exception))
+        self.assertNotIn(self.bank_journal.name, str(error.exception))
