@@ -84,7 +84,8 @@ class TestPayNowJournal(common.TransactionCase):
             {
                 "currency_id": cls.foreign_currency.id,
                 "company_id": cls.company.id,
-                "name": cls.today,
+                # Since 20.0 a rate only applies to dates after its own.
+                "name": fields.Date.subtract(cls.today, days=1),
                 "rate": 1.0 / 1000.0,
             }
         )
