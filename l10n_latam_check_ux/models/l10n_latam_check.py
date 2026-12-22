@@ -136,7 +136,7 @@ class l10nLatamAccountPaymentCheck(models.Model):
             # an internal transfer is always followed by its inbound pair, so it is never the last operation
             if last_operation.is_internal_transfer:
                 return False
-            # same criteria as _compute_can_reject: some journals have no specific "return" method
+            # told apart by partner type only: some journals have no specific "return" method
             if last_operation.partner_type == "customer":
                 return "returned"
             return "endorsed"
