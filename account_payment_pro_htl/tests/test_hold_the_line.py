@@ -135,7 +135,7 @@ class TestHoldTheLineChecks(HoldTheLineMixin, TestArCommon):
         self.assertEqual(receipt.amount, 1_000_000)
         payment = receipt.save()
         payment.action_post()
-        self.assertIn(payment.state, ("in_process", "paid"))
+        self.assertIn(payment.state, ("paid", "reconciled"))
 
     def _withholdings_adjusted(self, hold=True, **vals):
         payment = (
