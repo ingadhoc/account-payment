@@ -16,7 +16,9 @@ class BaseLanguageInstall(models.TransientModel):
                                     Apreciable <t t-out="object.partner_id.name or ''">Azure Interior</t><br/><br/>
                                     Gracias por su pago.
                                     Aquí está el recibo de su pago <span style="font-weight:bold;" t-out="(object.name or '').replace('/','-') or ''">BNK1-2021-05-0002</span> por un total
-                                    de <span style="font-weight:bold;" t-out="format_amount(object.payment_total, object.currency_id) or ''">$ 10.00</span> de <t t-out="object.company_id.name or ''">SuEmpresa</t>.
+                                    de <span style="font-weight:bold;" t-out="format_amount(object.payment_total, object.destination_currency_id)
+                                        if object.currency_id == object.destination_currency_id
+                                        else format_amount(object.amount, object.currency_id) or ''">$ 10.00</span> de <t t-out="object.company_id.name or ''">SuEmpresa</t>.
                                     <br/><br/>
                                     No dude en contactarnos si tiene alguna pregunta.
                                     <br/><br/>
