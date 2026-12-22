@@ -2,7 +2,13 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 {
     "name": "Account Payment Super Power",
+<<<<<<< 00367ca0105e39a53d409538645250ef8cd91216
     "version": "20.0.1.0.0",
+||||||| 9ad821e6d51feddf82478ea92d5418a8fbe4ba3c
+    "version": "19.0.3.5.0",
+=======
+    "version": "19.0.3.6.0",
+>>>>>>> 7dcf41a925c9c7416db0f1b9c263c12fea3cbf16
     "category": "Payment",
     "website": "www.adhoc.com.ar",
     "author": "ADHOC SA",
