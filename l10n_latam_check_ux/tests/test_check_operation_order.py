@@ -266,12 +266,18 @@ class TestCheckOperationOrder(AccountTestInvoicingCommon):
         ``current_journal_id`` is stored and the core only depends on the operations' state, so
         every correction of a date --a migration script, an import, a manual fix-- left the check
         in the journal of the operation that was the last one before the fix.
-        """
-        receipt, delivery, check = self._deliver_check_created_before_the_receipt("00000108")
-        self.assertFalse(check.current_journal_id)
 
-        # Put the delivery before the receipt: the receipt becomes the last operation again.
-        delivery.l10n_latam_move_check_ids_operation_date = (
+        The chain is a receipt and a deposit (an outbound and an inbound payment), so the check is
+        still on hand after the fix: the core leaves a check with as many outbound as inbound
+        operations out of the portfolio whatever their order.
+        """
+        receipt = self._create_receipt("00000108")
+        check = receipt.l10n_latam_new_check_ids
+        self._deposit(check)
+        self.assertEqual(check.current_journal_id, self.deposit_journal)
+
+        # Put both payments of the deposit before the receipt: the receipt is the last one again.
+        check.operation_ids.l10n_latam_move_check_ids_operation_date = (
             receipt.l10n_latam_move_check_ids_operation_date - timedelta(seconds=10)
         )
 
@@ -279,7 +285,7 @@ class TestCheckOperationOrder(AccountTestInvoicingCommon):
         self.assertEqual(
             check.current_journal_id,
             self.check_journal,
-            "With the receipt as the last operation the check is back in the portfolio.",
+            "With the receipt as the last operation the check is back in the receipt journal.",
         )
 
     def test_operations_confirmed_in_the_same_second_are_still_ordered(self):
