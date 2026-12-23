@@ -5,6 +5,8 @@ from odoo.exceptions import UserError, ValidationError
 class L10nLatamPaymentMassTransfer(models.TransientModel):
     _inherit = "l10n_latam.payment.mass.transfer"
 
+    to_journal_domain = fields.Json(compute="_compute_to_journal_domain")
+    to_journal_id = fields.Many2one(domain="to_journal_domain")
     split_payment = fields.Boolean(
         help="If this option is selected, each check will be registered as an individual payment instead of being grouped into a single payment."
     )
@@ -30,6 +32,32 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
         "such as another third party checks journal or a branch.",
     )
 
+    @api.depends("from_journal_id", "from_journal_currency_id", "transfer_mode")
+    def _compute_to_journal_domain(self):
+        """Journals the checks can go to: of the types of the mode, and with a payment method that can receive them.
+
+        The currency is compared as the journal's or, when it has none, its company's: a journal without
+        currency and one with the company currency set are the same currency.
+        """
+        journal_types = {"deposit": ("bank",), "transfer": ("cash",)}
+        for wizard in self:
+            currency = wizard.from_journal_currency_id or wizard.from_journal_id.company_id.currency_id
+            wizard.to_journal_domain = [
+                ("type", "in", journal_types.get(wizard.transfer_mode, ("bank", "cash"))),
+                ("id", "!=", wizard.from_journal_id.id),
+                "|",
+                ("currency_id", "=", currency.id),
+                "&",
+                ("currency_id", "=", False),
+                ("company_id.currency_id", "=", currency.id),
+                # same lines as _get_check_transfer_destination_lines
+                (
+                    "inbound_payment_method_line_ids",
+                    "any",
+                    [("payment_method_id.code", "!=", "new_third_party_checks")],
+                ),
+            ]
+
     @api.constrains("transfer_mode", "to_journal_id")
     def _check_transfer_mode_destination(self):
         for wizard in self:
@@ -38,6 +66,8 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
                 raise ValidationError(_("Checks can only be deposited on a bank journal."))
             if wizard.transfer_mode == "transfer" and journal_type == "bank":
                 raise ValidationError(_("To move checks to a bank journal, use Deposit."))
+            if wizard.transfer_mode == "transfer" and journal_type != "cash":
+                raise ValidationError(_("Checks can only be transferred to a cash journal."))
 
     @api.depends("to_journal_id")
     def _compute_available_destination_payment_method_line_ids(self):
