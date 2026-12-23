@@ -963,11 +963,14 @@ class AccountPayment(models.Model):
         single PDF of withholding certificates, the cached receipt PDF) keeps
         applying and the customer receives exactly the same email as before."""
         self.ensure_one()
-        template = self.env.ref("account.mail_template_data_payment_receipt", raise_if_not_found=False)
-        if not template:
-            raise UserError(_("The payment receipt email template is missing."))
-
         data = self.background_send_data or {}
+        template_id = data.get("template_id")
+        if not template_id:
+            template = self.env.ref("account.mail_template_data_payment_receipt", raise_if_not_found=False)
+            if not template:
+                raise UserError(_("The payment receipt email template is missing."))
+            template_id = template.id
+
         author = self.env["res.users"].browse(data.get("author_user_id")).exists() or self.env.user
         composer = (
             self.env["mail.compose.message"]
@@ -982,7 +985,7 @@ class AccountPayment(models.Model):
                     "composition_mode": "mass_mail",
                     "model": "account.payment",
                     "res_ids": repr(self.ids),
-                    "template_id": data.get("template_id") or template.id,
+                    "template_id": template_id,
                     "email_layout_xmlid": data.get("email_layout_xmlid") or "mail.mail_notification_light",
                 }
             )
