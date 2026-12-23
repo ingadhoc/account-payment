@@ -555,6 +555,11 @@ msgid "Journal must have manual method!"
 msgstr ""
 
 #. module: account_payment_pro
+#: model:ir.model.fields,field_description:account_payment_pro.field_res_config_settings__module_account_payment_pro_htl
+msgid "Keep the payment amount when the debt changes"
+msgstr ""
+
+#. module: account_payment_pro
 #: model:ir.model.fields,field_description:account_payment_pro.field_account_write_off_type__label
 msgid "Label"
 msgstr ""
@@ -882,6 +887,13 @@ msgid "The receipts are being sent in the background."
 msgstr ""
 
 #. module: account_payment_pro
+#: model_terms:ir.ui.view,arch_db:account_payment_pro.res_config_settings_view_form
+msgid ""
+"This changes how all payments work, in all the companies of the database: the"
+" amount no longer adjusts itself when debts are added or removed."
+msgstr ""
+
+#. module: account_payment_pro
 #: model:ir.model.fields,help:account_payment_pro.field_account_payment__to_pay_move_line_ids
 msgid "This lines are the ones the user has selected to be paid."
 msgstr ""
@@ -1021,6 +1033,13 @@ msgstr ""
 msgid ""
 "We tried to send this payment receipt in the background but got this error: "
 "%s"
+msgstr ""
+
+#. module: account_payment_pro
+#: model_terms:ir.ui.view,arch_db:account_payment_pro.res_config_settings_view_form
+msgid ""
+"When debts are added to or removed from a new payment, keep the amount "
+"loaded by the user instead of adjusting it to the selected debt."
 msgstr ""
 
 #. module: account_payment_pro
