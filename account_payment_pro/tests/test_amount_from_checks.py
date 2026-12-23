@@ -66,15 +66,97 @@ class TestAmountFromChecks(TestArCommon):
             check.amount = 1_000_000
         receipt.to_pay_move_line_ids.clear()
         receipt.to_pay_move_line_ids.add(self.debt_line)
-        # the debt onchange still moves the amount away from the checks
-        self.assertEqual(receipt.amount, 1_200_000)
+        self.assertEqual(receipt.amount, 1_000_000, "The checks set the amount, not the debt")
         payment = receipt.save()
+        payment.amount = 1_200_000
         payment.action_amount_from_checks()
         self.assertEqual(payment.amount, 1_000_000)
         self.assertEqual(payment.payment_difference, 200_000)
         payment.action_post()
         # paid or reconciled depending on the journal outstanding account
         self.assertIn(payment.state, ("paid", "reconciled"))
+
+    def _create_vendor_debt(self, amount):
+        payable = self.partner.with_company(self.company).property_account_payable_id
+        expense = self.env["account.account"].search(
+            [("company_ids", "in", self.company.id), ("account_type", "=", "expense")], limit=1
+        )
+        move = self.env["account.move"].create(
+            {
+                "journal_id": self.misc_journal.id,
+                "date": fields.Date.today(),
+                "line_ids": [
+                    Command.create({"account_id": payable.id, "partner_id": self.partner.id, "credit": amount}),
+                    Command.create({"account_id": expense.id, "debit": amount}),
+                ],
+            }
+        )
+        move.action_post()
+        return move.line_ids.filtered(lambda line: line.account_id == payable)
+
+    def test_endorse_to_a_vendor_with_open_debts_keeps_the_amount_of_the_check(self):
+        """The payment opens with the check loaded, and choosing the vendor brings its debts (task 83054)."""
+        receipt = self._receipt_form("new_third_party_checks")
+        with receipt.l10n_latam_new_check_ids.new() as check:
+            check.name = "00000041"
+            check.payment_date = fields.Date.today()
+            check.amount = 6_400
+        receipt = receipt.save()
+        receipt.action_post()
+        check = receipt.l10n_latam_new_check_ids
+        vendor_debt = self._create_vendor_debt(27_420)
+
+        endorsement = Form(self.env["account.payment"].with_context(**check.action_check_endorse()["context"]))
+        endorsement.partner_id = self.partner
+        self.assertEqual(endorsement.amount, 6_400)
+        payment = endorsement.save()
+        self.assertIn(vendor_debt, payment.to_pay_move_line_ids, "The debts of the vendor are still loaded")
+        self.assertEqual(payment.amount, 6_400)
+
+        payment.action_post()
+        self.assertEqual(check.check_state, "endorsed")
+        self.assertEqual(vendor_debt.amount_residual, -(27_420 - 6_400))
+
+    def test_own_check_keeps_its_amount_when_debts_are_added_after_it(self):
+        vendor_debt = self._create_vendor_debt(27_420)
+        bank_journal = self.env["account.journal"].create(
+            {"name": "Test Own Checks Bank", "code": "TOCB", "type": "bank", "company_id": self.company.id}
+        )
+        # without an outstanding account the payment does not use payment pro
+        outstanding = self.env["account.account"].create(
+            {
+                "name": "Test Deferred Checks",
+                "code": "TAFCDEF",
+                "account_type": "asset_current",
+                "reconcile": True,
+                "company_ids": [Command.set(self.company.ids)],
+            }
+        )
+        method_line = self.env["account.payment.method.line"].create(
+            {
+                "payment_method_id": self.env.ref("l10n_latam_check.account_payment_method_own_checks").id,
+                "name": "Own Checks",
+                "journal_id": bank_journal.id,
+                "payment_account_id": outstanding.id,
+            }
+        )
+        form = Form(
+            self.env["account.payment"].with_context(
+                default_payment_type="outbound",
+                default_partner_type="supplier",
+                default_journal_id=bank_journal.id,
+                default_payment_method_line_id=method_line.id,
+            )
+        )
+        with form.l10n_latam_new_check_ids.new() as check:
+            check.name = "00000042"
+            check.payment_date = fields.Date.today()
+            check.amount = 5_000
+        form.partner_id = self.partner
+        self.assertEqual(form.amount, 5_000)
+        form.to_pay_move_line_ids.clear()
+        form.to_pay_move_line_ids.add(vendor_debt)
+        self.assertEqual(form.amount, 5_000)
 
     def test_amount_from_checks_ignores_other_methods(self):
         receipt = self._receipt_form("manual")
