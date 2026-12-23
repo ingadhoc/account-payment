@@ -550,6 +550,12 @@ msgid "Firma Deudor"
 msgstr ""
 
 #. module: account_payment_loan
+#. odoo-python
+#: code:addons/account_payment_loan/wizards/account_loan_register.py:0
+msgid "Go to the card"
+msgstr ""
+
+#. module: account_payment_loan
 #: model:ir.model.fields,field_description:account_payment_loan.field_account_card__id
 #: model:ir.model.fields,field_description:account_payment_loan.field_account_card_installment__id
 #: model:ir.model.fields,field_description:account_payment_loan.field_account_chart_template__id
@@ -898,6 +904,14 @@ msgstr ""
 #: model:ir.model.fields,help:account_payment_loan.field_account_move__last_interest_date_calculation
 msgid ""
 "The date when the last interest calculation was performed for this move."
+msgstr ""
+
+#. module: account_payment_loan
+#. odoo-python
+#: code:addons/account_payment_loan/wizards/account_loan_register.py:0
+msgid ""
+"The installment plan \"%(plan)s\" has the Divisor in 0; for a loan it must "
+"be 1 or more. Fix it on the card."
 msgstr ""
 
 #. module: account_payment_loan
