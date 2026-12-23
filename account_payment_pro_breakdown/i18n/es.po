@@ -1,0 +1,324 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* account_payment_pro_breakdown
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0+e\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-23 19:43+0000\n"
+"PO-Revision-Date: 2026-12-23 19:43+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.module.module,description:base.module_account_payment_pro_breakdown
+msgid ""
+"# Account Payment Pro Breakdown\n"
+"\n"
+"## Description\n"
+"\n"
+"Lets the user decide how much of a payment goes to each selected debt, when the payment settles only part of them. Without it, Odoo spreads the payment by due date and the user cannot choose.\n"
+"\n"
+"Payments that do not use the breakdown behave as before.\n"
+"\n"
+"## Main Features\n"
+"\n"
+"### Column in the Debts Tab\n"
+"- **Break Down Amount**: on a draft payment with selected debts, the button next to **Remove All** shows the **Amount to Allocate** column in the same list of debts, at zero. **Remove Breakdown** hides it and clears the amounts, without touching the selected debts.\n"
+"- **Fixed amount**: the payment amount is not edited nor recalculated: it is only broken down. When the amounts do not add up to it, the tab shows the difference. The payment can be saved like that, but not posted.\n"
+"- **Debts at zero**: they are left untouched. When no debt has an amount, the payment is matched by due date, as without the breakdown.\n"
+"- **Changing the debts**: adding debts keeps the amounts already typed, and removing one takes its amount with it. **Remove All** also removes the breakdown.\n"
+"- **Credit notes**: they do not take an amount. They are reconciled with what is left open.\n"
+"- **Currency**: the amounts are in the currency of the debts.\n"
+"- **Posted payments**: the column stays in the **Paid** tab, read-only.\n"
+"\n"
+"### Journal Entry\n"
+"- **One counterpart line per debt**: the counterpart of the entry is split by the breakdown. The liquidity lines do not change, so a payment with several checks works the same.\n"
+"- **Reconciliation**: on posting, each part is reconciled with its own debt and what was not allocated stays open. Debts in another currency keep the rate of the payment for each part, and the exchange difference is booked per debt.\n"
+"- **Back to draft**: the entry follows the breakdown again on the next posting, and editing the payment in draft keeps the parts while they still add up.\n"
+"\n"
+"### Posting Checks\n"
+"A payment with a breakdown cannot be posted when the amounts do not add up to the payment, a debt of the breakdown is no longer selected, or a debt receives more than it owes now.\n"
+"\n"
+"## Known Limits\n"
+"\n"
+"- **Payment bundle**: not supported.\n"
+"\n"
+"## Usage\n"
+"\n"
+"1. Create a customer receipt or a supplier payment and select the debts.\n"
+"2. Click **Break Down Amount** and type the amount for each debt.\n"
+"3. Confirm the payment.\n"
+msgstr ""
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.constraint,message:account_payment_pro_breakdown.constraint_account_payment_breakdown_unique_debt_per_payment
+msgid "A debt can only appear once in the breakdown of a payment."
+msgstr "Una deuda solo puede aparecer una vez en el reparto de un pago."
+
+#. module: account_payment_pro_breakdown
+#: model:ir.module.module,shortdesc:base.module_account_payment_pro_breakdown
+msgid "Account Payment Pro Breakdown"
+msgstr "Reparto de pagos (Payment Pro)"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment_breakdown__amount
+msgid "Amount"
+msgstr "Importe"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment_breakdown__amount_residual
+msgid "Amount Due"
+msgstr "Importe adeudado"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model,name:account_payment_pro_breakdown.model_account_payment_breakdown
+msgid "Amount of a payment allocated to a debt"
+msgstr "Importe de un pago imputado a una deuda"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_move_line__breakdown_amount
+msgid "Amount to Allocate"
+msgstr "Importe a imputar"
+
+#. module: account_payment_pro_breakdown
+#: model_terms:ir.ui.view,arch_db:account_payment_pro_breakdown.view_account_payment_form
+msgid "Break Down Amount"
+msgstr "Repartir importe"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.module.module,summary:base.module_account_payment_pro_breakdown
+msgid ""
+"Break down a payment between the selected debts, with an amount for each one"
+msgstr ""
+"Repartir un pago entre las deudas seleccionadas, con un importe para cada "
+"una"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment__breakdown_ids
+msgid "Breakdown"
+msgstr "Reparto"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_move_line__breakdown_debt_line_id
+msgid "Breakdown Debt"
+msgstr "Deuda del reparto"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment__breakdown_debts_key
+msgid "Breakdown Debts Key"
+msgstr "Clave de las deudas del reparto"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment__breakdown_difference
+msgid "Breakdown Difference"
+msgstr "Diferencia del reparto"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment__breakdown_mismatch
+msgid "Breakdown Mismatch"
+msgstr "Reparto descuadrado"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment__breakdown_total
+msgid "Breakdown Total"
+msgstr "Total del reparto"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment_breakdown__company_id
+msgid "Company"
+msgstr "Compañía"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment_breakdown__currency_id
+msgid "Counterpart Currency"
+msgstr "Moneda de la deuda"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment_breakdown__create_uid
+msgid "Created by"
+msgstr "Creado por"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment_breakdown__create_date
+msgid "Created on"
+msgstr "Creado el"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment_breakdown__move_line_id
+msgid "Debt"
+msgstr "Deuda"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_move_line__display_name
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment__display_name
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment_breakdown__display_name
+msgid "Display Name"
+msgstr "Nombre en pantalla"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment_breakdown__date_maturity
+msgid "Due Date"
+msgstr "Fecha de vencimiento"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,help:account_payment_pro_breakdown.field_account_move_line__breakdown_amount
+msgid ""
+"How much of the payment goes to this debt. If no debt has an amount, the "
+"payment is matched with the oldest debts first."
+msgstr ""
+"Cuánto del pago va a esta deuda. Si ninguna deuda tiene importe, el pago se "
+"imputa primero a las más antiguas."
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_move_line__id
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment__id
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment_breakdown__id
+msgid "ID"
+msgstr "ID"
+
+#. module: account_payment_pro_breakdown
+#. odoo-python
+#: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
+msgid ""
+"In the breakdown of %(payment)s these debts receive more than they owe: "
+"%(debts)s"
+msgstr ""
+"En el reparto de %(payment)s estas deudas reciben más de lo que adeudan: "
+"%(debts)s"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment_breakdown__move_id
+msgid "Journal Entry"
+msgstr "Asiento contable"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model,name:account_payment_pro_breakdown.model_account_move_line
+msgid "Journal Item"
+msgstr "Apunte contable"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment_breakdown__write_uid
+msgid "Last Updated by"
+msgstr "Última actualización por"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment_breakdown__write_date
+msgid "Last Updated on"
+msgstr "Última actualización el"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,help:account_payment_pro_breakdown.field_account_move_line__breakdown_debt_line_id
+msgid ""
+"On a counterpart line of a broken down payment, the debt this part is "
+"reconciled with."
+msgstr ""
+"En una línea de contrapartida de un pago repartido, la deuda con la que se "
+"concilia esta parte."
+
+#. module: account_payment_pro_breakdown
+#. odoo-python
+#: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
+msgid "Only draft payments can be broken down."
+msgstr "Solo se pueden repartir pagos en borrador."
+
+#. module: account_payment_pro_breakdown
+#. odoo-python
+#: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
+msgid "Only payments to a partner that use Payment Pro can be broken down."
+msgstr "Solo se pueden repartir pagos a un contacto que usen Payment Pro."
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model,name:account_payment_pro_breakdown.model_account_payment
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment_breakdown__payment_id
+msgid "Payment"
+msgstr "Pago"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,help:account_payment_pro_breakdown.field_account_payment__breakdown_difference
+msgid "Payment amount minus the amounts allocated in the breakdown."
+msgstr "Importe del pago menos los importes imputados en el reparto."
+
+#. module: account_payment_pro_breakdown
+#: model_terms:ir.ui.view,arch_db:account_payment_pro_breakdown.view_account_payment_form
+msgid "Remove Breakdown"
+msgstr "Quitar reparto"
+
+#. module: account_payment_pro_breakdown
+#. odoo-python
+#: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
+msgid "Select the debts to pay first."
+msgstr "Primero seleccione las deudas a pagar."
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,help:account_payment_pro_breakdown.field_account_payment__use_breakdown
+msgid ""
+"Shows in the debts the column to type how much of the payment goes to each "
+"one."
+msgstr ""
+"Muestra en las deudas la columna para cargar cuánto del pago va a cada una."
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.constraint,message:account_payment_pro_breakdown.constraint_account_payment_breakdown_positive_amount
+msgid "The amount allocated to a debt must be positive."
+msgstr "El importe imputado a una deuda debe ser positivo."
+
+#. module: account_payment_pro_breakdown
+#: model_terms:ir.ui.view,arch_db:account_payment_pro_breakdown.view_account_payment_form
+msgid "The breakdown does not add up to the payment amount. Difference:"
+msgstr "El reparto no suma el importe del pago. Diferencia:"
+
+#. module: account_payment_pro_breakdown
+#. odoo-python
+#: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
+msgid ""
+"The breakdown of %(payment)s does not add up to the payment amount. "
+"Difference: %(difference)s"
+msgstr ""
+"El reparto de %(payment)s no suma el importe del pago. Diferencia: "
+"%(difference)s"
+
+#. module: account_payment_pro_breakdown
+#. odoo-python
+#: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
+msgid ""
+"The breakdown of %(payment)s does not match its journal entry. Break down "
+"the amount again."
+msgstr ""
+"El reparto de %(payment)s no coincide con su asiento contable. Reparta el "
+"importe de nuevo."
+
+#. module: account_payment_pro_breakdown
+#. odoo-python
+#: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
+msgid ""
+"The breakdown of %(payment)s has debts that are no longer selected: "
+"%(debts)s. Break down the amount again."
+msgstr ""
+"El reparto de %(payment)s tiene deudas que ya no están seleccionadas: "
+"%(debts)s. Reparta el importe de nuevo."
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,help:account_payment_pro_breakdown.field_account_payment_breakdown__date_maturity
+msgid ""
+"This field is used for payable and receivable journal entries. You can put "
+"the limit date for the payment of this line."
+msgstr ""
+"Este campo se usa para asientos de cuentas a pagar y a cobrar. Puede indicar"
+" la fecha límite de pago de esta línea."
+
+#. module: account_payment_pro_breakdown
+#: model_terms:ir.ui.view,arch_db:account_payment_pro_breakdown.view_move_line_tree_breakdown
+#: model_terms:ir.ui.view,arch_db:account_payment_pro_breakdown.view_move_line_with_matched_tree_breakdown
+msgid "Total"
+msgstr "Total"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment__use_breakdown
+msgid "Use Breakdown"
+msgstr "Usar reparto"

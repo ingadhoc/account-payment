@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Own primary view: the original one is also the base of the list of the Paid tab -->
+    <record id="view_move_line_tree_breakdown" model="ir.ui.view">
+        <field name="name">account.move.line.list.breakdown</field>
+        <field name="model">account.move.line</field>
+        <field name="mode">primary</field>
+        <field eval="99" name="priority"/>
+        <field name="inherit_id" ref="account_payment_pro.view_move_line_tree"/>
+        <field name="arch" type="xml">
+            <list position="attributes">
+                <attribute name="edit">1</attribute>
+            </list>
+            <field name="balance" position="after">
+                <!-- Credit notes are applied by themselves, on what is left -->
+                <field name="breakdown_amount" sum="Total" width="140px" column_invisible="not parent.use_breakdown"
+                    readonly="(parent.payment_type == 'inbound' and amount_residual &lt; 0) or (parent.payment_type == 'outbound' and amount_residual &gt; 0)"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_move_line_with_matched_tree_breakdown" model="ir.ui.view">
+        <field name="name">account.move.line.list.matched.breakdown</field>
+        <field name="model">account.move.line</field>
+        <field name="mode">primary</field>
+        <field eval="99" name="priority"/>
+        <field name="inherit_id" ref="account_payment_pro.view_move_line_with_matched_tree"/>
+        <field name="arch" type="xml">
+            <field name="balance" position="after">
+                <field name="breakdown_amount" sum="Total" width="140px" readonly="1"
+                    column_invisible="not parent.breakdown_total"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_account_payment_form" model="ir.ui.view">
+        <field name="name">account.payment.form.breakdown</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account_payment_pro.latam_check_view_account_payment_form_inherited"/>
+        <field name="arch" type="xml">
+            <button name="remove_all" position="after">
+                <field name="use_breakdown" invisible="1"/>
+                <field name="breakdown_debts_key" invisible="1"/>
+                <button name="action_start_breakdown" string="Break Down Amount" type="object"
+                    invisible="state != 'draft' or not to_pay_move_line_ids or use_breakdown"/>
+                <button name="action_remove_breakdown" string="Remove Breakdown" type="object"
+                    invisible="state != 'draft' or not use_breakdown"/>
+            </button>
+            <xpath expr="//page[@name='debts']/field[@name='to_pay_move_line_ids']" position="before">
+                <div class="alert alert-warning mt-2" role="alert" invisible="not breakdown_mismatch">
+                    The breakdown does not add up to the payment amount. Difference:
+                    <field name="breakdown_difference" class="oe_inline"/>
+                </div>
+            </xpath>
+            <xpath expr="//page[@name='debts']/field[@name='to_pay_move_line_ids']" position="attributes">
+                <attribute name="widget">payment_debts</attribute>
+                <attribute name="context">{'list_view_ref': 'account_payment_pro_breakdown.view_move_line_tree_breakdown'}</attribute>
+            </xpath>
+            <field name="matched_move_line_ids" position="before">
+                <field name="breakdown_total" invisible="1"/>
+            </field>
+            <field name="matched_move_line_ids" position="attributes">
+                <attribute name="context">{'list_view_ref': 'account_payment_pro_breakdown.view_move_line_with_matched_tree_breakdown'}</attribute>
+            </field>
+        </field>
+    </record>
+</odoo>
