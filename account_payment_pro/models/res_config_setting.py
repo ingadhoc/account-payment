@@ -14,6 +14,8 @@ class ResConfigSettings(models.TransientModel):
         readonly=False,
     )
 
+    module_account_payment_pro_htl = fields.Boolean("Keep the payment amount when the debt changes")
+
     group_pay_now_customer_invoices = fields.Boolean(
         "Allow pay now on customer invoices?",
         implied_group="account_payment_pro.group_pay_now_customer_invoices",

@@ -32,6 +32,7 @@ For Argentine withholdings: install `l10n_ar_withholding` + `l10n_ar_tax`.
 1. **Write-off types:** Accounting → Configuration → Write-off Types.
 2. **Payment settings:** Accounting → Configuration → Settings → Payment.
 3. **Reconcile on company currency:** enable per-company in Accounting → Settings if you need AP/AR accounts without a specific currency to always reconcile in the company currency.
+4. **Keep the payment amount when the debt changes:** Accounting → Configuration → Settings, for Argentine companies. It installs `account_payment_pro_htl`, which changes all the payments of the database. Disabling it uninstalls the module.
 
 ## Usage
 
