@@ -662,3 +662,86 @@ msgstr ""
 #: model:ir.model,name:account_payment_pro.model_account_write_off_type
 msgid "account.write_off.type"
 msgstr "Tipo de Write Off"
+
+#. module: account_payment_pro
+#: model:ir.model.fields,field_description:account_payment_pro.field_account_payment__background_send_data
+msgid "Background Send Data"
+msgstr "Datos del envío en segundo plano"
+
+#. module: account_payment_pro
+#: model:ir.actions.server,name:account_payment_pro.ir_cron_background_send_payment_receipts_ir_actions_server
+msgid "Background Send Payment Receipts: cron"
+msgstr "Envío de recibos de pago en segundo plano: cron"
+
+#. module: account_payment_pro
+#. odoo-python
+#: code:addons/account_payment_pro/models/account_payment.py:0
+msgid ""
+"Background sending of payment receipts is unavailable because its scheduled "
+"action is not active. Please contact your system administrator."
+msgstr ""
+"El envío de recibos de pago en segundo plano no está disponible porque su "
+"acción planificada no está activa. Por favor, contacte a su administrador "
+"del sistema."
+
+#. module: account_payment_pro
+#: model_terms:ir.ui.view,arch_db:account_payment_pro.email_compose_message_wizard_form_payment_background
+msgid ""
+"Building each receipt takes a while, so these emails will be sent in the "
+"background."
+msgstr ""
+"Como generar cada recibo lleva tiempo, estos correos se enviarán en segundo "
+"plano."
+
+#. module: account_payment_pro
+#: model:ir.model,name:account_payment_pro.model_mail_compose_message
+msgid "Email composition wizard"
+msgstr "Asistente de redacción de correo electrónico"
+
+#. module: account_payment_pro
+#: model:ir.model.fields,help:account_payment_pro.field_account_payment__background_send
+msgid ""
+"If set, the payment receipt is sent by the background cron instead of "
+"blocking the user request."
+msgstr ""
+"Si está marcado, el recibo de pago lo envía el cron en segundo plano en "
+"lugar de bloquear la solicitud del usuario."
+
+#. module: account_payment_pro
+#: model:ir.model.fields,field_description:account_payment_pro.field_mail_compose_message__payment_background_send
+msgid "Payment Background Send"
+msgstr "Envío de pagos en segundo plano"
+
+#. module: account_payment_pro
+#: model:ir.model.fields,field_description:account_payment_pro.field_account_payment__background_send
+#: model_terms:ir.ui.view,arch_db:account_payment_pro.view_account_payment_search
+msgid "Receipt Queued for Sending"
+msgstr "Recibo en cola de envío"
+
+#. module: account_payment_pro
+#. odoo-python
+#: code:addons/account_payment_pro/models/mail_compose_message.py:0
+msgid "Sending receipts"
+msgstr "Enviando recibos"
+
+#. module: account_payment_pro
+#. odoo-python
+#: code:addons/account_payment_pro/models/account_payment.py:0
+msgid "The payment receipt email template is missing."
+msgstr "Falta la plantilla de correo del recibo de pago."
+
+#. module: account_payment_pro
+#. odoo-python
+#: code:addons/account_payment_pro/models/mail_compose_message.py:0
+msgid "The receipts are being sent in the background."
+msgstr "Los recibos se están enviando en segundo plano."
+
+#. module: account_payment_pro
+#. odoo-python
+#: code:addons/account_payment_pro/models/account_payment.py:0
+msgid ""
+"We tried to send this payment receipt in the background but got this error: "
+"%s"
+msgstr ""
+"Se intentó enviar este recibo de pago en segundo plano, pero ocurrió este "
+"error: %s"
