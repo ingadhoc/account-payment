@@ -769,6 +769,12 @@ msgstr "Los cheques solo se pueden depositar en un diario de banco."
 #. module: l10n_latam_check_ux
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
+msgid "Checks can only be transferred to a cash journal."
+msgstr "Los cheques solo se pueden transferir a un diario de efectivo."
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
 msgid ""
 "Checks can only be transferred between companies with the same VAT: "
 "\"%(source_company)s\" and \"%(destination_company)s\" have different VAT "
@@ -1214,6 +1220,8 @@ msgid "In Portfolio"
 msgstr "En cartera"
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_check_reject_wizard__return_debt__return_receipt
+#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_check_return_wizard__return_debt__return_receipt
 #: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_payment__l10n_latam_check_return_debt__return_receipt
 msgid "In the Return Receipt"
 msgstr "En el recibo de devolución"
@@ -1590,6 +1598,8 @@ msgid "Rejection (out)"
 msgstr "Rechazo (salida)"
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_check_reject_wizard__return_debt__invoice
+#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_check_return_wizard__return_debt__invoice
 #: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_payment__l10n_latam_check_return_debt__invoice
 msgid "Reopen the Invoices"
 msgstr "Reabrir las facturas"
