@@ -208,9 +208,9 @@ Common Issues
 
 * Solution: Configure a manual payment method in the journal settings
 
-**"At least one check is in a journal where the 'Add Debit Date' option is not enabled"**
+**"To debit the checks, enable the 'Agregar botón de débito' option in the settings of: ..."**
 
-* Solution: Enable the "Agregar botón de débito" option in the journal configuration
+* Solution: Enable the "Agregar botón de débito" option in the configuration of the journals listed in the error
 
 **"Operation not allowed: To transfer the checks, you must be operating in the same company"**
 

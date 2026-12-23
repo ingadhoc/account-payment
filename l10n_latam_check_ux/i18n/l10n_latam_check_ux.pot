@@ -131,8 +131,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/account_check_action_wizard.py:0
 msgid ""
-"At least one check is in a journal where the 'Add Debit Date' option is not "
-"enabled."
+"To debit the checks, enable the 'Agregar botón de débito' option in the "
+"settings of: %(journals)s."
 msgstr ""
 
 #. module: l10n_latam_check_ux
