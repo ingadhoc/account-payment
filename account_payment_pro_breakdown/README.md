@@ -8,14 +8,14 @@ Payments that do not use the breakdown behave as before.
 
 ## Main Features
 
-### Breakdown Wizard
-- **Break Down Amount**: on a draft payment with selected debts, the button next to **Remove All** opens a wizard with one line per debt, by due date, with its amount due and the amount to allocate.
-- **Fixed amount**: the payment amount is not edited nor recalculated: it is only broken down. The amounts must add up to it, and a debt cannot receive more than it owes.
-- **Currency**: the amounts are in the currency of the debts, the same one the debts show.
-
-### Breakdown Tab
-- **Breakdown**: once saved, a tab next to **Debts** shows each debt with its amount. In draft the amounts can be edited and the lines deleted; deleting all of them leaves the payment as before. When the amounts do not add up to the payment, the tab shows the difference. **Remove All** also deletes the breakdown.
-- **Posted payments**: the tab is hidden; the **Paid** tab already shows how much each debt received.
+### Column in the Debts Tab
+- **Break Down Amount**: on a draft payment with selected debts, the button next to **Remove All** shows the **Amount to Allocate** column in the same list of debts, at zero. **Remove Breakdown** hides it and clears the amounts, without touching the selected debts.
+- **Fixed amount**: the payment amount is not edited nor recalculated: it is only broken down. When the amounts do not add up to it, the tab shows the difference. The payment can be saved like that, but not posted.
+- **Debts at zero**: they are left untouched. When no debt has an amount, the payment is matched by due date, as without the breakdown.
+- **Changing the debts**: adding debts keeps the amounts already typed, and removing one takes its amount with it. **Remove All** also removes the breakdown.
+- **Credit notes**: they do not take an amount. They are reconciled with what is left open.
+- **Currency**: the amounts are in the currency of the debts.
+- **Posted payments**: the column stays in the **Paid** tab, read-only.
 
 ### Journal Entry
 - **One counterpart line per debt**: the counterpart of the entry is split by the breakdown. The liquidity lines do not change, so a payment with several checks works the same.
@@ -32,5 +32,5 @@ A payment with a breakdown cannot be posted when the amounts do not add up to th
 ## Usage
 
 1. Create a customer receipt or a supplier payment and select the debts.
-2. Click **Break Down Amount**, set the amount for each debt and confirm.
-3. Check the **Breakdown** tab and post the payment.
+2. Click **Break Down Amount** and type the amount for each debt.
+3. Confirm the payment.

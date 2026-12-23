@@ -4,7 +4,7 @@
 ##############################################################################
 
 from odoo import Command, fields
-from odoo.tests import Form, common
+from odoo.tests import common
 
 
 class BreakdownCommon(common.TransactionCase):
@@ -90,15 +90,15 @@ class BreakdownCommon(common.TransactionCase):
         )
 
     def _break_down(self, payment, amounts):
-        """Use the wizard as the web client does."""
-        action = payment.action_open_breakdown_wizard()
-        wizard_form = Form(self.env[action["res_model"]].with_context(**action["context"]))
-        for index, amount in enumerate(amounts):
-            with wizard_form.line_ids.edit(index) as line:
-                line.amount = amount
-        wizard = wizard_form.save()
-        wizard.action_confirm()
-        return wizard
+        """Send what the web client sends when the amounts are typed in the debts, by due date."""
+        debts = payment._get_breakdown_debts().sorted(lambda line: (line.date_maturity or line.date, line.id))
+        payment.write(
+            {
+                "to_pay_move_line_ids": [
+                    Command.update(debt.id, {"breakdown_amount": amount}) for debt, amount in zip(debts, amounts)
+                ]
+            }
+        )
 
     def _counterparts(self, payment):
         return payment.move_id.line_ids.filtered(

@@ -4,4 +4,4 @@
 ##############################################################################
 
 from . import test_breakdown_posting
-from . import test_breakdown_wizard
+from . import test_breakdown_tab

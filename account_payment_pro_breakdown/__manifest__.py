@@ -29,8 +29,12 @@
     "data": [
         "security/ir.access.csv",
         "views/account_payment_views.xml",
-        "wizards/account_payment_breakdown_wizard_views.xml",
     ],
+    "assets": {
+        "web.assets_backend": [
+            "account_payment_pro_breakdown/static/src/**/*",
+        ],
+    },
     "installable": True,
     "auto_install": False,
     "application": False,
