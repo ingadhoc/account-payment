@@ -5,6 +5,8 @@
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
 
+from ..models.account_payment import CHECK_RETURN_DEBT_SELECTION
+
 
 class L10nLatamCheckReturnMixin(models.AbstractModel):
     """What the wizards that return third party checks to the customer share: the date, where the customer debt
@@ -18,7 +20,7 @@ class L10nLatamCheckReturnMixin(models.AbstractModel):
         required=True,
     )
     return_debt = fields.Selection(
-        selection=lambda self: self.env["account.payment"]._fields["l10n_latam_check_return_debt"].selection,
+        selection=CHECK_RETURN_DEBT_SELECTION,
         string="Customer Debt",
         default="return_receipt",
         help="Where the customer owes the returned checks again. In the Return Receipt: the return stays open as the "
