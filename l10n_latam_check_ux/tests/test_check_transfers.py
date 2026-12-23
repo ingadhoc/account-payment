@@ -281,7 +281,7 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
         self.assertEqual(check.current_journal_id, self.third_party_check_journal)
 
     def test_mass_transfer_between_companies_with_different_vat_is_blocked(self):
-        _check, wizard = self._mass_transfer_from_branch("30711111111")
+        _check, wizard = self._mass_transfer_from_branch(False)
         with self.assertRaisesRegex(ValidationError, "same VAT"):
             wizard._create_payments()
 
