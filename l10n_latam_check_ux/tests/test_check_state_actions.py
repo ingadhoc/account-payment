@@ -362,6 +362,36 @@ class TestCheckStateActions(LatamCheckCommon):
         with self.assertRaises(ValidationError):
             self._wizard_from_action(check.action_check_transfer(), {"to_journal_id": self.bank_journal.id})
 
+    def test_transfer_only_offers_journals_that_can_receive_the_check(self):
+        """A journal without a payment method for the check leaves the wizard with nothing to choose (task 83054)."""
+        portfolio_b = self._create_third_party_journal("Test Third Party Checks B", "TTPCB")
+        only_new_checks = self._create_third_party_journal("Test Only New Checks", "TONC")
+        only_new_checks.inbound_payment_method_line_ids.filtered(
+            lambda line: line.code != "new_third_party_checks"
+        ).unlink()
+        others = self.env["account.journal"].create(
+            [
+                {"name": f"Test {journal_type}", "code": f"TT{index}", "type": journal_type}
+                for index, journal_type in enumerate(("sale", "purchase", "general", "credit"))
+            ]
+        )
+        check = self._receive([100.0], ["00080082"])
+
+        def offered(action):
+            wizard = self.env[action["res_model"]].with_context(**action["context"]).new({})
+            return self.env["account.journal"].search(wizard.to_journal_domain)
+
+        transfer = offered(check.action_check_transfer())
+        self.assertIn(portfolio_b, transfer)
+        self.assertIn(self.rejected_journal, transfer)
+        self.assertFalse(transfer & (others | only_new_checks | self.bank_journal | self.third_party_journal))
+        deposit = offered(check.action_check_deposit())
+        self.assertIn(self.bank_journal, deposit)
+        self.assertEqual(set(deposit.mapped("type")), {"bank"})
+        for journal in others:
+            with self.subTest(journal=journal.type), self.assertRaises(ValidationError):
+                self._wizard_from_action(check.action_check_transfer(), {"to_journal_id": journal.id})
+
     # ------------------------------------------------------------------
     # endorse and return open a draft payment with the checks loaded
     # ------------------------------------------------------------------

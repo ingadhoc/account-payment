@@ -5,6 +5,13 @@ from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import format_amount, format_date
 
+# Shared with the wizards that return checks. Not read from the field there: a selection given as a function has no
+# ir.model.fields.selection records, so its options are never translated
+CHECK_RETURN_DEBT_SELECTION = [
+    ("return_receipt", "In the Return Receipt"),
+    ("invoice", "Reopen the Invoices"),
+]
+
 
 class AccountPayment(models.Model):
     _inherit = "account.payment"
@@ -38,10 +45,7 @@ class AccountPayment(models.Model):
 
     # Where the customer owes the checks returned to them (task 81428)
     l10n_latam_check_return_debt = fields.Selection(
-        selection=[
-            ("return_receipt", "In the Return Receipt"),
-            ("invoice", "Reopen the Invoices"),
-        ],
+        selection=CHECK_RETURN_DEBT_SELECTION,
         string="Customer Debt",
         default="return_receipt",
         copy=False,
