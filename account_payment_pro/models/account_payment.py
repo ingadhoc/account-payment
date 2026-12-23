@@ -1224,6 +1224,9 @@ class AccountPayment(models.Model):
                 continue
             if not rec.to_pay_move_line_ids:
                 continue
+            # with checks loaded the amount is set by the checks (_compute_amount), not by the debt
+            if rec._get_latam_checks():
+                continue
             if not rec.payment_difference or not rec.currency_id:
                 continue
             if rec.payment_difference <= 0:
