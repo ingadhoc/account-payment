@@ -1,4 +1,4 @@
-from odoo import _, api, fields, models
+from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -11,18 +11,41 @@ class AccountPayment(models.Model):
         string="Breakdown",
         copy=False,
     )
+    use_breakdown = fields.Boolean(
+        copy=False,
+        help="Shows in the debts the column to type how much of the payment goes to each one.",
+    )
+    breakdown_total = fields.Monetary(
+        currency_field="counterpart_currency_id",
+        compute="_compute_breakdown_difference",
+    )
     breakdown_difference = fields.Monetary(
         currency_field="counterpart_currency_id",
         compute="_compute_breakdown_difference",
         help="Payment amount minus the amounts allocated in the breakdown.",
     )
     breakdown_mismatch = fields.Boolean(compute="_compute_breakdown_difference")
+    # The form sends it back on every onchange: it tells typing an amount apart from changing the debts.
+    breakdown_debts_key = fields.Char(compute="_compute_breakdown_debts_key")
 
-    @api.depends("breakdown_ids.amount", "payment_total", "counterpart_currency_id")
+    @api.depends("to_pay_move_line_ids")
+    def _compute_breakdown_debts_key(self):
+        for payment in self:
+            payment.breakdown_debts_key = self._get_breakdown_debts_key(payment.to_pay_move_line_ids._origin.ids)
+
+    @api.model
+    def _get_breakdown_debts_key(self, debt_ids):
+        return ",".join(str(debt_id) for debt_id in sorted(debt_ids))
+
+    @api.depends(
+        "breakdown_ids.amount", "to_pay_move_line_ids.breakdown_amount", "payment_total", "counterpart_currency_id"
+    )
     def _compute_breakdown_difference(self):
         for payment in self:
+            debts = payment.to_pay_move_line_ids.with_context(breakdown_payment_id=payment._origin.id)
+            payment.breakdown_total = sum(debts.mapped("breakdown_amount"))
             payment.breakdown_difference = (
-                payment.payment_total - sum(payment.breakdown_ids.mapped("amount")) if payment.breakdown_ids else 0.0
+                payment.payment_total - payment.breakdown_total if payment.breakdown_total else 0.0
             )
             payment.breakdown_mismatch = bool(payment.counterpart_currency_id) and not (
                 payment.counterpart_currency_id.is_zero(payment.breakdown_difference)
@@ -217,18 +240,116 @@ class AccountPayment(models.Model):
         return super()._reconcile_after_post()
 
     def remove_all(self):
-        self.breakdown_ids.unlink()
+        self.action_remove_breakdown()
         return super().remove_all()
 
-    def action_open_breakdown_wizard(self):
+    def action_start_breakdown(self):
         self.ensure_one()
         if reason := self._get_breakdown_unavailable_reason():
             raise UserError(reason)
-        return {
-            "name": _("Payment Breakdown"),
-            "type": "ir.actions.act_window",
-            "res_model": "account.payment.breakdown.wizard",
-            "view_mode": "form",
-            "target": "new",
-            "context": {"default_payment_id": self.id},
-        }
+        self.use_breakdown = True
+
+    def action_remove_breakdown(self):
+        self.breakdown_ids.unlink()
+        self.use_breakdown = False
+        self.to_pay_move_line_ids.invalidate_recordset(["breakdown_amount"])
+
+    # --- Column of the debts tab ---
+
+    @api.model
+    def _pop_breakdown_amounts(self, vals):
+        """Take the amounts typed in the debts out of the commands, so the journal items are never written.
+
+        Return the clean vals and the amount by journal item id."""
+        amounts, commands = {}, []
+        for command in vals.get("to_pay_move_line_ids") or []:
+            if command[0] == Command.UPDATE and "breakdown_amount" in command[2]:
+                line_vals = dict(command[2])
+                amounts[command[1]] = line_vals.pop("breakdown_amount")
+                if not line_vals:
+                    continue
+                command = Command.update(command[1], line_vals)
+            commands.append(command)
+        if amounts:
+            vals = dict(vals, to_pay_move_line_ids=commands)
+            if not commands:
+                del vals["to_pay_move_line_ids"]
+        return vals, amounts
+
+    def _set_breakdown_amounts(self, amounts):
+        """Save the typed amounts. A debt at zero has no line: without lines the payment behaves as always."""
+        self.ensure_one()
+        current = {line.move_line_id.id: line for line in self.breakdown_ids}
+        to_create = []
+        for debt_id, amount in amounts.items():
+            line = current.get(debt_id, self.env["account.payment.breakdown"])
+            if self.counterpart_currency_id.is_zero(amount or 0.0):
+                line.unlink()
+            elif line:
+                line.amount = amount
+            else:
+                to_create.append({"payment_id": self.id, "move_line_id": debt_id, "amount": amount})
+        self.env["account.payment.breakdown"].create(to_create)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        popped = [self._pop_breakdown_amounts(vals) for vals in vals_list]
+        payments = super().create([vals for vals, _amounts in popped])
+        for payment, (_vals, amounts) in zip(payments, popped):
+            if amounts:
+                payment._set_breakdown_amounts(amounts)
+        payments.to_pay_move_line_ids.invalidate_recordset(["breakdown_amount"])
+        return payments
+
+    def write(self, vals):
+        vals, amounts = self._pop_breakdown_amounts(vals)
+        res = super().write(vals)
+        if amounts:
+            for payment in self:
+                payment._set_breakdown_amounts(amounts)
+        if amounts or "to_pay_move_line_ids" in vals:
+            for payment in self.filtered("breakdown_ids"):
+                # A debt that is no longer selected takes its amount with it.
+                payment.breakdown_ids.filtered(
+                    lambda line, debts=payment.to_pay_move_line_ids: line.move_line_id not in debts
+                ).unlink()
+            self.to_pay_move_line_ids.invalidate_recordset(["breakdown_amount"])
+        return res
+
+    # The debts are shared between payments: the context says whose amounts the column shows. The web client can't send
+    # it, because it reads the payment without evaluating contexts that depend on the record.
+
+    def web_read(self, specification):
+        if len(self) == 1:
+            self = self.with_context(breakdown_payment_id=self.id)
+        return super(AccountPayment, self).web_read(specification)
+
+    def onchange(self, values, field_names, fields_spec):
+        self = self.with_context(breakdown_payment_id=self.id)
+        if field_names == ["to_pay_move_line_ids"] and self._is_only_typing_breakdown(values):
+            # The full onchange would take it as new debts: withholdings computed again and the amount moved.
+            names = ("breakdown_total", "breakdown_difference", "breakdown_mismatch")
+            # The form also sends back the previous result, which must not be taken as the new one.
+            payment = self.new({name: value for name, value in values.items() if name not in names}, origin=self)
+            return {"value": {name: payment[name] for name in names if name in fields_spec}}
+        return super(AccountPayment, self).onchange(values, field_names, fields_spec)
+
+    def _is_only_typing_breakdown(self, values):
+        """Whether the debts in the form are the same ones as in the last onchange."""
+        debt_ids = set(self.to_pay_move_line_ids.ids)
+        for command in values.get("to_pay_move_line_ids") or []:
+            if command[0] in (Command.LINK, Command.UPDATE):
+                debt_ids.add(command[1])
+            elif command[0] in (Command.UNLINK, Command.DELETE):
+                debt_ids.discard(command[1])
+            elif command[0] in (Command.SET, Command.CLEAR):
+                debt_ids = set(command[2] or [])
+        previous = values.get("breakdown_debts_key", self.breakdown_debts_key if self else None)
+        return bool(debt_ids) and previous == self._get_breakdown_debts_key(debt_ids)
+
+    @api.onchange("to_pay_move_line_ids")
+    def _onchange_to_pay_lines_adjust_amount(self):
+        # With amounts typed, adding or removing a debt must not move the amount of the payment.
+        return super(
+            AccountPayment, self.filtered(lambda payment: not payment.breakdown_total)
+        )._onchange_to_pay_lines_adjust_amount()

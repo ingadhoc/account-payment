@@ -135,7 +135,7 @@ class TestBreakdownBlocks(BreakdownCommon):
 
     def test_debt_no_longer_selected(self):
         self.payment.to_pay_move_line_ids = [Command.unlink(self.debts[1].id)]
-        with self.assertRaisesRegex(UserError, "no longer selected"):
+        with self.assertRaisesRegex(UserError, "does not add up"):
             self.payment.action_post()
 
     def test_debt_paid_by_another_payment_in_between(self):
