@@ -243,6 +243,24 @@ class TestThirdPartyChecksRejection(LatamCheckCommon):
         ).create({"date": self.today, "rejected_journal_id": self.rejected_journal.id}).action_confirm()
         self.assertEqual(self.partner._get_on_hand_checks_credit(self.company), 0.0, "Rejected: the customer owes it")
 
+    def test_check_in_the_rejected_checks_journal_leaves_the_credit_limit(self):
+        """A check in the rejected checks journal is not on hand, even if the journal has the third party checks
+        method, as the one of the standard chart of accounts."""
+        self.env["ir.config_parameter"].sudo().set_bool("l10n_latam_check_ux.add_check_credit", True)
+        self.rejected_journal.l10n_latam_rejected_checks = True
+        payment = self._receive_third_party_checks([55], numbers=["00013003"])
+        payment.action_post()
+        check = payment.l10n_latam_new_check_ids
+        self.assertEqual(self.partner._get_on_hand_checks_credit(self.company), 55.0)
+
+        self.env["account.check.reject.wizard"].with_context(
+            active_model="l10n_latam.check", active_ids=check.ids
+        ).create(
+            {"date": self.today, "rejected_journal_id": self.rejected_journal.id, "return_to_customer": False}
+        ).action_confirm()
+        self.assertEqual(check.current_journal_id, self.rejected_journal)
+        self.assertEqual(self.partner._get_on_hand_checks_credit(self.company), 0.0)
+
     def _endorsed_checks_credit(self, payment_date, number, endorsed_setting=True):
         """Credit of the checks of the partner after endorsing a new one, with ``payment_date``, to a vendor."""
         params = self.env["ir.config_parameter"].sudo()
