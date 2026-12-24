@@ -21,7 +21,6 @@ class TestReceiptDebtLegalEntity(AccountTestInvoicingCommon):
     """
 
     PARENT_VAT = "30111111118"
-    OTHER_VAT = "30222222226"
 
     @classmethod
     def setUpClass(cls):
@@ -38,7 +37,7 @@ class TestReceiptDebtLegalEntity(AccountTestInvoicingCommon):
             {"name": "Sucursal mismo CUIT", "parent_id": cls.parent.id, "vat": cls.PARENT_VAT}
         )
         cls.other_entity = cls.env["res.company"].create(
-            {"name": "Sucursal otro CUIT", "parent_id": cls.parent.id, "vat": cls.OTHER_VAT}
+            {"name": "Auxiliar sin CUIT", "parent_id": cls.parent.id, "vat": False}
         )
         cls.income = cls.env["account.account"].search(
             [("company_ids", "in", cls.parent.id), ("account_type", "=", "income")], limit=1
