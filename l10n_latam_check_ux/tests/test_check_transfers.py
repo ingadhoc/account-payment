@@ -1,7 +1,7 @@
 from odoo import Command, fields
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.exceptions import UserError, ValidationError
-from odoo.tests.common import tagged
+from odoo.tests.common import new_test_user, tagged
 
 
 @tagged("post_install_l10n", "post_install", "-at_install")
@@ -129,12 +129,15 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
             }
         )
 
-    def _create_third_party_check(self, journal, check_number, partner=None, currency=None, payment_date=None):
+    def _create_third_party_check(
+        self, journal, check_number, partner=None, currency=None, payment_date=None, company=None
+    ):
         payment = self.env["account.payment"].create(
             {
                 "partner_id": (partner or self.partner_a).id,
                 "payment_type": "inbound",
                 "journal_id": journal.id,
+                "company_id": (company or journal.company_id).id,
                 "currency_id": (currency or journal.company_id.currency_id).id,
                 "l10n_latam_new_check_ids": [
                     Command.create(
@@ -197,8 +200,7 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
         check = self._create_third_party_check(branch_journal, "UX-BRANCH-0001")
         receipt = check.payment_id
 
-        # transferring checks between branches is only allowed from the internal transfer menu: the
-        # branch hands the checks over to the parent company
+        # the branch hands the checks over to the parent company with an internal transfer
         transfer = self.env["account.payment"].create(
             {
                 "partner_id": branch.partner_id.id,
@@ -258,32 +260,326 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
             self.assertEqual(check.current_journal_id, branch_journal)
             self.assertEqual(check.company_id, branch)
 
-    def _mass_transfer_from_branch(self, vat):
+    def _mass_transfer_from_branch(self, vat=False, to_journal=None, branch=None):
         self.company.vat = "30710158254"
-        branch = self._create_branch()
+        branch = branch or self._create_branch()
         branch.vat = vat
         branch_journal = self._create_check_journal("Branch Third Party Checks", "BTPC", company=branch)
-        check = self._create_third_party_check(branch_journal, "UX-BRANCH-MT-0001")
+        check = self._create_third_party_check(branch_journal, f"UX-BRANCH-MT-{branch.id}")
+        to_journal = to_journal or self.third_party_check_journal
         wizard = (
             self.env["l10n_latam.payment.mass.transfer"]
             .with_context(
                 active_model="l10n_latam.check",
                 active_ids=check.ids,
-                allowed_company_ids=(branch | self.company).ids,
+                allowed_company_ids=(branch | self.company | to_journal.company_id).ids,
             )
-            .create({"to_journal_id": self.third_party_check_journal.id})
+            .create({"to_journal_id": to_journal.id})
         )
         return check, wizard
 
-    def test_mass_transfer_between_branches_with_same_vat(self):
-        check, wizard = self._mass_transfer_from_branch("30710158254")
+    def test_mass_transfer_from_branch_without_vat(self):
+        """Branches are created without VAT: they transfer to their parent company anyway."""
+        check, wizard = self._mass_transfer_from_branch()
+        wizard._create_payments()
+        self.assertEqual(check.current_journal_id, self.third_party_check_journal)
+        self.assertEqual(check.company_id, self.company)
+
+    def test_mass_transfer_in_the_branch_tree_with_another_vat(self):
+        check, wizard = self._mass_transfer_from_branch(vat="30711111111")
         wizard._create_payments()
         self.assertEqual(check.current_journal_id, self.third_party_check_journal)
 
-    def test_mass_transfer_between_companies_with_different_vat_is_blocked(self):
-        _check, wizard = self._mass_transfer_from_branch("30711111111")
-        with self.assertRaisesRegex(ValidationError, "same VAT"):
+    def _create_branch_without_transfer_account(self):
+        branch = self._create_branch(name="Branch Without Transfer Account")
+        # The branch chart template is loaded in a precommit hook, which would copy the parent accounts back
+        self.env.cr.precommit.run()
+        branch.transfer_account_id = False
+        return branch
+
+    def test_mass_transfer_from_branch_without_its_own_transfer_account(self):
+        """A branch without a transfer account uses the one of its parent, as internal transfers do."""
+        branch = self._create_branch_without_transfer_account()
+        check, wizard = self._mass_transfer_from_branch(branch=branch)
+        outbound = wizard._create_payments()
+        self.assertEqual(check.current_journal_id, self.third_party_check_journal)
+        self.assertTrue(outbound._is_latam_check_transfer())
+
+    def test_mass_transfer_to_branch_without_its_own_transfer_account(self):
+        """The leg in the branch uses the transfer account of the parent and is still a check transfer."""
+        branch = self._create_branch_without_transfer_account()
+        branch_journal = self._create_check_journal("Branch Third Party Checks", "BTPC", company=branch)
+        check = self._create_third_party_check(self.third_party_check_journal, "UX-BRANCH-MT-TO-0001")
+        wizard = (
+            self.env["l10n_latam.payment.mass.transfer"]
+            .with_context(
+                active_model="l10n_latam.check",
+                active_ids=check.ids,
+                allowed_company_ids=(self.company | branch).ids,
+            )
+            .create({"to_journal_id": branch_journal.id})
+        )
+        inbound = wizard._create_payments().paired_internal_transfer_payment_id
+        self.assertEqual(inbound.company_id, branch)
+        self.assertTrue(inbound._is_latam_check_transfer())
+        self.assertEqual(check.current_journal_id, branch_journal)
+
+    def test_mass_transfer_outside_the_branch_tree_is_blocked(self):
+        """Another root company is another group, even with the same VAT."""
+        other_company = self.setup_other_company(name="Other Group")["company"]
+        other_company.vat = "30710158254"
+        other_journal = self.env["account.journal"].search(
+            [("company_id", "=", other_company.id), ("type", "=", "cash")], limit=1
+        )
+        _check, wizard = self._mass_transfer_from_branch(vat="30710158254", to_journal=other_journal)
+        with self.assertRaisesRegex(ValidationError, "same branch group"):
             wizard._create_payments()
+
+    def test_mass_transfer_creates_each_payment_in_the_company_of_its_journal(self):
+        for split_payment in (False, True):
+            with self.subTest(split_payment=split_payment):
+                branch = self._create_branch(name=f"Branch split {split_payment}")
+                check, wizard = self._mass_transfer_from_branch(branch=branch)
+                wizard.split_payment = split_payment
+                outbound = wizard._create_payments()
+                self.assertEqual(outbound.company_id, branch)
+                self.assertEqual(outbound.paired_internal_transfer_payment_id.company_id, self.company)
+                self.assertEqual(check.company_id, self.company)
+
+    def test_undo_branch_transfer_from_either_payment(self):
+        """Undoing the transfer from the branch to its parent company resets both payments to draft and brings the
+        check back to the branch, from the outbound payment as well as from the inbound one."""
+        for leg in ("outbound", "inbound"):
+            with self.subTest(leg=leg):
+                branch = self._create_branch(name=f"Branch undo {leg}")
+                check, wizard = self._mass_transfer_from_branch(branch=branch)
+                branch_journal = check.current_journal_id
+                outbound = wizard._create_payments()
+                inbound = outbound.paired_internal_transfer_payment_id
+                start = outbound if leg == "outbound" else inbound
+                start.with_context(allowed_company_ids=(branch | self.company).ids).action_draft()
+                self.assertEqual((outbound | inbound).mapped("state"), ["draft", "draft"])
+                self.assertEqual(check.current_journal_id, branch_journal)
+                self.assertEqual(check.company_id, branch)
+
+    def test_undo_branch_transfer_with_one_company_active_is_blocked(self):
+        branch = self._create_branch()
+        check, wizard = self._mass_transfer_from_branch(branch=branch)
+        outbound = wizard._create_payments()
+        inbound = outbound.paired_internal_transfer_payment_id
+        with self.assertRaisesRegex(UserError, "Activate"):
+            inbound.with_context(allowed_company_ids=self.company.ids).action_draft()
+        self.assertNotIn("draft", (outbound | inbound).mapped("state"))
+        self.assertEqual(check.company_id, self.company)
+
+        with self.subTest("a user without access to the other company is told so, not to activate it"):
+            parent_user = new_test_user(
+                self.env,
+                login="parent_only_user_undo",
+                groups="account.group_account_manager",
+                company_id=self.company.id,
+                company_ids=[Command.set(self.company.ids)],
+            )
+            self.env.invalidate_all()
+            with self.assertRaisesRegex(UserError, "do not have access"):
+                inbound.with_user(parent_user).with_context(allowed_company_ids=self.company.ids).action_draft()
+            self.assertNotIn("draft", (outbound | inbound).mapped("state"))
+
+    def test_mass_transfer_to_an_inactive_company_is_blocked(self):
+        """With only the branch active, Odoo offers the journals of the parent company. Transferring there would leave
+        the check with the company of the branch and the journal of the parent company."""
+        branch = self._create_branch()
+        branch_journal = self._create_check_journal("Branch Third Party Checks", "BTPC", company=branch)
+        check = self._create_third_party_check(branch_journal, "UX-BRANCH-MT-0002")
+        wizard = (
+            self.env["l10n_latam.payment.mass.transfer"]
+            .with_context(active_model="l10n_latam.check", active_ids=check.ids, allowed_company_ids=branch.ids)
+            .create({"to_journal_id": self.third_party_check_journal.id})
+        )
+        with self.assertRaisesRegex(UserError, "Activate"):
+            wizard._create_payments()
+        self.assertEqual(check.current_journal_id, branch_journal)
+
+    def test_branch_user_moves_a_check_received_in_the_parent_company(self):
+        """The parent company receives the check and hands it to a branch: a user of the branch only can still
+        deposit it and transfer it, although the receipt is in a company the user has no access to."""
+        branch = self._create_branch()
+        branch_journal = self._create_check_journal("Branch Third Party Checks", "BTPC", company=branch)
+        other_branch_journal = self._create_check_journal("Branch Third Party Checks 2", "BTP2", company=branch)
+        branch_bank = self.env["account.journal"].create(
+            {"name": "Branch Bank", "code": "BBNK", "type": "bank", "company_id": branch.id}
+        )
+        branch_user = new_test_user(
+            self.env,
+            login="branch_user_parent_check",
+            groups="account.group_account_manager",
+            company_id=branch.id,
+            company_ids=[Command.set(branch.ids)],
+        )
+        for destination in (other_branch_journal, branch_bank):
+            with self.subTest(destination=destination.name):
+                check = self._create_third_party_check(self.third_party_check_journal, f"UX-PARENT-{destination.code}")
+                self.env["l10n_latam.payment.mass.transfer"].with_context(
+                    active_model="l10n_latam.check",
+                    active_ids=check.ids,
+                    allowed_company_ids=(self.company | branch).ids,
+                ).create({"to_journal_id": branch_journal.id})._create_payments()
+                # read from the database, as the user would: the access rules are not checked on cached values
+                self.env.invalidate_all()
+
+                self.env["l10n_latam.payment.mass.transfer"].with_user(branch_user).with_context(
+                    active_model="l10n_latam.check",
+                    active_ids=check.ids,
+                    allowed_company_ids=branch.ids,
+                ).create({"to_journal_id": destination.id})._create_payments()
+                self.assertEqual(check.current_journal_id, destination)
+
+    def test_branch_user_rejects_a_check_received_in_the_parent_company(self):
+        """A user of the branch only rejects a check received in the parent company into the rejected checks journal
+        of the branch, but cannot return it to the customer: the debt belongs to the company that received it."""
+        branch = self._create_branch()
+        branch_journal = self._create_check_journal("Branch Third Party Checks", "BTPC", company=branch)
+        branch_rejected = self._create_check_journal("Branch Rejected Checks", "BRJC", company=branch)
+        branch_rejected.l10n_latam_rejected_checks = True
+        branch_user = new_test_user(
+            self.env,
+            login="branch_user_reject",
+            groups="account.group_account_manager",
+            company_id=branch.id,
+            company_ids=[Command.set(branch.ids)],
+        )
+        check = self._create_third_party_check(self.third_party_check_journal, "UX-PARENT-REJ-0001")
+        self.env["l10n_latam.payment.mass.transfer"].with_context(
+            active_model="l10n_latam.check",
+            active_ids=check.ids,
+            allowed_company_ids=(self.company | branch).ids,
+        ).create({"to_journal_id": branch_journal.id})._create_payments()
+        self.env.invalidate_all()
+
+        wizard = (
+            self.env["account.check.reject.wizard"]
+            .with_user(branch_user)
+            .with_context(active_model="l10n_latam.check", active_ids=check.ids, allowed_company_ids=branch.ids)
+            .create({"date": self.today})
+        )
+        self.assertFalse(wizard.return_to_customer)
+        self.assertIn(self.company.name, wizard.return_blocked_message)
+        self.assertNotIn("return them to the customer later", wizard.case_description)
+        with self.subTest("returning it to the customer is blocked"):
+            wizard.return_to_customer = True
+            with self.assertRaisesRegex(UserError, "only a user of"):
+                wizard.action_confirm()
+        wizard.return_to_customer = False
+        wizard.action_confirm()
+        self.assertEqual(check.current_journal_id, branch_rejected)
+        self.assertEqual(check.check_state, "rejected")
+
+        with self.subTest("nor can the user return it afterwards"):
+            self.env.invalidate_all()
+            with self.assertRaisesRegex(UserError, "only a user of"):
+                check.with_user(branch_user).with_context(allowed_company_ids=branch.ids).action_check_return()
+
+    def test_branch_user_sees_the_history_of_a_check_received_in_the_parent_company(self):
+        branch = self._create_branch()
+        branch_journal = self._create_check_journal("Branch Third Party Checks", "BTPC", company=branch)
+        check = self._create_third_party_check(self.third_party_check_journal, "UX-PARENT-HIST-0001")
+        self.env["l10n_latam.payment.mass.transfer"].with_context(
+            active_model="l10n_latam.check",
+            active_ids=check.ids,
+            allowed_company_ids=(self.company | branch).ids,
+        ).create({"to_journal_id": branch_journal.id})._create_payments()
+        branch_check = check.with_user(self._create_branch_user(branch)).with_context(allowed_company_ids=branch.ids)
+        for action in ("action_view_check_operations", "_update_check_observations"):
+            with self.subTest(action=action):
+                self.env.invalidate_all()
+                getattr(branch_check, action)()
+
+    def test_receipt_of_a_check_in_another_company_cannot_be_undone(self):
+        """With only the branch active, the receipt does not list its check: it is in the parent company."""
+        branch = self._create_branch()
+        check, wizard = self._mass_transfer_from_branch(branch=branch)
+        receipt = check.payment_id
+        wizard._create_payments()
+        for action in ("action_draft", "action_cancel"):
+            with self.subTest(action=action):
+                self.env.invalidate_all()
+                with self.assertRaisesRegex(ValidationError, "later operation"):
+                    getattr(receipt.with_context(allowed_company_ids=branch.ids), action)()
+                self.assertNotIn(receipt.state, ("draft", "canceled"))
+
+    def test_mass_transfer_without_access_to_the_destination_company_is_blocked(self):
+        branch = self._create_branch()
+        branch_journal = self._create_check_journal("Branch Third Party Checks", "BTPC", company=branch)
+        check = self._create_third_party_check(branch_journal, "UX-BRANCH-MT-0003")
+        branch_user = new_test_user(
+            self.env,
+            login="branch_only_user",
+            groups="account.group_account_manager",
+            company_id=branch.id,
+            company_ids=[Command.set(branch.ids)],
+        )
+        wizard = (
+            self.env["l10n_latam.payment.mass.transfer"]
+            .with_user(branch_user)
+            .with_context(active_model="l10n_latam.check", active_ids=check.ids, allowed_company_ids=branch.ids)
+            .create({"to_journal_id": self.third_party_check_journal.id})
+        )
+        with self.assertRaisesRegex(UserError, "do not have access"):
+            wizard._create_payments()
+        self.assertEqual(check.current_journal_id, branch_journal)
+
+    def _create_branch_user(self, branch):
+        return new_test_user(
+            self.env,
+            login=f"branch_user_{branch.id}",
+            groups="account.group_account_manager",
+            company_id=branch.id,
+            company_ids=[Command.set(branch.ids)],
+        )
+
+    def test_branch_user_deposits_a_check_held_in_a_shared_parent_journal(self):
+        """The check of a branch held in a journal of the parent company stays in the branch when it is deposited."""
+        branch = self._create_branch()
+        (self.third_party_check_journal | self.company_bank_journal).shared_to_branches = "all"
+        branch_user = self._create_branch_user(branch)
+        for split_payment in (False, True):
+            with self.subTest(split_payment=split_payment):
+                branch_self = self.env(user=branch_user, context={"allowed_company_ids": branch.ids})
+                check = self._create_third_party_check(
+                    self.third_party_check_journal, f"UX-SHARED-{split_payment}", company=branch
+                )
+                self.assertEqual(check.company_id, branch)
+                self.env.invalidate_all()
+                wizard = (
+                    branch_self["l10n_latam.payment.mass.transfer"]
+                    .with_context(active_model="l10n_latam.check", active_ids=check.ids)
+                    .create({"to_journal_id": self.company_bank_journal.id, "split_payment": split_payment})
+                )
+                # the web client saves the wizard and runs it in two requests
+                self.env.invalidate_all()
+                outbound = wizard._create_payments()
+                self.assertEqual((outbound | outbound.paired_internal_transfer_payment_id).company_id, branch)
+                self.assertEqual(check.current_journal_id, self.company_bank_journal)
+                self.assertEqual(check.company_id, branch)
+
+    def test_reject_a_branch_check_deposited_in_a_shared_parent_bank(self):
+        """With both companies active, the rejection and the customer debt stay in the branch, as the check does."""
+        branch = self._create_branch()
+        (self.third_party_check_journal | self.company_bank_journal).shared_to_branches = "all"
+        rejected_journal = self._create_check_journal("Branch Rejected Checks", "BRJC", company=branch)
+        rejected_journal.l10n_latam_rejected_checks = True
+        check = self._create_third_party_check(self.third_party_check_journal, "UX-SHARED-REJ", company=branch)
+        context = {
+            "active_model": "l10n_latam.check",
+            "active_ids": check.ids,
+            "allowed_company_ids": (self.company | branch).ids,
+        }
+        self.env["l10n_latam.payment.mass.transfer"].with_context(**context).create(
+            {"to_journal_id": self.company_bank_journal.id}
+        )._create_payments()
+        self.env["account.check.reject.wizard"].with_context(**context).create({}).action_confirm()
+        self.assertEqual(check.check_state, "returned")
+        self.assertEqual(check.operation_ids.company_id, branch)
 
     def test_bank_rejection_receives_in_rejected_journal(self):
         check = self._create_third_party_check(self.third_party_check_journal, "UX-REJ-0001")
@@ -411,6 +707,25 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
 
         self.assertEqual(wizard.company_id, self.company)
         with self.assertRaisesRegex(UserError, "belongs to"):
+            wizard.action_confirm()
+
+    def test_reject_wizard_names_the_branch_without_a_rejected_checks_journal(self):
+        """The customer debt stays in the branch, so the journal of the parent company is not offered."""
+        branch = self._create_branch(name="Branch Without Rejected")
+        branch_journal = self._create_check_journal("Branch Third Party Checks", "BTPC", company=branch)
+        check = self._create_third_party_check(branch_journal, "UX-REJ-BRANCH-0001")
+
+        wizard = (
+            self.env["account.check.reject.wizard"]
+            .with_context(active_model="l10n_latam.check", active_ids=check.ids)
+            .create({})
+        )
+
+        self.assertTrue(wizard.missing_rejected_journal)
+        self.assertFalse(wizard.rejected_journal_id)
+        self.assertIn("Branch Without Rejected", wizard.missing_rejected_journal_message)
+        self.assertIn(self.company.name, wizard.missing_rejected_journal_message)
+        with self.assertRaisesRegex(UserError, "Branch Without Rejected"):
             wizard.action_confirm()
 
     # ------------------------------------------------------------------

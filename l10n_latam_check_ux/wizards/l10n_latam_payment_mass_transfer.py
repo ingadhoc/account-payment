@@ -29,6 +29,13 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
         help="Deposit: the checks go to a bank journal. Transfer: they go to a journal that is not a bank, "
         "such as another third party checks journal or a branch.",
     )
+    # an id and not a record: a user with access only to a branch cannot read its parent company
+    from_root_company = fields.Integer(compute="_compute_from_root_company")
+
+    @api.depends("from_journal_id")
+    def _compute_from_root_company(self):
+        for wizard in self:
+            wizard.from_root_company = wizard.from_journal_id.company_id.sudo().root_id.id
 
     @api.constrains("transfer_mode", "to_journal_id")
     def _check_transfer_mode_destination(self):
@@ -68,6 +75,11 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
                     )
                 )
 
+    @api.model
+    def _get_source_journal(self, checks):
+        # sudo: the check may have been received in a company the user has no access to
+        return super()._get_source_journal(checks.sudo()).with_env(self.env)
+
     def _create_payments(self):
         self._check_transfer_companies()
 
@@ -78,27 +90,62 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
 
         return self.with_company(company)._create_grouped_payment()
 
+    def _get_payment_companies(self):
+        """The companies of the outbound and the inbound payment.
+
+        A branch can hold checks in a journal of its parent company: the checks belong to the branch then, and moving
+        them to another journal of that company does not change it.
+        """
+        self.ensure_one()
+        check_company = self.check_ids.company_id
+        if self.from_journal_id.company_id == self.to_journal_id.company_id:
+            return check_company, check_company
+        return check_company, self.to_journal_id.company_id
+
+    @api.model
+    def _get_journal_partner(self, journal):
+        # sudo: a branch can use the journals its parent company shares without having access to that company
+        return journal.company_id.sudo().partner_id
+
     def _check_transfer_companies(self):
-        """Same check as the core, plus the companies must share the VAT: checks only move between branches."""
+        """Same companies as an internal transfer: the same branch tree and the same transfer account."""
         self.ensure_one()
         from_company = self.from_journal_id.company_id
         to_company = self.to_journal_id.company_id
         if from_company == to_company:
             return
-        if from_company.transfer_account_id != to_company.transfer_account_id:
+        # sudo: the name of a company the user cannot access is not readable
+        if to_company not in self.env.user.company_ids:
             raise UserError(
                 _(
-                    'The Inter-Banks Transfer Account of "%(source_company)s" and "%(destination_company)s" must be the '
-                    "same to transfer checks between them.",
+                    'You do not have access to "%(company)s", the company of the destination journal "%(journal)s".',
+                    company=to_company.sudo().display_name,
+                    journal=self.to_journal_id.display_name,
+                )
+            )
+        # the inbound payment is created in the company of the destination journal, which has to be active
+        if to_company not in self.env.companies:
+            raise UserError(
+                _(
+                    'Activate "%(company)s" in the company selector to transfer to "%(journal)s".',
+                    company=to_company.display_name,
+                    journal=self.to_journal_id.display_name,
+                )
+            )
+        if from_company.root_id != to_company.root_id:
+            raise ValidationError(
+                _(
+                    'Checks can only be transferred between companies of the same branch group: "%(source_company)s" '
+                    'and "%(destination_company)s" are not.',
                     source_company=from_company.display_name,
                     destination_company=to_company.display_name,
                 )
             )
-        if from_company.vat != to_company.vat:
-            raise ValidationError(
+        if from_company._get_check_transfer_account() != to_company._get_check_transfer_account():
+            raise UserError(
                 _(
-                    'Checks can only be transferred between companies with the same VAT: "%(source_company)s" and '
-                    '"%(destination_company)s" have different VAT numbers.',
+                    'The Inter-Banks Transfer Account of "%(source_company)s" and "%(destination_company)s" must be the '
+                    "same to transfer checks between them.",
                     source_company=from_company.display_name,
                     destination_company=to_company.display_name,
                 )
@@ -119,6 +166,7 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
             )
         )
         currency_id = self.check_ids[0].currency_id
+        outbound_company, inbound_company = self._get_payment_companies()
         amount = sum(checks.mapped("amount"))
         # check_deposit_transfer keeps action_post from creating a third payment for the transfer
         payment_model = self.env["account.payment"].with_context(check_deposit_transfer=True)
@@ -131,10 +179,11 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
             {
                 "date": self.payment_date,
                 "amount": amount,
-                "partner_id": self.from_journal_id.company_id.partner_id.id,
+                "partner_id": self._get_journal_partner(self.from_journal_id).id,
                 "payment_type": "outbound",
                 "memo": self.communication,
                 "journal_id": self.from_journal_id.id,
+                "company_id": outbound_company.id,
                 "currency_id": currency_id.id,
                 "is_internal_transfer": True,
                 "payment_method_line_id": pay_method_line.id if pay_method_line else False,
@@ -150,10 +199,11 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
             {
                 "date": self.payment_date,
                 "amount": amount,
-                "partner_id": self.to_journal_id.company_id.partner_id.id,
+                "partner_id": self._get_journal_partner(self.to_journal_id).id,
                 "payment_type": "inbound",
                 "memo": self.communication,
                 "journal_id": self.to_journal_id.id,
+                "company_id": inbound_company.id,
                 "currency_id": currency_id.id,
                 "is_internal_transfer": True,
                 "payment_method_line_id": dest_payment_method.id,
@@ -190,6 +240,7 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
             )
         )
         currency_id = self.check_ids[0].currency_id
+        outbound_company, inbound_company = self._get_payment_companies()
 
         pay_method_line = self.from_journal_id._get_available_payment_method_lines("outbound").filtered(
             lambda x: x.code in ("out_third_party_checks", "return_third_party_checks")
@@ -203,10 +254,11 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
                     {
                         "date": self.payment_date,
                         "amount": check.amount,
-                        "partner_id": self.from_journal_id.company_id.partner_id.id,
+                        "partner_id": self._get_journal_partner(self.from_journal_id).id,
                         "payment_type": "outbound",
                         "memo": self.communication,
                         "journal_id": self.from_journal_id.id,
+                        "company_id": outbound_company.id,
                         "currency_id": currency_id.id,
                         "is_internal_transfer": True,
                         "payment_method_line_id": pay_method_line.id if pay_method_line else False,
@@ -224,10 +276,11 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
                     {
                         "date": self.payment_date,
                         "amount": check.amount,
-                        "partner_id": self.to_journal_id.company_id.partner_id.id,
+                        "partner_id": self._get_journal_partner(self.to_journal_id).id,
                         "payment_type": "inbound",
                         "memo": self.communication,
                         "journal_id": self.to_journal_id.id,
+                        "company_id": inbound_company.id,
                         "currency_id": currency_id.id,
                         "is_internal_transfer": True,
                         "destination_journal_id": self.from_journal_id.id,

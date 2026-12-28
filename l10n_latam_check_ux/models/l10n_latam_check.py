@@ -281,7 +281,8 @@ class l10nLatamAccountPaymentCheck(models.Model):
         """
         types = self.env["l10n_latam.check.observation.type"].sudo().search([])
         type_by_code = {observation_type.code: observation_type for observation_type in types}
-        reviewed = self.filtered(lambda check: check.payment_id.state not in ("draft", "canceled"))
+        # sudo: as in the scheduled action, the check may have been received in a company the user has no access to
+        reviewed = self.sudo().filtered(lambda check: check.payment_id.state not in ("draft", "canceled"))
         found = defaultdict(lambda: types.browse())
         for code, rule in reviewed._get_observation_rules().items():
             observation_type = type_by_code.get(code)
@@ -402,8 +403,9 @@ class l10nLatamAccountPaymentCheck(models.Model):
 
     def action_view_check_operations(self):
         """The operations of the selected checks in one list, newest first (task 80427)."""
-        operations = self.env["account.payment"]
-        for check in self:
+        operations = self.env["account.payment"].sudo()
+        # sudo: the check may have been received in a company the user has no access to; the list applies the access rules
+        for check in self.sudo():
             # Filtering comes first: a draft has no operation date yet, and sorting it against the
             # confirmed ones compares None with a datetime.
             # A check can travel between companies of the same hierarchy (branches), so we keep every
@@ -436,10 +438,13 @@ class l10nLatamAccountPaymentCheck(models.Model):
         self.ensure_one()
         # El desempate por id es necesario: sin el, dos operaciones con la misma fecha quedan en el
         # orden en que las devolvio el recordset, que no es estable ni significativo.
+        # sudo: the check may have been received or moved in a company the user has no access to
+        check = self.sudo()
         return (
-            (self.payment_id + self.operation_ids)
+            (check.payment_id + check.operation_ids)
             .filtered(lambda x: x.state not in ["draft", "canceled"] and x.l10n_latam_move_check_ids_operation_date)
             .sorted(key=lambda payment: (payment.l10n_latam_move_check_ids_operation_date, payment._origin.id))
+            .with_env(self.env)
         )
 
     @api.depends("payment_method_line_id.code", "payment_id.partner_id")
@@ -516,6 +521,35 @@ class l10nLatamAccountPaymentCheck(models.Model):
             "void": _("Void"),
         }[action]
 
+    def _get_received_without_access(self):
+        """The checks received in a company the user has no access to."""
+        # sudo: the receipt may be in a company the user has no access to
+        return self.filtered(lambda c: c.sudo().payment_id.company_id not in self.env.user.company_ids)
+
+    def _get_return_blocked_message(self):
+        """Why these checks cannot be returned to the customer by this user, or False if they can.
+
+        The debt belongs to the company that received the check, so only a user of that company returns it.
+        """
+        checks = self._get_received_without_access()
+        if not checks:
+            return False
+        values = {
+            "checks": ", ".join(checks.mapped("name")),
+            "companies": '", "'.join(checks.sudo().payment_id.company_id.mapped("display_name")),
+        }
+        if len(checks) == 1:
+            return _(
+                'Check %(checks)s stays in the rejected checks journal: only a user of "%(companies)s", where it '
+                "was received, can return it to the customer.",
+                **values,
+            )
+        return _(
+            'Checks %(checks)s stay in the rejected checks journal: only a user of "%(companies)s", where '
+            "they were received, can return them to the customer.",
+            **values,
+        )
+
     def _get_check_action_errors(self, action):
         """Return the reasons why ``action`` does not apply to these checks, one line per problem.
 
@@ -557,6 +591,8 @@ class l10nLatamAccountPaymentCheck(models.Model):
             )
         if action == "return" and len(self.partner_id) > 1:
             errors.append(_("The checks belong to different customers; they are returned one customer at a time."))
+        if action == "return" and (blocked := self._get_return_blocked_message()):
+            errors.append(blocked)
         if action == "reject" and len(self.company_id) > 1:
             errors.append(_("All selected checks must belong to the same company."))
         if action == "void" and len(self) > 1:

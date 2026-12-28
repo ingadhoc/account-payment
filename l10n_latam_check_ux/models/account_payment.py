@@ -5,6 +5,13 @@ from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import format_amount, format_date
 
+# Where the customer owes the returned checks: shared with the return wizards, so each field gets its own
+# translatable options
+RETURN_DEBT_SELECTION = [
+    ("return_receipt", "In the Return Receipt"),
+    ("invoice", "Reopen the Invoices"),
+]
+
 
 class AccountPayment(models.Model):
     _inherit = "account.payment"
@@ -38,10 +45,7 @@ class AccountPayment(models.Model):
 
     # Where the customer owes the checks returned to them (task 81428)
     l10n_latam_check_return_debt = fields.Selection(
-        selection=[
-            ("return_receipt", "In the Return Receipt"),
-            ("invoice", "Reopen the Invoices"),
-        ],
+        selection=RETURN_DEBT_SELECTION,
         string="Customer Debt",
         default="return_receipt",
         copy=False,
@@ -543,6 +547,13 @@ class AccountPayment(models.Model):
         for rec in self:
             rec.has_checks_with_later_operation = any(rec.l10n_latam_new_check_ids.mapped("has_later_operation"))
 
+    def _get_check_transfer_pairs_to_draft(self):
+        """The other payment of each check transfer in self that is still confirmed."""
+        # sudo: the other payment may be in a company that is not active
+        pairs = self.sudo().filtered(lambda p: p.is_internal_transfer and p.l10n_latam_move_check_ids)
+        paired = pairs.paired_internal_transfer_payment_id.filtered(lambda p: p.state not in ("draft", "canceled"))
+        return self.browse((paired - self.sudo()).ids)
+
     def _get_checks_with_later_operation(self):
         """Return ``(payment, check, last_operation)`` for each check moved by a later operation."""
         # Only a confirmed operation after this payment blocks it. A canceled payment is out of the
@@ -553,11 +564,17 @@ class AccountPayment(models.Model):
             if not rec.l10n_latam_move_check_ids_operation_date:
                 continue
             rec_key = (rec.l10n_latam_move_check_ids_operation_date, rec._origin.id)
-            for check in rec.mapped("l10n_latam_move_check_ids") + rec.mapped("l10n_latam_new_check_ids"):
+            # sudo and searched: the check fields of the payment leave out the checks that are now in other companies
+            checks = (
+                self.env["l10n_latam.check"]
+                .sudo()
+                .search(["|", ("payment_id", "in", rec._origin.ids), ("operation_ids", "in", rec._origin.ids)])
+            )
+            for check in checks:
                 last_operation = check._get_last_operation()
                 if (
                     last_operation
-                    and rec != last_operation
+                    and last_operation not in self
                     and (last_operation.l10n_latam_move_check_ids_operation_date, last_operation._origin.id) > rec_key
                 ):
                     blocked.append((rec, check, last_operation))
@@ -721,7 +738,12 @@ class AccountPayment(models.Model):
             # the entry was already rewritten above: syncing it again would rebuild it from the old lines
             self.with_context(skip_account_move_synchronization=True).write({"amount": gross, "amount_exact": gross})
 
-    def action_draft(self):
+    def _check_no_later_operation(self):
+        """Also used to cancel: the core does not see the checks that are now in other companies."""
+        super()._check_no_later_operation()
+        self.filtered(lambda p: p.state not in ("draft", "canceled"))._raise_checks_with_later_operation()
+
+    def _raise_checks_with_later_operation(self):
         blocked = self._get_checks_with_later_operation()
         if blocked:
             raise ValidationError(
@@ -731,6 +753,33 @@ class AccountPayment(models.Model):
                     "\n".join(f"* {check.name}" for _payment, check, _operation in blocked),
                 )
             )
+
+    def action_draft(self):
+        # A check transfer is undone as a whole: its two payments go back to draft together, whichever one
+        # the user started from, so neither of them blocks the other as a later operation.
+        paired = self._get_check_transfer_pairs_to_draft()
+        if paired:
+            companies = paired.sudo().company_id
+            no_access = companies - self.env.user.company_ids
+            if no_access:
+                raise UserError(
+                    _(
+                        'You do not have access to "%(companies)s", where the other payment of this transfer is: '
+                        "someone with access to it has to undo the transfer.",
+                        companies='", "'.join(no_access.mapped("display_name")),
+                    )
+                )
+            inactive = companies - self.env.companies
+            if inactive:
+                raise UserError(
+                    _(
+                        'Activate "%(companies)s" in the company selector to undo this transfer.',
+                        companies='", "'.join(inactive.mapped("display_name")),
+                    )
+                )
+            return (self | paired).action_draft()
+
+        self._raise_checks_with_later_operation()
 
         reopening = self.filtered("l10n_latam_check_reopened_line_ids")
 
@@ -754,7 +803,7 @@ class AccountPayment(models.Model):
         return super()._is_latam_check_transfer() or (
             self.is_internal_transfer
             and bool(self.l10n_latam_move_check_ids)
-            and self.destination_account_id == self.company_id.transfer_account_id
+            and self.destination_account_id == self.company_id._get_check_transfer_account()
         )
 
     @api.onchange("destination_journal_id")
