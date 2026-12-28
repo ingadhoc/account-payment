@@ -123,8 +123,7 @@ class AccountMove(models.Model):
             raise UserError(
                 self.env._(
                     "You cannot reset to draft the journal entry of a payment while the payment is confirmed. "
-                    "Reset the payment to draft instead: editing the entry recomputes the withholdings and "
-                    "leaves them at zero.\n"
+                    "Reset the payment to draft instead.\n"
                     "Payments:\n%s",
                     "\n".join("* %s" % payment.display_name for payment in payments),
                 )
