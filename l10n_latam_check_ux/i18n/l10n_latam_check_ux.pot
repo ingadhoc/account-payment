@@ -325,10 +325,6 @@ msgid ""
 "\n"
 "* Solution: Switch to the appropriate company context before performing the transfer\n"
 "\n"
-"**\"Checks can only be transferred between companies with the same VAT\"**\n"
-"\n"
-"* Solution: Transfer checks only between branches of the same company (same VAT number)\n"
-"\n"
 "**\"All selected checks must belong to the same company\"**\n"
 "\n"
 "* Solution: Select checks from the same company for mass transfer operations\n"
@@ -757,15 +753,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
 msgid "Checks can only be deposited on a bank journal."
-msgstr ""
-
-#. module: l10n_latam_check_ux
-#. odoo-python
-#: code:addons/l10n_latam_check_ux/wizards/l10n_latam_payment_mass_transfer.py:0
-msgid ""
-"Checks can only be transferred between companies with the same VAT: "
-"\"%(source_company)s\" and \"%(destination_company)s\" have different VAT "
-"numbers."
 msgstr ""
 
 #. module: l10n_latam_check_ux
