@@ -32,10 +32,22 @@ class AccountChartTemplate(models.AbstractModel):
             if receipbook:
                 continue
 
-            document_type = self.env["l10n_latam.document.type"].search(
-                [("internal_type", "=", "%s_payment" % partner_type)], limit=1
+            # Archived document types are valid too: existing receiptbooks keep working with them.
+            document_type = (
+                self.env["l10n_latam.document.type"]
+                .with_context(active_test=False)
+                .search(
+                    [("internal_type", "=", "%s_payment" % partner_type)],
+                    order="active desc, sequence, id",
+                    limit=1,
+                )
             )
             if not document_type:
+                _logger.info(
+                    "No %s receiptbook created for company %s: there is no document type for it",
+                    partner_type,
+                    company.name,
+                )
                 continue
             # Pick the first free prefix in the branch tree so a branch does not
             # reuse the parent prefix (root company keeps "0001-").
