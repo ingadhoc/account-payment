@@ -391,6 +391,24 @@ class TestAccountPaymentProReceiptbookUnitTest(AccountTestInvoicingCommon):
         # Parent keeps 0001-, so the branch bumps to 0002-.
         self.assertEqual(branch_rb.prefix, "0002-")
 
+    def test_branch_receiptbooks_with_archived_document_types(self):
+        """A branch gets its receiptbooks once, even if the document types are archived."""
+        RB = self.env["account.payment.receiptbook"]
+        doc_types = self.env["l10n_latam.document.type"].search(
+            [("internal_type", "in", ["customer_payment", "supplier_payment"])]
+        )
+        doc_types.active = False
+        branch = self._create_branch()
+
+        self.env["account.chart.template"]._create_receiptbooks(branch)
+        receiptbooks = RB.search([("company_id", "=", branch.id)])
+        self.assertEqual(sorted(receiptbooks.mapped("partner_type")), ["customer", "supplier"])
+        self.assertEqual(receiptbooks.mapped("prefix"), ["0002-", "0002-"])
+        self.assertFalse(any(doc_types.mapped("active")), "the document types must stay archived")
+
+        self.env["account.chart.template"]._create_receiptbooks(branch)
+        self.assertEqual(RB.search([("company_id", "=", branch.id)]), receiptbooks)
+
     def test_branch_prefix_collision_migration(self):
         """_resolve_branch_prefix_collisions reassigns the branch and keeps the root."""
         RB = self.env["account.payment.receiptbook"]
