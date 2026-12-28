@@ -280,10 +280,10 @@ class TestL10nLatamCheckUxTransfers(AccountTestInvoicingCommon):
         wizard._create_payments()
         self.assertEqual(check.current_journal_id, self.third_party_check_journal)
 
-    def test_mass_transfer_between_companies_with_different_vat_is_blocked(self):
-        _check, wizard = self._mass_transfer_from_branch(False)
-        with self.assertRaisesRegex(ValidationError, "same VAT"):
-            wizard._create_payments()
+    def test_mass_transfer_from_an_auxiliary_branch_without_vat(self):
+        check, wizard = self._mass_transfer_from_branch(False)
+        wizard._create_payments()
+        self.assertEqual(check.current_journal_id, self.third_party_check_journal)
 
     def test_bank_rejection_receives_in_rejected_journal(self):
         check = self._create_third_party_check(self.third_party_check_journal, "UX-REJ-0001")

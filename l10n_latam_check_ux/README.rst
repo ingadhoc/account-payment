@@ -217,10 +217,6 @@ Common Issues
 
 * Solution: Switch to the appropriate company context before performing the transfer
 
-**"Checks can only be transferred between companies with the same VAT"**
-
-* Solution: Transfer checks only between branches of the same company (same VAT number)
-
 **"All selected checks must belong to the same company"**
 
 * Solution: Select checks from the same company for mass transfer operations
