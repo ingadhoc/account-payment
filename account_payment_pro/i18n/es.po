@@ -292,6 +292,7 @@ msgstr ""
 "pago utilizando el diario elegido."
 
 #. module: account_payment_pro
+#: model_terms:ir.ui.view,arch_db:account_payment_pro.latam_check_view_account_payment_form_inherited
 #: model_terms:ir.ui.view,arch_db:account_payment_pro.view_move_line_tree
 msgid "Amount"
 msgstr "Importe"
@@ -302,6 +303,7 @@ msgid "Amount (Exact)"
 msgstr "Importe (exacto)"
 
 #. module: account_payment_pro
+#: model_terms:ir.ui.view,arch_db:account_payment_pro.latam_check_view_account_payment_form_inherited
 #: model_terms:ir.ui.view,arch_db:account_payment_pro.view_move_line_tree
 msgid "Amount CC"
 msgstr "Importe MC"
@@ -630,6 +632,7 @@ msgstr "Moneda del Diario"
 
 #. module: account_payment_pro
 #: model:ir.model,name:account_payment_pro.model_account_move
+#: model_terms:ir.ui.view,arch_db:account_payment_pro.latam_check_view_account_payment_form_inherited
 #: model_terms:ir.ui.view,arch_db:account_payment_pro.view_move_line_tree
 msgid "Journal Entry"
 msgstr "Asiento contable"
@@ -640,6 +643,7 @@ msgid "Journal Item"
 msgstr "Apunte contable"
 
 #. module: account_payment_pro
+#: model_terms:ir.ui.view,arch_db:account_payment_pro.latam_check_view_account_payment_form_inherited
 #: model_terms:ir.ui.view,arch_db:account_payment_pro.view_move_line_tree
 msgid "Journal Items"
 msgstr "Apuntes Contables"
@@ -901,16 +905,19 @@ msgid "Remove All"
 msgstr "Eliminar Todo"
 
 #. module: account_payment_pro
+#: model_terms:ir.ui.view,arch_db:account_payment_pro.latam_check_view_account_payment_form_inherited
 #: model_terms:ir.ui.view,arch_db:account_payment_pro.view_move_line_tree
 msgid "Residual"
 msgstr "Saldo residual"
 
 #. module: account_payment_pro
+#: model_terms:ir.ui.view,arch_db:account_payment_pro.latam_check_view_account_payment_form_inherited
 #: model_terms:ir.ui.view,arch_db:account_payment_pro.view_move_line_tree
 msgid "Residual CC"
 msgstr "Residual MC"
 
 #. module: account_payment_pro
+#: model_terms:ir.ui.view,arch_db:account_payment_pro.latam_check_view_account_payment_form_inherited
 #: model_terms:ir.ui.view,arch_db:account_payment_pro.view_move_line_tree
 msgid "Residual amount in company currency"
 msgstr "Importe residual en moneda de la compañía"
@@ -1031,11 +1038,13 @@ msgid "Total Amount"
 msgstr "Importe Total"
 
 #. module: account_payment_pro
+#: model_terms:ir.ui.view,arch_db:account_payment_pro.latam_check_view_account_payment_form_inherited
 #: model_terms:ir.ui.view,arch_db:account_payment_pro.view_move_line_tree
 msgid "Total debt"
 msgstr "Deuda total"
 
 #. module: account_payment_pro
+#: model_terms:ir.ui.view,arch_db:account_payment_pro.latam_check_view_account_payment_form_inherited
 #: model_terms:ir.ui.view,arch_db:account_payment_pro.view_move_line_tree
 msgid "Total debt amount in company currency"
 msgstr "Importe de deuda total en moneda de la compañía"

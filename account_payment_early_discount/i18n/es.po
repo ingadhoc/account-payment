@@ -114,16 +114,6 @@ msgid "Account Payment Early Discount"
 msgstr "Descuento por pronto pago en pagos"
 
 #. module: account_payment_early_discount
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
-msgid "Amount"
-msgstr "Monto"
-
-#. module: account_payment_early_discount
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
-msgid "Amount CC"
-msgstr "Importe MC"
-
-#. module: account_payment_early_discount
 #: model:ir.model.fields,help:account_payment_early_discount.field_account_move_line__early_discount_amount_to_pay
 msgid ""
 "Amount left to pay with the early payment discount, if paid by the discount "
@@ -238,7 +228,6 @@ msgstr "Es descuento por pronto pago"
 
 #. module: account_payment_early_discount
 #: model:ir.model,name:account_payment_early_discount.model_account_move
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
 msgid "Journal Entry"
 msgstr "Asiento contable"
 
@@ -246,11 +235,6 @@ msgstr "Asiento contable"
 #: model:ir.model,name:account_payment_early_discount.model_account_move_line
 msgid "Journal Item"
 msgstr "Apunte contable"
-
-#. module: account_payment_early_discount
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
-msgid "Journal Items"
-msgstr "Apuntes Contables"
 
 #. module: account_payment_early_discount
 #: model:ir.model.fields,help:account_payment_early_discount.field_account_payment__early_discount_suggested_amount
@@ -282,21 +266,6 @@ msgstr ""
 "pago se canceló o uno de sus cheques se devolvió al cliente."
 
 #. module: account_payment_early_discount
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
-msgid "Residual"
-msgstr "Saldo residual"
-
-#. module: account_payment_early_discount
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
-msgid "Residual CC"
-msgstr "Residual MC"
-
-#. module: account_payment_early_discount
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
-msgid "Residual amount in company currency"
-msgstr "Importe residual en moneda de la compañía"
-
-#. module: account_payment_early_discount
 #. odoo-python
 #: code:addons/account_payment_early_discount/models/account_payment.py:0
 msgid ""
@@ -306,16 +275,6 @@ msgstr ""
 "Para aplicar el descuento por pronto pago, configure la cuenta «Pérdida por "
 "descuento por pago anticipado» en los ajustes de Contabilidad, o excluya el "
 "descuento en el pago."
-
-#. module: account_payment_early_discount
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
-msgid "Total debt"
-msgstr "Deuda total"
-
-#. module: account_payment_early_discount
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
-msgid "Total debt amount in company currency"
-msgstr "Importe de deuda total en moneda de la compañía"
 
 #. module: account_payment_early_discount
 #: model:ir.model.fields,help:account_payment_early_discount.field_account_payment__early_discount_apply

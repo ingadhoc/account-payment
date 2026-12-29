@@ -109,16 +109,6 @@ msgid "Account Payment Early Discount"
 msgstr ""
 
 #. module: account_payment_early_discount
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
-msgid "Amount"
-msgstr ""
-
-#. module: account_payment_early_discount
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
-msgid "Amount CC"
-msgstr ""
-
-#. module: account_payment_early_discount
 #: model:ir.model.fields,help:account_payment_early_discount.field_account_move_line__early_discount_amount_to_pay
 msgid ""
 "Amount left to pay with the early payment discount, if paid by the discount "
@@ -229,18 +219,12 @@ msgstr ""
 
 #. module: account_payment_early_discount
 #: model:ir.model,name:account_payment_early_discount.model_account_move
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
 msgid "Journal Entry"
 msgstr ""
 
 #. module: account_payment_early_discount
 #: model:ir.model,name:account_payment_early_discount.model_account_move_line
 msgid "Journal Item"
-msgstr ""
-
-#. module: account_payment_early_discount
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
-msgid "Journal Items"
 msgstr ""
 
 #. module: account_payment_early_discount
@@ -269,36 +253,11 @@ msgid ""
 msgstr ""
 
 #. module: account_payment_early_discount
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
-msgid "Residual"
-msgstr ""
-
-#. module: account_payment_early_discount
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
-msgid "Residual CC"
-msgstr ""
-
-#. module: account_payment_early_discount
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
-msgid "Residual amount in company currency"
-msgstr ""
-
-#. module: account_payment_early_discount
 #. odoo-python
 #: code:addons/account_payment_early_discount/models/account_payment.py:0
 msgid ""
 "To apply the early payment discount, set the Early Discount Loss account in "
 "the Accounting settings, or exclude the discount on the payment."
-msgstr ""
-
-#. module: account_payment_early_discount
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
-msgid "Total debt"
-msgstr ""
-
-#. module: account_payment_early_discount
-#: model_terms:ir.ui.view,arch_db:account_payment_early_discount.view_account_payment_form_debts
-msgid "Total debt amount in company currency"
 msgstr ""
 
 #. module: account_payment_early_discount
