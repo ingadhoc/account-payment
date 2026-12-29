@@ -15,6 +15,7 @@ class AccountPayment(models.Model):
         copy=False,
         help="Shows in the debts the column to type how much of the payment goes to each one.",
     )
+    breakdown_available = fields.Boolean(compute="_compute_breakdown_available")
     breakdown_total = fields.Monetary(
         currency_field="counterpart_currency_id",
         compute="_compute_breakdown_difference",
@@ -28,6 +29,24 @@ class AccountPayment(models.Model):
     # The form sends it back on every onchange: it tells typing an amount apart from changing the debts.
     breakdown_debts_key = fields.Char(compute="_compute_breakdown_debts_key")
 
+    @api.depends(
+        "state",
+        "use_payment_pro",
+        "is_internal_transfer",
+        "payment_type",
+        "payment_method_line_id",
+        "to_pay_move_line_ids.amount_residual",
+    )
+    def _compute_breakdown_available(self):
+        for payment in self:
+            payment.breakdown_available = (
+                payment.state == "draft"
+                and payment.use_payment_pro
+                and not payment.is_internal_transfer
+                and not payment._is_in_payment_bundle()
+                and bool(payment._get_breakdown_debts())
+            )
+
     @api.depends("to_pay_move_line_ids")
     def _compute_breakdown_debts_key(self):
         for payment in self:
@@ -38,18 +57,44 @@ class AccountPayment(models.Model):
         return ",".join(str(debt_id) for debt_id in sorted(debt_ids))
 
     @api.depends(
-        "breakdown_ids.amount", "to_pay_move_line_ids.breakdown_amount", "payment_total", "counterpart_currency_id"
+        "breakdown_ids.amount",
+        "to_pay_move_line_ids.breakdown_amount",
+        "payment_total",
+        "counterpart_currency_id",
+        "destination_currency_id",
+        "counterpart_currency_amount",
+        "accounting_rate",
     )
     def _compute_breakdown_difference(self):
         for payment in self:
             debts = payment.to_pay_move_line_ids.with_context(breakdown_payment_id=payment._origin.id)
             payment.breakdown_total = sum(debts.mapped("breakdown_amount"))
             payment.breakdown_difference = (
-                payment.payment_total - payment.breakdown_total if payment.breakdown_total else 0.0
+                payment._get_amount_to_break_down() - payment.breakdown_total if payment.breakdown_total else 0.0
             )
             payment.breakdown_mismatch = bool(payment.counterpart_currency_id) and not (
                 payment.counterpart_currency_id.is_zero(payment.breakdown_difference)
             )
+
+    def _get_amount_to_break_down(self):
+        """The payment total in the currency of the debts, as the counterpart line of the entry carries it.
+
+        payment_total is in the company currency when the company reconciles in it.
+        """
+        self.ensure_one()
+        currency = self.counterpart_currency_id
+        if currency in (self.destination_currency_id, self.company_currency_id):
+            return self.payment_total
+        # Same amounts as _prepare_move_lines_per_type
+        if currency == self.currency_id:
+            return currency.round(self.payment_total * self.accounting_rate)
+        return self.counterpart_currency_amount
+
+    def _is_in_payment_bundle(self):
+        """The debts are in the main payment of a bundle, but the money is in the entries of the linked ones."""
+        self.ensure_one()
+        # l10n_ar_payment_bundle is not a dependency
+        return "is_main_payment" in self._fields and bool(self.is_main_payment or self.main_payment_id)
 
     def _get_breakdown_debts(self):
         """Return the selected lines that represent payable debts in the direction of the payment."""
@@ -65,6 +110,8 @@ class AccountPayment(models.Model):
             return _("Only draft payments can be broken down.")
         if not self.use_payment_pro or self.is_internal_transfer:
             return _("Only payments to a partner that use Payment Pro can be broken down.")
+        if self._is_in_payment_bundle():
+            return _("Multiple payments can't be broken down yet.")
         if not self._get_breakdown_debts():
             return _("Select the debts to pay first.")
         if self._applies_early_discount():
@@ -94,6 +141,15 @@ class AccountPayment(models.Model):
         for payment in self.filtered("breakdown_ids"):
             currency = payment.counterpart_currency_id
             label = payment._get_breakdown_label()
+            # The payment method may change after breaking down.
+            if payment._is_in_payment_bundle():
+                raise UserError(
+                    _(
+                        "%(payment)s has a breakdown, but multiple payments can't be broken down yet. "
+                        "Remove the breakdown.",
+                        payment=label,
+                    )
+                )
             # The discount may show up after breaking down, by changing the date or the debts.
             if payment._applies_early_discount():
                 raise UserError(
@@ -121,9 +177,7 @@ class AccountPayment(models.Model):
                     )
                 )
             # Until it is decided whether the excess becomes an advance, a debt can't receive more than it owes.
-            if exceeded := payment.breakdown_ids.filtered(
-                lambda line: currency.compare_amounts(line.amount, line.amount_residual) > 0
-            ):
+            if exceeded := payment._get_exceeded_breakdown():
                 raise UserError(
                     _(
                         "In the breakdown of %(payment)s these debts receive more than they owe: %(debts)s",
@@ -131,6 +185,24 @@ class AccountPayment(models.Model):
                         debts=", ".join(exceeded.move_id.mapped("display_name")),
                     )
                 )
+
+    def _get_exceeded_breakdown(self):
+        """Return the lines of the breakdown that receive more than the debt owes."""
+        self.ensure_one()
+        currency = self.counterpart_currency_id
+        company_currency = self.company_currency_id
+        if currency == self.destination_currency_id or currency == company_currency:
+            return self.breakdown_ids.filtered(
+                lambda line: currency.compare_amounts(line.amount, line.amount_residual) > 0
+            )
+        # The debts are reconciled in the company currency, whatever they owe in their own. A cent is just rounding.
+        rate = self.payment_total / self._get_amount_to_break_down()
+        return self.breakdown_ids.filtered(
+            lambda line: company_currency.compare_amounts(
+                line.amount * rate, abs(line.move_line_id.amount_residual) + company_currency.rounding
+            )
+            > 0
+        )
 
     def _check_before_post(self):
         super()._check_before_post()
@@ -329,6 +401,8 @@ class AccountPayment(models.Model):
         if amounts:
             for payment in self:
                 payment._set_breakdown_amounts(amounts)
+        if "counterpart_currency_id" in vals:
+            self.to_pay_move_line_ids.invalidate_recordset(["breakdown_currency_id"])
         if amounts or "to_pay_move_line_ids" in vals:
             for payment in self.filtered("breakdown_ids"):
                 # A debt that is no longer selected takes its amount with it.
@@ -354,7 +428,22 @@ class AccountPayment(models.Model):
             # The form also sends back the previous result, which must not be taken as the new one.
             payment = self.new({name: value for name, value in values.items() if name not in names}, origin=self)
             return {"value": {name: payment[name] for name in names if name in fields_spec}}
-        return super(AccountPayment, self).onchange(values, field_names, fields_spec)
+        res = super(AccountPayment, self).onchange(values, field_names, fields_spec)
+        self._add_breakdown_currency(res, values, fields_spec)
+        return res
+
+    def _add_breakdown_currency(self, res, values, fields_spec):
+        """Refresh the currency of the column: the debts read it from the saved payment, so no change is detected."""
+        value = res.get("value", {})
+        currency_spec = fields_spec.get("to_pay_move_line_ids", {}).get("fields", {}).get("breakdown_currency_id")
+        currency_id = values.get("counterpart_currency_id")
+        if not self or currency_spec is None or not currency_id or "to_pay_move_line_ids" in value:
+            return
+        currency = self.env["res.currency"].browse(currency_id).web_read(currency_spec.get("fields") or {})[0]
+        value["to_pay_move_line_ids"] = [
+            Command.update(debt.id, {"breakdown_currency_id": currency}) for debt in self.to_pay_move_line_ids
+        ]
+        res["value"] = value
 
     def _is_only_typing_breakdown(self, values):
         """Whether the debts in the form are the same ones as in the last onchange."""

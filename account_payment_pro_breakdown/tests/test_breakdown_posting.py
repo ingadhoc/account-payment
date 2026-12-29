@@ -208,3 +208,127 @@ class TestBreakdownBlocks(BreakdownCommon):
         self._break_down(payment, [600, 400])
         payment.action_post()
         self.assertResiduals(debts, [400, 600])
+
+    def test_a_customer_refund_has_no_debts_to_break_down(self):
+        self.assertTrue(self.payment.breakdown_available)
+        refund = self._payment(100000, self.debts, payment_type="outbound", partner_type="customer")
+        self.assertFalse(refund.breakdown_available)
+
+    def _bundle_method_line(self):
+        if "is_main_payment" not in self.env["account.payment"]._fields:
+            self.skipTest("l10n_ar_payment_bundle is not installed")
+        journal = self.env["account.journal"].browse(self.company._get_bundle_journal("inbound"))
+        if not journal:
+            self.skipTest("the company has no journal for multiple payments")
+        return journal.inbound_payment_method_line_ids.filtered(lambda line: line.code == "payment_bundle")
+
+    def test_multiple_payments_cant_be_broken_down(self):
+        method_line = self._bundle_method_line()
+        main = self._payment(0, self.debts, journal_id=method_line.journal_id.id, payment_method_line_id=method_line.id)
+        self.assertTrue(main.is_main_payment)
+        self.assertFalse(main.breakdown_available)
+        with self.assertRaisesRegex(UserError, "Multiple payments"):
+            main.action_start_breakdown()
+        linked = self._payment(100000, self.debts, main_payment_id=main.id)
+        self.assertFalse(linked.breakdown_available)
+
+    def test_payment_turned_into_a_multiple_one(self):
+        method_line = self._bundle_method_line()
+        self.payment.write({"journal_id": method_line.journal_id.id, "payment_method_line_id": method_line.id})
+        self._payment(100000, self.debts, main_payment_id=self.payment.id)
+        with self.assertRaisesRegex(UserError, "multiple payments"):
+            self.payment.action_post()
+        self.assertFalse(self.payment.name)
+        self.payment.action_remove_breakdown()
+        self.payment.action_post()
+        # Without the breakdown one debt is settled and the other takes the rest, as always.
+        self.assertEqual(sorted(self.debts.mapped("amount_residual")), [0, 60000])
+
+
+@tagged("post_install", "-at_install")
+class TestBreakdownCompanyCurrency(BreakdownCommon):
+    """The company reconciles in its own currency: the payment total is in it, whatever the debt currency."""
+
+    def setUp(self):
+        super().setUp()
+        if "reconcile_on_company_currency" not in self.company._fields:
+            self.skipTest("account_ux is not installed")
+        self.company.reconcile_on_company_currency = True
+        # Some localizations take the rate of the day before.
+        self._set_rate(fields.Date.subtract(self.today, days=10), 1100)
+        self._set_rate(fields.Date.subtract(self.today, days=3), 1200)
+
+    def _foreign_debts(self, date=None):
+        return self._debt(1000, currency=self.foreign_currency, date=date) + self._debt(
+            1000, currency=self.foreign_currency, date=date
+        )
+
+    def _pay(self, amount, debts, **vals):
+        return self._payment(amount, debts, counterpart_currency_id=self.foreign_currency.id, **vals)
+
+    def test_debts_in_foreign_currency(self):
+        debts = self._foreign_debts()
+        payment = self._pay(1200000, debts)
+        self.assertEqual(payment.destination_currency_id, self.currency)
+        self._break_down(payment, [600, 300])
+        self.assertEqual(payment.breakdown_difference, 100)
+        self._break_down(payment, [600, 400])
+        payment.action_post()
+        self.assertEqual(self._counterparts(payment).mapped("balance"), [-720000, -480000])
+        self.assertResiduals(debts, [480000, 720000])
+
+    def test_payment_in_the_foreign_currency(self):
+        debts = self._foreign_debts()
+        journal = self.bank_journal.copy({"currency_id": self.foreign_currency.id, "code": "BNKFC"})
+        journal.inbound_payment_method_line_ids.payment_account_id = self.outstanding_account.copy({"code": "BDOUT"})
+        payment = self._pay(1000, debts, journal_id=journal.id)
+        self._break_down(payment, [600, 400])
+        payment.action_post()
+        self.assertResiduals(debts, [480000, 720000])
+
+    def test_with_write_off(self):
+        debts = self._foreign_debts()
+        write_off_type = self.env["account.write_off.type"].create(
+            {"name": "Rounding BD", "label": "Rounding", "account_id": self.outstanding_account.id}
+        )
+        payment = self._pay(1200000, debts, write_off_type_id=write_off_type.id, write_off_amount=12000)
+        self._break_down(payment, [600, 400])
+        self.assertFalse(payment.breakdown_mismatch)
+        payment.action_post()
+        # The write-off is spread with the same proportion.
+        self.assertResiduals(debts, [1200000 - 727200, 1200000 - 484800])
+
+    def test_debts_in_company_currency(self):
+        debts = self._foreign_debts()
+        payment = self._payment(1200000, debts, counterpart_currency_id=self.currency.id)
+        self._break_down(payment, [720000, 480000])
+        payment.action_post()
+        self.assertResiduals(debts, [480000, 720000])
+
+    def test_what_a_debt_owes_is_in_company_currency(self):
+        """1000 owed at 1100 are 1100000: 1000 paid at 1200 are more than that."""
+        debts = self._foreign_debts(date=fields.Date.subtract(self.today, days=6))
+        payment = self._pay(1200000, debts)
+        self._break_down(payment, [1000, 0])
+        with self.assertRaisesRegex(UserError, "more than they owe"):
+            payment.action_post()
+        self._break_down(payment, [900, 100])
+        payment.action_post()
+        self.assertResiduals(debts, [20000, 980000])
+
+    def test_the_column_is_in_the_debt_currency_of_the_payment(self):
+        debts = self._foreign_debts()
+        payment = self._payment(1200000, debts, counterpart_currency_id=self.currency.id)
+        lines = {"to_pay_move_line_ids": {"fields": {"breakdown_currency_id": {"fields": {"display_name": {}}}}}}
+        self.env.invalidate_all()
+        read = payment.web_read(lines)[0]["to_pay_move_line_ids"]
+        self.assertEqual({line["breakdown_currency_id"]["id"] for line in read}, {self.currency.id})
+        # Changing the currency in the form refreshes the column before saving.
+        values = {"counterpart_currency_id": self.foreign_currency.id}
+        commands = payment.onchange(values, ["counterpart_currency_id"], {"counterpart_currency_id": {}, **lines})[
+            "value"
+        ]["to_pay_move_line_ids"]
+        self.assertEqual({command[1] for command in commands}, set(debts.ids))
+        self.assertEqual(
+            {command[2]["breakdown_currency_id"]["id"] for command in commands}, {self.foreign_currency.id}
+        )

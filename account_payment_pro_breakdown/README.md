@@ -14,7 +14,7 @@ Payments that do not use the breakdown behave as before.
 - **Debts at zero**: they are left untouched. When no debt has an amount, the payment is matched by due date, as without the breakdown.
 - **Changing the debts**: adding debts keeps the amounts already typed, and removing one takes its amount with it. **Remove All** also removes the breakdown.
 - **Credit notes**: they do not take an amount. They are reconciled with what is left open.
-- **Currency**: the amounts are in the currency of the debts.
+- **Currency**: the amounts are in the debt currency of the payment. When the company reconciles in its own currency, what each debt receives is measured in that currency, at the rate of the payment.
 - **Posted payments**: the column stays in the **Paid** tab, read-only.
 
 ### Journal Entry
@@ -27,7 +27,7 @@ A payment with a breakdown cannot be posted when the amounts do not add up to th
 
 ## Known Limits
 
-- **Payment bundle**: not supported.
+- **Multiple payments** (`l10n_ar_payment_bundle`): they cannot be broken down. The button is hidden, and a payment turned into a multiple one after breaking it down cannot be posted until the breakdown is removed.
 - **Early payment discount** (`account_payment_early_discount`): a payment that applies the discount cannot be broken down, because the discount spreads the payment by due date. Click **Exclude** on the discount to break it down.
 
 ## Usage
