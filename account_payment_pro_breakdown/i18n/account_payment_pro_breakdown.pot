@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 18:31+0000\n"
-"PO-Revision-Date: 2026-12-29 18:31+0000\n"
+"POT-Creation-Date: 2026-12-29 18:42+0000\n"
+"PO-Revision-Date: 2026-12-29 18:42+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -55,6 +55,12 @@ msgid ""
 "1. Create a customer receipt or a supplier payment and select the debts.\n"
 "2. Click **Break Down Amount** and type the amount for each debt.\n"
 "3. Confirm the payment.\n"
+msgstr ""
+
+#. module: account_payment_pro_breakdown
+#. odoo-python
+#: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
+msgid "%(debt)s: owes %(owed)s and receives %(received)s"
 msgstr ""
 
 #. module: account_payment_pro_breakdown
@@ -203,6 +209,14 @@ msgstr ""
 #: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment__id
 #: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment_breakdown__id
 msgid "ID"
+msgstr ""
+
+#. module: account_payment_pro_breakdown
+#. odoo-python
+#: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
+msgid ""
+"In the breakdown of %(payment)s these debts receive more than they owe. The company reconciles in %(currency)s, so they are compared in that currency:\n"
+"%(debts)s"
 msgstr ""
 
 #. module: account_payment_pro_breakdown
