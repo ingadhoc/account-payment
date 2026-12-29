@@ -253,7 +253,8 @@ class TestBreakdownCompanyCurrency(BreakdownCommon):
         super().setUp()
         if "reconcile_on_company_currency" not in self.company._fields:
             self.skipTest("account_ux is not installed")
-        self.company.reconcile_on_company_currency = True
+        # saas_client_account only allows it in companies of Argentina.
+        self.company.write({"country_id": self.env.ref("base.ar").id, "reconcile_on_company_currency": True})
         # Some localizations take the rate of the day before.
         self._set_rate(fields.Date.subtract(self.today, days=10), 1100)
         self._set_rate(fields.Date.subtract(self.today, days=3), 1200)
