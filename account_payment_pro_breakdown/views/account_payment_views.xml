@@ -8,6 +8,7 @@
         <field name="inherit_id" ref="account_payment_pro.view_move_line_with_matched_tree"/>
         <field name="arch" type="xml">
             <field name="balance" position="after">
+                <field name="breakdown_currency_id" column_invisible="1"/>
                 <field name="breakdown_amount" sum="Total" width="140px" readonly="1"
                     column_invisible="not parent.breakdown_total"/>
             </field>
@@ -22,8 +23,9 @@
             <button name="remove_all" position="after">
                 <field name="use_breakdown" invisible="1"/>
                 <field name="breakdown_debts_key" invisible="1"/>
+                <field name="breakdown_available" invisible="1"/>
                 <button name="action_start_breakdown" string="Break Down Amount" type="object"
-                    invisible="state != 'draft' or not to_pay_move_line_ids or use_breakdown"/>
+                    invisible="not breakdown_available or use_breakdown"/>
                 <button name="action_remove_breakdown" string="Remove Breakdown" type="object"
                     invisible="state != 'draft' or not use_breakdown"/>
             </button>
@@ -41,6 +43,7 @@
             </xpath>
             <xpath expr="//page[@name='debts']/field[@name='to_pay_move_line_ids']/list/field[@name='balance']" position="after">
                 <!-- Credit notes are applied by themselves, on what is left -->
+                <field name="breakdown_currency_id" column_invisible="1"/>
                 <field name="breakdown_amount" sum="Total" width="140px" column_invisible="not parent.use_breakdown"
                     readonly="(parent.payment_type == 'inbound' and amount_residual &lt; 0) or (parent.payment_type == 'outbound' and amount_residual &gt; 0)"/>
             </xpath>
