@@ -92,7 +92,8 @@ class AccountPayment(models.Model):
         super()._onchange_to_pay_lines_adjust_amount()
         # on new payments, suggest the amount with discount instead of the full debt
         for rec, previous_amount in zip(self, previous_amounts):
-            if rec._origin.id or not rec._is_early_discount_payment():
+            # with checks loaded the amount is set by the checks, not by the debt
+            if rec._origin.id or not rec._is_early_discount_payment() or rec._get_latam_checks():
                 continue
             # an amount that pays the debt is a suggestion, also if it does not change here
             is_debt = rec.destination_currency_id.is_zero(rec.payment_difference)
@@ -121,7 +122,7 @@ class AccountPayment(models.Model):
     def _early_discount_update_suggested_amount(self):
         """Update the amount to the one with or without discount, if it is still a suggestion."""
         for rec in self:
-            if not rec._is_early_discount_payment() or rec.write_off_amount:
+            if not rec._is_early_discount_payment() or rec.write_off_amount or rec._get_latam_checks():
                 continue
             currency = rec.destination_currency_id
             invoices = rec._get_early_discount_debt_lines().move_id.filtered(

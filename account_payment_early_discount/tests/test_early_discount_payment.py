@@ -433,6 +433,55 @@ class TestEarlyDiscountPayment(EarlyDiscountCommon):
         self.assertFalse(self._early_discount_credit_note(invoice))
         self.assertTrue(invoice.currency_id.is_zero(invoice.amount_residual))
 
+    def _receipt_form_with_check(self, amount):
+        """New receipt with the check loaded before the customer is chosen."""
+        journal = self.env["account.journal"].create({"name": "Checks ED", "type": "cash", "code": "CHKED"})
+        method = self.env.ref("l10n_latam_check.account_payment_method_new_third_party_checks")
+        method_line = journal.inbound_payment_method_line_ids.filtered(lambda x: x.payment_method_id == method)[:1]
+        if not method_line:
+            method_line = self.env["account.payment.method.line"].create(
+                {"journal_id": journal.id, "payment_method_id": method.id}
+            )
+        # check payment methods need an outstanding account
+        method_line.payment_account_id = self.outstanding_account
+        context = {"default_payment_type": "inbound", "default_partner_type": "customer"}
+        form = Form(self.env["account.payment"].with_context(**context))
+        form.journal_id = journal
+        form.payment_method_line_id = method_line
+        with form.l10n_latam_new_check_ids.new() as check:
+            check.name = "00000001"
+            check.payment_date = self.today
+            check.amount = amount
+        return form
+
+    def test_check_of_the_full_debt_keeps_its_amount(self):
+        invoice = self._create_invoice(self.today)
+        form = self._receipt_form_with_check(1000)
+        form.partner_id = invoice.partner_id
+        self.assertAlmostEqual(form.amount, 1000)
+        payment = form.save()
+        self.assertIn(invoice, payment.to_pay_move_line_ids.move_id)
+        payment.action_early_discount_recalculate()
+        self.assertAlmostEqual(payment.amount, 1000)
+        # the amount of the payment must match the check to post it
+        payment.action_post()
+        self.assertNotEqual(payment.state, "draft")
+
+    def test_check_of_the_discounted_debt_keeps_its_amount(self):
+        invoice = self._create_invoice(self.today - timedelta(days=5))
+        form = self._receipt_form_with_check(950)
+        form.partner_id = invoice.partner_id
+        self.assertAlmostEqual(form.amount, 950)
+        # out of the discount period
+        form.date = self.today + timedelta(days=10)
+        self.assertAlmostEqual(form.amount, 950)
+        form.date = self.today
+        payment = form.save()
+        self.assertAlmostEqual(payment.early_discount_amount, 50)
+        payment.action_early_discount_exclude()
+        self.assertAlmostEqual(payment.amount, 950)
+        self.assertFalse(payment.early_discount_amount)
+
     def test_exclude_discount_only_on_that_payment(self):
         # the next payment of the invoice gets the discount again
         invoice = self._create_invoice(self.today)
