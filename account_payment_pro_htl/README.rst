@@ -48,7 +48,8 @@ To install this module, you need to:
 
 #. Check that the module ``l10n_ar_tax`` is installed in the database. This module
    depends on it and, if it is missing, the installation will also install it.
-#. Install it from Apps. It is not auto-installed.
+#. Enable "Keep the payment amount when the debt changes" in the Accounting settings,
+   or install it from Apps. It is not auto-installed. Disabling the setting uninstalls it.
 
 **Important:** the module applies to the whole database and to all its companies;
 it can't be enabled for only one company.

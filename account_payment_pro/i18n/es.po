@@ -602,6 +602,11 @@ msgid "Journal must have manual method!"
 msgstr "Diario debe contener un método de pago \"Manual\""
 
 #. module: account_payment_pro
+#: model:ir.model.fields,field_description:account_payment_pro.field_res_config_settings__module_account_payment_pro_htl
+msgid "Keep the payment amount when the debt changes"
+msgstr "Mantener el importe del pago al cambiar la deuda"
+
+#. module: account_payment_pro
 #: model:ir.model.fields,field_description:account_payment_pro.field_account_write_off_type__label
 msgid "Label"
 msgstr "Etiqueta"
@@ -949,6 +954,15 @@ msgid "The receipts are being sent in the background."
 msgstr "Los recibos se están enviando en segundo plano."
 
 #. module: account_payment_pro
+#: model_terms:ir.ui.view,arch_db:account_payment_pro.res_config_settings_view_form
+msgid ""
+"This changes how all payments work, in all the companies of the database: the"
+" amount no longer adjusts itself when debts are added or removed."
+msgstr ""
+"Esto cambia el funcionamiento de todos los pagos, en todas las compañías de "
+"la base: el importe ya no se ajusta solo al agregar o quitar deudas."
+
+#. module: account_payment_pro
 #: model:ir.model.fields,help:account_payment_pro.field_account_payment__to_pay_move_line_ids
 msgid "This lines are the ones the user has selected to be paid."
 msgstr "Estas líneas son las que el usuario ha seleccionado para pagar"
@@ -1103,6 +1117,15 @@ msgid ""
 msgstr ""
 "Se intentó enviar este recibo de pago en segundo plano, pero ocurrió este "
 "error: %s"
+
+#. module: account_payment_pro
+#: model_terms:ir.ui.view,arch_db:account_payment_pro.res_config_settings_view_form
+msgid ""
+"When debts are added to or removed from a new payment, keep the amount "
+"loaded by the user instead of adjusting it to the selected debt."
+msgstr ""
+"Al agregar o quitar deudas en un pago nuevo, mantiene el importe que cargó el "
+"usuario en lugar de ajustarlo a la deuda seleccionada."
 
 #. module: account_payment_pro
 #: model_terms:ir.ui.view,arch_db:account_payment_pro.view_account_payment_form

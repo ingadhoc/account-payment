@@ -19,6 +19,13 @@
                         help="On the payment receipt / payment order report, show the full reference of the imputed vouchers instead of the shortened version that cuts long references with '[...]'.">
                         <field name="payment_receipt_full_ref"/>
                     </setting>
+                    <setting id="account_payment_pro_htl" invisible="country_code != 'AR'"
+                        help="When debts are added to or removed from a new payment, keep the amount loaded by the user instead of adjusting it to the selected debt.">
+                        <field name="module_account_payment_pro_htl"/>
+                        <div class="text-warning mt-2" invisible="not module_account_payment_pro_htl">
+                            This changes how all payments work, in all the companies of the database: the amount no longer adjusts itself when debts are added or removed.
+                        </div>
+                    </setting>
                 </setting>
                   <!-- supplier payments section -->
                 <xpath expr="//block[@id='print_vendor_checks_setting_container']" position="inside">
