@@ -1010,8 +1010,8 @@ msgstr "Deposítelo, endóselo o devuélvalo al cliente."
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,help:l10n_latam_check_ux.field_l10n_latam_payment_mass_transfer__transfer_mode
-msgid "Deposit: the checks go to a bank journal. Transfer: they go to a journal that is not a bank, such as another third party checks journal or a branch."
-msgstr "Depositar: los cheques van a un diario de banco. Transferir: van a un diario que no es de banco, como otro diario de cheques de terceros o una sucursal."
+msgid "Deposit: the checks go to a bank journal. Transfer: they go to a cash journal, such as another third party checks journal or a branch."
+msgstr "Depositar: los cheques van a un diario de banco. Transferir: van a un diario de efectivo, como otro diario de cheques de terceros o una sucursal."
 
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__l10n_latam_check__check_state__deposited model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_payment_third_party_checks_search
