@@ -28,7 +28,7 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
     # Deposit and transfer are the same operation; the mode only narrows the destination journals
     transfer_mode = fields.Selection(
         [("deposit", "Deposit"), ("transfer", "Transfer")],
-        help="Deposit: the checks go to a bank journal. Transfer: they go to a journal that is not a bank, "
+        help="Deposit: the checks go to a bank journal. Transfer: they go to a cash journal, "
         "such as another third party checks journal or a branch.",
     )
 
