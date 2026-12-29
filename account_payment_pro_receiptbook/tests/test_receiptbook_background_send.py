@@ -29,19 +29,23 @@ class TestReceiptbookBackgroundSend(TransactionCase):
         )
         cls.cron = cls.env.ref("account_payment_pro.ir_cron_background_send_payment_receipts")
 
-    def _post_payment(self):
+    def _post_payment(self, partner=None, user=None):
         payment = self.env["account.payment"].create(
             {
                 "payment_type": "inbound",
                 "partner_type": "customer",
-                "partner_id": self.partner.id,
+                "partner_id": (partner or self.partner).id,
                 "amount": 100.0,
                 "date": fields.Date.today(),
                 "journal_id": self.bank_journal.id,
                 "receiptbook_id": self.receiptbook.id,
             }
         )
-        payment.action_post()
+        if user:
+            # Like an online payment: posted by the payment flow, in sudo, as the portal or public user.
+            payment.with_user(user).sudo().action_post()
+        else:
+            payment.action_post()
         return payment
 
     def _sent_receipts(self, payment):
@@ -57,7 +61,7 @@ class TestReceiptbookBackgroundSend(TransactionCase):
         """Posting only queues the receipt; the cron sends it with the receiptbook template."""
         payment = self._post_payment()
         self.assertTrue(payment.background_send)
-        self.assertEqual(payment.background_send_data["template_id"], self.template.id)
+        self.assertEqual(payment.background_send_data["receiptbook_template_id"], self.template.id)
         self.assertFalse(self._sent_receipts(payment))
 
         self._run_cron()
@@ -73,3 +77,32 @@ class TestReceiptbookBackgroundSend(TransactionCase):
         payment = self._post_payment()
         self.assertFalse(payment.background_send)
         self.assertEqual(len(self._sent_receipts(payment)), 1)
+
+    def test_failed_delivery_is_flagged_on_the_receipt(self):
+        """A receipt that cannot be delivered shows the failure on its message, as when it was sent right away."""
+        partner = self.env["res.partner"].create({"name": "Receiptbook Partner Without Email"})
+        payment = self._post_payment(partner=partner)
+
+        self._run_cron()
+
+        sent = self._sent_receipts(payment)
+        self.assertEqual(len(sent), 1)
+        self.assertTrue(sent.notification_ids.filtered(lambda n: n.notification_status == "exception"))
+
+    def test_portal_posted_payment_sends_its_receipt(self):
+        """An online payment, posted as a portal user, still gets its receipt."""
+        portal = self.env["res.users"].create(
+            {
+                "name": "Receiptbook Portal",
+                "login": "receiptbook.portal",
+                "groups_id": [(6, 0, [self.env.ref("base.group_portal").id])],
+            }
+        )
+        payment = self._post_payment(user=portal)
+        self.assertEqual(payment.background_send_data["author_user_id"], portal.id)
+
+        self._run_cron()
+
+        self.assertFalse(payment.background_send)
+        self.assertEqual(len(self._sent_receipts(payment)), 1)
+        self.assertFalse(payment.message_ids.filtered(lambda m: "We tried to send" in (m.body or "")))
