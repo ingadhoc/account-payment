@@ -83,7 +83,7 @@ Validation & Constraints
 -------------------------
 
 * Date validation ensuring debit dates are not before issue dates.
-* Company validation for mass transfer operations: transfers between companies with a different VAT number are blocked.
+* Company validation for mass transfer operations: transfers between companies with a different Inter-Banks Transfer Account are blocked.
 * Outstanding account validation for debit operations.
 * Check operation sequence validation.
 * Debit checks from payments: Adds a button in the check record to perform the debit action, streamlining check management.
@@ -167,7 +167,7 @@ Mass Check Transfers
 The system will:
 
 * Validate that all checks belong to the same company
-* Block the transfer when the source and destination companies have a different VAT number or Inter-Banks Transfer Account
+* Block the transfer when the source and destination companies have a different Inter-Banks Transfer Account
 * Create appropriate internal transfer payments
 * Maintain proper operation sequencing and dates
 * Link outbound and inbound payments automatically
