@@ -113,7 +113,14 @@ class TestBackgroundSendReceipts(AccountTestInvoicingCommon):
     def test_failing_payment_does_not_stop_the_batch(self):
         """Un pago que explota se desencola, deja el error en su chatter y no
         frena a los demás."""
-        self.payments._queue_background_send()
+        sender = self.env["res.users"].create(
+            {
+                "name": "Background Send Sender",
+                "login": "background.send.sender",
+                "groups_id": [(6, 0, [self.env.ref("account.group_account_invoice").id])],
+            }
+        )
+        self.payments.with_user(sender)._queue_background_send()
         failing = self.payments[1]
         original_send = type(self.env["account.payment"])._background_send_receipt
 
@@ -128,6 +135,9 @@ class TestBackgroundSendReceipts(AccountTestInvoicingCommon):
         self.assertFalse(any(self.payments.mapped("background_send")))
         messages = failing.message_ids.filtered(lambda m: "boom" in (m.body or ""))
         self.assertTrue(messages, "El error tiene que quedar registrado en el chatter del pago")
+        self.assertIn(
+            sender.partner_id, messages.partner_ids, "Quien mandó el recibo recibe el aviso aunque no siga el pago"
+        )
 
     # -------------------------------------------------------------------------
     # Bordes

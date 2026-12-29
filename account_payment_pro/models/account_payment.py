@@ -1030,11 +1030,21 @@ class AccountPayment(models.Model):
                     payment.write({"background_send": False, "background_send_data": False})
                 self._background_send_commit(processed=1)
             except Exception as exp:  # noqa: BLE001
+                author = self.env["res.users"].browse((payment.background_send_data or {}).get("author_user_id"))
+                author = author.exists()
                 payment.write({"background_send": False, "background_send_data": False})
+                partners = payment._get_internal_partners()
+                lang = payment.company_id.partner_id.lang
+                if author and author._is_internal():
+                    # Whoever sent the receipt must hear about the failure, follower or not.
+                    partners |= author.partner_id
+                    lang = author.lang
                 payment.message_post(
                     body=Markup("<p>%s</p>")
-                    % _("We tried to send this payment receipt in the background but got this error: %s", exp),
-                    partner_ids=payment._get_internal_partners().ids,
+                    % payment.with_context(lang=lang).env._(
+                        "We tried to send this payment receipt in the background but got this error: %s", exp
+                    ),
+                    partner_ids=partners.ids,
                 )
                 _logger.error("Error while trying to send receipt of payment %s in background: %s", payment.id, exp)
                 # Commit so the failure does not roll back the receipts already sent.
