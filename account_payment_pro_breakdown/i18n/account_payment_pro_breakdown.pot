@@ -48,12 +48,21 @@ msgid ""
 "## Known Limits\n"
 "\n"
 "- **Payment bundle**: not supported.\n"
+"- **Early payment discount** (`account_payment_early_discount`): a payment that applies the discount cannot be broken down, because the discount spreads the payment by due date. Click **Exclude** on the discount to break it down.\n"
 "\n"
 "## Usage\n"
 "\n"
 "1. Create a customer receipt or a supplier payment and select the debts.\n"
 "2. Click **Break Down Amount** and type the amount for each debt.\n"
 "3. Confirm the payment.\n"
+msgstr ""
+
+#. module: account_payment_pro_breakdown
+#. odoo-python
+#: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
+msgid ""
+"%(payment)s has a breakdown and applies an early payment discount. Exclude "
+"the discount or remove the breakdown."
 msgstr ""
 
 #. module: account_payment_pro_breakdown
@@ -260,6 +269,14 @@ msgid "The amount allocated to a debt must be positive."
 msgstr ""
 
 #. module: account_payment_pro_breakdown
+#. odoo-python
+#: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
+msgid ""
+"The amount can't be broken down while the payment applies an early payment "
+"discount. Exclude the discount to break it down."
+msgstr ""
+
+#. module: account_payment_pro_breakdown
 #: model_terms:ir.ui.view,arch_db:account_payment_pro_breakdown.view_account_payment_form
 msgid "The breakdown does not add up to the payment amount. Difference:"
 msgstr ""
@@ -296,7 +313,7 @@ msgid ""
 msgstr ""
 
 #. module: account_payment_pro_breakdown
-#: model_terms:ir.ui.view,arch_db:account_payment_pro_breakdown.view_move_line_tree_breakdown
+#: model_terms:ir.ui.view,arch_db:account_payment_pro_breakdown.view_account_payment_form
 #: model_terms:ir.ui.view,arch_db:account_payment_pro_breakdown.view_move_line_with_matched_tree_breakdown
 msgid "Total"
 msgstr ""

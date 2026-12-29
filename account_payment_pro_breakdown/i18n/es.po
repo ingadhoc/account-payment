@@ -48,6 +48,7 @@ msgid ""
 "## Known Limits\n"
 "\n"
 "- **Payment bundle**: not supported.\n"
+"- **Early payment discount** (`account_payment_early_discount`): a payment that applies the discount cannot be broken down, because the discount spreads the payment by due date. Click **Exclude** on the discount to break it down.\n"
 "\n"
 "## Usage\n"
 "\n"
@@ -55,6 +56,16 @@ msgid ""
 "2. Click **Break Down Amount** and type the amount for each debt.\n"
 "3. Confirm the payment.\n"
 msgstr ""
+
+#. module: account_payment_pro_breakdown
+#. odoo-python
+#: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
+msgid ""
+"%(payment)s has a breakdown and applies an early payment discount. Exclude "
+"the discount or remove the breakdown."
+msgstr ""
+"%(payment)s tiene un reparto y aplica un descuento por pronto pago. Excluya "
+"el descuento o quite el reparto."
 
 #. module: account_payment_pro_breakdown
 #: model:ir.model.constraint,message:account_payment_pro_breakdown.constraint_account_payment_breakdown_unique_debt_per_payment
@@ -269,6 +280,16 @@ msgid "The amount allocated to a debt must be positive."
 msgstr "El importe imputado a una deuda debe ser positivo."
 
 #. module: account_payment_pro_breakdown
+#. odoo-python
+#: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
+msgid ""
+"The amount can't be broken down while the payment applies an early payment "
+"discount. Exclude the discount to break it down."
+msgstr ""
+"No se puede repartir el importe mientras el pago aplica un descuento por "
+"pronto pago. Excluya el descuento para poder repartirlo."
+
+#. module: account_payment_pro_breakdown
 #: model_terms:ir.ui.view,arch_db:account_payment_pro_breakdown.view_account_payment_form
 msgid "The breakdown does not add up to the payment amount. Difference:"
 msgstr "El reparto no suma el importe del pago. Diferencia:"
@@ -313,7 +334,7 @@ msgstr ""
 " la fecha límite de pago de esta línea."
 
 #. module: account_payment_pro_breakdown
-#: model_terms:ir.ui.view,arch_db:account_payment_pro_breakdown.view_move_line_tree_breakdown
+#: model_terms:ir.ui.view,arch_db:account_payment_pro_breakdown.view_account_payment_form
 #: model_terms:ir.ui.view,arch_db:account_payment_pro_breakdown.view_move_line_with_matched_tree_breakdown
 msgid "Total"
 msgstr "Total"
