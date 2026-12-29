@@ -310,8 +310,11 @@ class TestBreakdownCompanyCurrency(BreakdownCommon):
         debts = self._foreign_debts(date=fields.Date.subtract(self.today, days=6))
         payment = self._pay(1200000, debts)
         self._break_down(payment, [1000, 0])
-        with self.assertRaisesRegex(UserError, "more than they owe"):
+        with self.assertRaisesRegex(UserError, "more than they owe") as error:
             payment.action_post()
+        # The form shows 1000 owed and 1000 allocated: the message has the amounts that were compared.
+        for amount in (1100000, 1200000):
+            self.assertIn(self.currency.format(amount), str(error.exception))
         self._break_down(payment, [900, 100])
         payment.action_post()
         self.assertResiduals(debts, [20000, 980000])

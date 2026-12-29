@@ -177,7 +177,19 @@ class AccountPayment(models.Model):
                     )
                 )
             # Until it is decided whether the excess becomes an advance, a debt can't receive more than it owes.
-            if exceeded := payment._get_exceeded_breakdown():
+            exceeded = payment._get_exceeded_breakdown()
+            if exceeded and payment._is_breakdown_in_company_currency():
+                # The form shows what the debts owe in their currency: without the amounts the error looks wrong.
+                raise UserError(
+                    _(
+                        "In the breakdown of %(payment)s these debts receive more than they owe. "
+                        "The company reconciles in %(currency)s, so they are compared in that currency:\n%(debts)s",
+                        payment=label,
+                        currency=payment.company_currency_id.name,
+                        debts="\n".join(payment._get_exceeded_breakdown_detail(line) for line in exceeded),
+                    )
+                )
+            if exceeded:
                 raise UserError(
                     _(
                         "In the breakdown of %(payment)s these debts receive more than they owe: %(debts)s",
@@ -191,17 +203,36 @@ class AccountPayment(models.Model):
         self.ensure_one()
         currency = self.counterpart_currency_id
         company_currency = self.company_currency_id
-        if currency == self.destination_currency_id or currency == company_currency:
+        if not self._is_breakdown_in_company_currency():
             return self.breakdown_ids.filtered(
                 lambda line: currency.compare_amounts(line.amount, line.amount_residual) > 0
             )
-        # The debts are reconciled in the company currency, whatever they owe in their own. A cent is just rounding.
-        rate = self.payment_total / self._get_amount_to_break_down()
+        # A cent is just rounding.
         return self.breakdown_ids.filtered(
             lambda line: company_currency.compare_amounts(
-                line.amount * rate, abs(line.move_line_id.amount_residual) + company_currency.rounding
+                self._get_breakdown_company_amount(line),
+                abs(line.move_line_id.amount_residual) + company_currency.rounding,
             )
             > 0
+        )
+
+    def _is_breakdown_in_company_currency(self):
+        """Whether the debts are reconciled in the company currency, although the amounts are typed in another one."""
+        self.ensure_one()
+        return self.counterpart_currency_id not in (self.destination_currency_id, self.company_currency_id)
+
+    def _get_breakdown_company_amount(self, line):
+        """What the debt receives, in the company currency and at the rate of the payment."""
+        self.ensure_one()
+        return self.company_currency_id.round(line.amount * self.payment_total / self._get_amount_to_break_down())
+
+    def _get_exceeded_breakdown_detail(self, line):
+        self.ensure_one()
+        return _(
+            "%(debt)s: owes %(owed)s and receives %(received)s",
+            debt=line.move_id.display_name,
+            owed=self.company_currency_id.format(abs(line.move_line_id.amount_residual)),
+            received=self.company_currency_id.format(self._get_breakdown_company_amount(line)),
         )
 
     def _check_before_post(self):
