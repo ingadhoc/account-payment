@@ -79,7 +79,7 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
         return self.with_company(company)._create_grouped_payment()
 
     def _check_transfer_companies(self):
-        """Same check as the core, plus the companies must share the VAT: checks only move between branches."""
+        """Same check as the core: branches exchange checks whether or not they are the same legal entity."""
         self.ensure_one()
         from_company = self.from_journal_id.company_id
         to_company = self.to_journal_id.company_id
@@ -90,15 +90,6 @@ class L10nLatamPaymentMassTransfer(models.TransientModel):
                 _(
                     'The Inter-Banks Transfer Account of "%(source_company)s" and "%(destination_company)s" must be the '
                     "same to transfer checks between them.",
-                    source_company=from_company.display_name,
-                    destination_company=to_company.display_name,
-                )
-            )
-        if from_company.vat != to_company.vat:
-            raise ValidationError(
-                _(
-                    'Checks can only be transferred between companies with the same VAT: "%(source_company)s" and '
-                    '"%(destination_company)s" have different VAT numbers.',
                     source_company=from_company.display_name,
                     destination_company=to_company.display_name,
                 )
