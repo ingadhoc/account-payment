@@ -3,6 +3,7 @@
 # directory
 ##############################################################################
 
+from lxml import etree
 from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests import tagged
@@ -33,6 +34,14 @@ class TestBreakdownTab(BreakdownCommon):
             "breakdown_mismatch": {},
         }
         return payment.onchange({**values, "to_pay_move_line_ids": commands}, ["to_pay_move_line_ids"], spec)["value"]
+
+    def test_the_form_has_the_column(self):
+        """A second list inside the debts field, added by another module, would hide the column."""
+        view_id = self.env.ref("account_payment_pro.view_account_payment_form").inherit_id.id
+        arch = self.env["account.payment"].get_view(view_id, "form")["arch"]
+        lists = etree.fromstring(arch).xpath("//page[@name='debts']/field[@name='to_pay_move_line_ids']/list")
+        self.assertEqual(len(lists), 1)
+        self.assertTrue(lists[0].xpath("field[@name='breakdown_amount']"))
 
     def test_amounts_are_saved_per_payment(self):
         other = self._payment(50000, self.debts)

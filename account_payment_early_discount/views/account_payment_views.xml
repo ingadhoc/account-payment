@@ -54,30 +54,12 @@
         <field name="model">account.payment</field>
         <field name="inherit_id" ref="account_payment_pro.latam_check_view_account_payment_form_inherited"/>
         <field name="arch" type="xml">
-            <!-- own list of the debt, so the early discount columns follow the payment date; the add line dialog keeps
-                 using the list of Payment Pro, which has no parent payment -->
-            <field name="to_pay_move_line_ids" position="inside">
-                <list string="Journal Items" edit="0" create="0" editable="bottom">
-                    <field name="date" readonly="True"/>
-                    <field name="date_maturity" optional="hide" readonly="True"/>
-                    <field name="move_name" string="Journal Entry" widget="open_move_widget" readonly="True"/>
-                    <field name="journal_id" options='{"no_open":True}' readonly="True" optional="hide"/>
-                    <field name="name" readonly="True" optional="hide"/>
-                    <field name="ref" optional="show" readonly="True"/>
-                    <field name="statement_id" column_invisible="True" readonly="True"/>
-                    <field name="account_id" options='{"no_open":True}' domain="[('company_ids', '=', company_id)]" readonly="True" optional="hide"/>
-                    <field name="amount_residual_currency" readonly="True" string="Residual"/>
-                    <field name="early_discount_available" column_invisible="True"/>
-                    <field name="discount_date" string="Discount Until" optional="show" readonly="True" invisible="not early_discount_available or discount_date &lt; parent.date"/>
-                    <field name="early_discount_amount_to_pay" optional="show" invisible="not early_discount_available or discount_date &lt; parent.date"/>
-                    <field name="amount_residual" optional="hide" readonly="True" string="Residual CC" help="Residual amount in company currency"/>
-                    <field name="amount_currency" readonly="True" string="Amount" help="Total debt"/>
-                    <field name="balance" optional="hide" string="Amount CC" help="Total debt amount in company currency" readonly="True"/>
-                    <field name="currency_id" column_invisible="True" readonly="True"/>
-                    <field name="company_currency_id" column_invisible="True" readonly="True"/>
-                    <field name="company_id" column_invisible="True" readonly="True"/>
-                </list>
-            </field>
+            <!-- these columns follow the payment date; the add line dialog has no parent payment, so it keeps its own -->
+            <xpath expr="//field[@name='to_pay_move_line_ids']/list/field[@name='amount_residual_currency']" position="after">
+                <field name="early_discount_available" column_invisible="True"/>
+                <field name="discount_date" string="Discount Until" optional="show" readonly="True" invisible="not early_discount_available or discount_date &lt; parent.date"/>
+                <field name="early_discount_amount_to_pay" optional="show" invisible="not early_discount_available or discount_date &lt; parent.date"/>
+            </xpath>
         </field>
     </record>
 
