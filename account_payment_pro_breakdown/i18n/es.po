@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 19:43+0000\n"
-"PO-Revision-Date: 2026-12-23 19:43+0000\n"
+"POT-Creation-Date: 2026-12-29 18:31+0000\n"
+"PO-Revision-Date: 2026-12-29 18:31+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -34,7 +34,7 @@ msgid ""
 "- **Debts at zero**: they are left untouched. When no debt has an amount, the payment is matched by due date, as without the breakdown.\n"
 "- **Changing the debts**: adding debts keeps the amounts already typed, and removing one takes its amount with it. **Remove All** also removes the breakdown.\n"
 "- **Credit notes**: they do not take an amount. They are reconciled with what is left open.\n"
-"- **Currency**: the amounts are in the currency of the debts.\n"
+"- **Currency**: the amounts are in the debt currency of the payment. When the company reconciles in its own currency, what each debt receives is measured in that currency, at the rate of the payment.\n"
 "- **Posted payments**: the column stays in the **Paid** tab, read-only.\n"
 "\n"
 "### Journal Entry\n"
@@ -47,7 +47,7 @@ msgid ""
 "\n"
 "## Known Limits\n"
 "\n"
-"- **Payment bundle**: not supported.\n"
+"- **Multiple payments** (`l10n_ar_payment_bundle`): they cannot be broken down. The button is hidden, and a payment turned into a multiple one after breaking it down cannot be posted until the breakdown is removed.\n"
 "- **Early payment discount** (`account_payment_early_discount`): a payment that applies the discount cannot be broken down, because the discount spreads the payment by due date. Click **Exclude** on the discount to break it down.\n"
 "\n"
 "## Usage\n"
@@ -66,6 +66,16 @@ msgid ""
 msgstr ""
 "%(payment)s tiene un reparto y aplica un descuento por pronto pago. Excluya "
 "el descuento o quite el reparto."
+
+#. module: account_payment_pro_breakdown
+#. odoo-python
+#: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
+msgid ""
+"%(payment)s has a breakdown, but multiple payments can't be broken down yet."
+" Remove the breakdown."
+msgstr ""
+"%(payment)s tiene un reparto, pero los pagos múltiples todavía no se pueden "
+"repartir. Quite el reparto."
 
 #. module: account_payment_pro_breakdown
 #: model:ir.model.constraint,message:account_payment_pro_breakdown.constraint_account_payment_breakdown_unique_debt_per_payment
@@ -114,6 +124,16 @@ msgstr ""
 #: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment__breakdown_ids
 msgid "Breakdown"
 msgstr "Reparto"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_payment__breakdown_available
+msgid "Breakdown Available"
+msgstr "Reparto disponible"
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_move_line__breakdown_currency_id
+msgid "Breakdown Currency"
+msgstr "Moneda del reparto"
 
 #. module: account_payment_pro_breakdown
 #: model:ir.model.fields,field_description:account_payment_pro_breakdown.field_account_move_line__breakdown_debt_line_id
@@ -224,6 +244,12 @@ msgid "Last Updated on"
 msgstr "Última actualización el"
 
 #. module: account_payment_pro_breakdown
+#. odoo-python
+#: code:addons/account_payment_pro_breakdown/models/account_payment.py:0
+msgid "Multiple payments can't be broken down yet."
+msgstr "Los pagos múltiples todavía no se pueden repartir."
+
+#. module: account_payment_pro_breakdown
 #: model:ir.model.fields,help:account_payment_pro_breakdown.field_account_move_line__breakdown_debt_line_id
 msgid ""
 "On a counterpart line of a broken down payment, the debt this part is "
@@ -323,6 +349,12 @@ msgid ""
 msgstr ""
 "El reparto de %(payment)s tiene deudas que ya no están seleccionadas: "
 "%(debts)s. Reparta el importe de nuevo."
+
+#. module: account_payment_pro_breakdown
+#: model:ir.model.fields,help:account_payment_pro_breakdown.field_account_move_line__breakdown_currency_id
+msgid ""
+"The debt currency of the payment, which may not be the one of this line."
+msgstr "La moneda de la deuda del pago, que puede no ser la de este apunte."
 
 #. module: account_payment_pro_breakdown
 #: model:ir.model.fields,help:account_payment_pro_breakdown.field_account_payment_breakdown__date_maturity
