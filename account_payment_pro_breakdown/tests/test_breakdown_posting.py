@@ -174,3 +174,37 @@ class TestBreakdownBlocks(BreakdownCommon):
         self._break_down(self.payment, [70000, 40000])
         self.payment.action_post()
         self.assertIn(expected_number, self.payment.name)
+
+    def _early_discount_debts(self):
+        if "early_discount_apply" not in self.env["account.payment"]._fields:
+            self.skipTest("account_payment_early_discount is not installed")
+        term = self.env["account.payment.term"].create(
+            {
+                "name": "5% within 10 days",
+                "early_discount": True,
+                "discount_percentage": 5,
+                "discount_days": 10,
+                "early_pay_discount_computation": "included",
+                "line_ids": [Command.create({"value": "percent", "value_amount": 100, "nb_days": 30})],
+            }
+        )
+        self.partner.property_payment_term_id = term
+        return self._debt(1000) + self._debt(1000)
+
+    def test_early_discount_blocks_the_breakdown(self):
+        debts = self._early_discount_debts()
+        payment = self._payment(1000, debts)
+        with self.assertRaisesRegex(UserError, "early payment discount"):
+            payment.action_start_breakdown()
+        # Amounts typed before the discount applied can't be posted either.
+        self._break_down(payment, [600, 400])
+        with self.assertRaisesRegex(UserError, "early payment discount"):
+            payment.action_post()
+
+    def test_excluding_the_early_discount_allows_the_breakdown(self):
+        debts = self._early_discount_debts()
+        payment = self._payment(1000, debts, early_discount_apply=False)
+        payment.action_start_breakdown()
+        self._break_down(payment, [600, 400])
+        payment.action_post()
+        self.assertResiduals(debts, [400, 600])

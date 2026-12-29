@@ -67,7 +67,20 @@ class AccountPayment(models.Model):
             return _("Only payments to a partner that use Payment Pro can be broken down.")
         if not self._get_breakdown_debts():
             return _("Select the debts to pay first.")
+        if self._applies_early_discount():
+            return _(
+                "The amount can't be broken down while the payment applies an early payment discount. "
+                "Exclude the discount to break it down."
+            )
         return False
+
+    def _applies_early_discount(self):
+        """The early discount spreads the payment by due date, so it would go to debts the breakdown does not pay."""
+        self.ensure_one()
+        # account_payment_early_discount is not a dependency
+        return (
+            "early_discount_available" in self._fields and self.early_discount_available and self.early_discount_apply
+        )
 
     def _get_breakdown_label(self):
         """Name the payment in a message: a draft payment has no number yet."""
@@ -81,6 +94,15 @@ class AccountPayment(models.Model):
         for payment in self.filtered("breakdown_ids"):
             currency = payment.counterpart_currency_id
             label = payment._get_breakdown_label()
+            # The discount may show up after breaking down, by changing the date or the debts.
+            if payment._applies_early_discount():
+                raise UserError(
+                    _(
+                        "%(payment)s has a breakdown and applies an early payment discount. "
+                        "Exclude the discount or remove the breakdown.",
+                        payment=label,
+                    )
+                )
             if payment.breakdown_mismatch:
                 raise UserError(
                     _(

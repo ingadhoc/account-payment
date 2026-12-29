@@ -28,6 +28,7 @@ A payment with a breakdown cannot be posted when the amounts do not add up to th
 ## Known Limits
 
 - **Payment bundle**: not supported.
+- **Early payment discount** (`account_payment_early_discount`): a payment that applies the discount cannot be broken down, because the discount spreads the payment by due date. Click **Exclude** on the discount to break it down.
 
 ## Usage
 
