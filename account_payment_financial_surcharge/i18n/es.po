@@ -117,3 +117,19 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:account_payment_financial_surcharge.view_account_payment_form
 msgid "Surcharge"
 msgstr "Recargo"
+
+#. module: account_payment_financial_surcharge
+#. odoo-python
+#: code:addons/account_payment_financial_surcharge/models/account_payment.py:0
+msgid "Go to the journals"
+msgstr "Ir a los diarios"
+
+#. module: account_payment_financial_surcharge
+#. odoo-python
+#: code:addons/account_payment_financial_surcharge/models/account_payment.py:0
+msgid ""
+"The company \"%(company)s\" has no active sales journal; it is needed to "
+"create the debit note of the financial surcharge. Create or activate one."
+msgstr ""
+"La compañía \"%(company)s\" no tiene un diario de ventas activo; hace falta "
+"para crear la nota de débito del recargo financiero. Cree o active uno."
