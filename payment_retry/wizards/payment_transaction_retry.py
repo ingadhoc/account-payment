@@ -1,5 +1,3 @@
-from datetime import timedelta
-
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.tools import email_normalize
@@ -143,18 +141,14 @@ class PaymentTransactionRetry(models.TransientModel):
         days_frame = int(
             self.env["ir.config_parameter"].sudo().get_param("payment_retry.similar_transactions_days_frame", 1)
         )
-        partner_ids = self.line_ids.mapped("partner_id")
-        token_ids = self.line_ids.mapped("payment_token_id")
-        similar_tx_ids = self.env["payment.transaction"].search(
-            [
-                ("state", "!=", "cancel"),
-                ("operation", "!=", "validation"),
-                ("create_date", ">=", fields.Datetime.now() - timedelta(days=days_frame)),
-                "|",
-                ("token_id", "in", token_ids.ids),
-                ("partner_id", "in", partner_ids.ids),
-            ]
-        )
+        lines = self.line_ids.filtered(lambda line: line.payment_token_id and line.amount_to_pay > 0)
+        token_ids = lines.payment_token_id
+        # Payment transactions are only readable by settings users.
+        similar_tx_ids = self.env["payment.transaction"].sudo()
+        for line in lines:
+            similar_tx_ids |= similar_tx_ids._get_similar_transactions(
+                line.invoice_id, line.amount_to_pay, days=days_frame
+            )
         for similar_tx in similar_tx_ids:
             message += _(
                 "odoo: A similar transaction of %.2f %s for %s via %s was created on %s and is currently in state %s.\n",
