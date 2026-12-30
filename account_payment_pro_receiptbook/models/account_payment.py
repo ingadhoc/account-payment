@@ -79,6 +79,8 @@ class AccountPayment(models.Model):
         if not (author and author._is_internal()):
             # Online payments are posted by the public or portal user, who cannot render the receipt.
             payment = payment.sudo()
+        # Crons leave notification mails for the hourly mail queue: send the receipt right away instead.
+        payment = payment.with_context(mail_notify_force_send=True)
         payment.message_post_with_source(
             payment.env["mail.template"].browse(template_id), subtype_xmlid="mail.mt_comment"
         )

@@ -55,7 +55,10 @@ class TestReceiptbookBackgroundSend(TransactionCase):
 
     def _run_cron(self):
         with patch.object(type(self.env["account.payment"]), "_background_send_commit", lambda *args, **kw: None):
-            self.env["account.payment"]._cron_background_send_payment_receipts()
+            # Like a real cron run: server actions disable sending notification mails right away.
+            self.env["account.payment"].with_context(
+                mail_notify_force_send=False
+            )._cron_background_send_payment_receipts()
 
     def test_post_queues_receipt_and_cron_sends_it(self):
         """Posting only queues the receipt; the cron sends it with the receiptbook template."""
@@ -87,6 +90,9 @@ class TestReceiptbookBackgroundSend(TransactionCase):
 
         sent = self._sent_receipts(payment)
         self.assertEqual(len(sent), 1)
+        self.assertFalse(
+            sent.mail_ids.filtered(lambda m: m.state == "outgoing"), "The receipt must not wait for the mail queue"
+        )
         self.assertTrue(sent.notification_ids.filtered(lambda n: n.notification_status == "exception"))
 
     def test_portal_posted_payment_sends_its_receipt(self):
