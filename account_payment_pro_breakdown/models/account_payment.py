@@ -257,7 +257,7 @@ class AccountPayment(models.Model):
             write_off_line_vals=write_off_line_vals, force_balance=force_balance, line_ids=line_ids
         )
         # The core posts the entry right after creating it: split it before.
-        self.filtered("breakdown_ids")._apply_breakdown_to_move()
+        self.filtered(lambda payment: payment._has_breakdown())._apply_breakdown_to_move()
         return res
 
     def _synchronize_to_moves(self, changed_fields):
@@ -296,40 +296,34 @@ class AccountPayment(models.Model):
         Idempotent: the parts are merged first, so the entry always follows the current breakdown.
         """
         self._merge_breakdown_counterparts()
-        for payment in self.filtered(lambda payment: payment.move_id.state == "draft" and payment.breakdown_ids):
+        for payment in self.filtered(lambda payment: payment.move_id.state == "draft" and payment._has_breakdown()):
             counterpart = payment._seek_for_lines()[1]
             if len(counterpart) != 1:
                 continue
+            split = payment._get_breakdown_split(counterpart, raise_on_mismatch=raise_on_mismatch)
+            if not split:
+                continue
             currency = counterpart.currency_id
             total = abs(counterpart.amount_currency)
-            if currency.compare_amounts(sum(payment.breakdown_ids.mapped("amount")), total):
-                if raise_on_mismatch:
-                    raise UserError(
-                        _(
-                            "The breakdown of %(payment)s does not match its journal entry. Break down the amount again.",
-                            payment=payment._get_breakdown_label(),
-                        )
-                    )
-                continue
             sign = -1 if counterpart.amount_currency < 0 else 1
             company_currency = counterpart.company_currency_id
             balance_left = counterpart.balance
             parts = []
-            for index, breakdown in enumerate(payment.breakdown_ids):
-                amount_currency = sign * breakdown.amount
-                if index == len(payment.breakdown_ids) - 1:
+            for index, (debt, amount) in enumerate(split):
+                amount_currency = sign * amount
+                if index == len(split) - 1:
                     # The last part takes the rounding, so the parts add up to the original balance.
                     balance = balance_left
                 elif currency == company_currency:
                     balance = amount_currency
                 else:
-                    balance = company_currency.round(counterpart.balance * breakdown.amount / total)
+                    balance = company_currency.round(counterpart.balance * amount / total)
                 balance_left -= balance
                 parts.append(
                     {
                         "amount_currency": amount_currency,
                         "balance": balance,
-                        "breakdown_debt_line_id": breakdown.move_line_id.id,
+                        "breakdown_debt_line_id": debt.id,
                     }
                 )
             move = payment.move_id
@@ -340,10 +334,31 @@ class AccountPayment(models.Model):
                 counterpart.write(parts[0])
                 self.env["account.move.line"].create(new_parts)
 
+    def _has_breakdown(self):
+        """Whether the counterpart of the entry is split between the debts."""
+        self.ensure_one()
+        return bool(self.breakdown_ids)
+
+    def _get_breakdown_split(self, counterpart, raise_on_mismatch=True):
+        """Return the (debt, amount) parts of the counterpart line, in its currency, or nothing to keep it whole."""
+        self.ensure_one()
+        if counterpart.currency_id.compare_amounts(
+            sum(self.breakdown_ids.mapped("amount")), abs(counterpart.amount_currency)
+        ):
+            if raise_on_mismatch:
+                raise UserError(
+                    _(
+                        "The breakdown of %(payment)s does not match its journal entry. Break down the amount again.",
+                        payment=self._get_breakdown_label(),
+                    )
+                )
+            return []
+        return [(line.move_line_id, line.amount) for line in self.breakdown_ids]
+
     def _reconcile_after_post(self):
         # Each part with its own debt first: the core reconciliation then finds no counterpart left to spread.
         for payment in self.filtered(
-            lambda payment: payment.breakdown_ids
+            lambda payment: payment._has_breakdown()
             and payment.company_id.use_payment_pro
             and not payment.is_internal_transfer
         ):
