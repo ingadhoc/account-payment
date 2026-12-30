@@ -99,6 +99,7 @@ This module has the following dependencies:
 * ``l10n_latam_check``: Base Latin American check functionality
 * ``account_ux``: Account user experience enhancements
 * ``account_internal_transfer``: Internal transfer functionality
+* ``report_xlsx``: Spreadsheet reports
 
 To install this module:
 
@@ -182,6 +183,8 @@ Payment receipts and transfer reports will automatically include:
 * Issuer VAT information (for third-party checks)
 * Payment dates
 * Amounts with proper currency formatting
+
+The **Cheques a fecha** report (**Accounting → Reporting → Management**) lists the checks outstanding at a given date. The format, PDF or Excel, is chosen in the wizard; both have the same checks, columns and totals, and the spreadsheet has one sheet for own checks and another one for third party checks.
 
 Advanced Filtering
 ------------------

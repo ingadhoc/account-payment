@@ -100,6 +100,7 @@ msgstr ""
 
 #. module: l10n_latam_check_ux
 #: model:ir.actions.report,print_report_name:l10n_latam_check_ux.checks_to_date_report
+#: model:ir.actions.report,print_report_name:l10n_latam_check_ux.checks_to_date_xlsx_report
 msgid "'Cheques a fecha - %s' % (object.to_date)"
 msgstr ""
 
@@ -493,6 +494,12 @@ msgid "Account payment check"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/reports/checks_to_date_xlsx.py:0
+msgid "Accounting date"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_reject_wizard__case_description
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_return_wizard__case_description
 msgid "Action Summary"
@@ -553,6 +560,8 @@ msgid "All selected checks must belong to the same company."
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/reports/checks_to_date_xlsx.py:0
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__amount
 msgid "Amount"
 msgstr ""
@@ -666,6 +675,12 @@ msgid "Check Action"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/reports/checks_to_date_xlsx.py:0
+msgid "Check company"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model,name:l10n_latam_check_ux.model_l10n_latam_check_observation_type
 msgid "Check Observation Type"
 msgstr ""
@@ -772,6 +787,16 @@ msgid ""
 "Checks can only be transferred between companies with the same VAT: "
 "\"%(source_company)s\" and \"%(destination_company)s\" have different VAT "
 "numbers."
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.actions.report,name:l10n_latam_check_ux.checks_to_date_xlsx_report
+msgid "Checks to date (Excel)"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model,name:l10n_latam_check_ux.model_report_l10n_latam_check_ux_checks_to_date_xlsx
+msgid "Checks to Date Spreadsheet"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1131,6 +1156,11 @@ msgid "Endorsement"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_check_to_date_report_wizard__report_format__xlsx
+msgid "Excel"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:l10n_latam.check.observation.type,name:l10n_latam_check_ux.check_observation_expired_on_hand
 msgid "Expired in Portfolio"
 msgstr ""
@@ -1148,6 +1178,11 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.checks_to_date
 msgid "Fecha de pago"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_check_to_date_report_wizard__report_format
+msgid "Format"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1444,6 +1479,8 @@ msgid "Not Paid"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/reports/checks_to_date_xlsx.py:0
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_account_payment_check_edit_wizard_line__name
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__name
 msgid "Number"
@@ -1523,6 +1560,12 @@ msgstr ""
 
 #. module: l10n_latam_check_ux
 #. odoo-python
+#: code:addons/l10n_latam_check_ux/reports/checks_to_date_xlsx.py:0
+msgid "Own checks"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
 #: code:addons/l10n_latam_check_ux/models/account_payment.py:0
 msgid "Paid"
 msgstr ""
@@ -1531,6 +1574,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_latam_check_ux/models/account_payment.py:0
 msgid "Partially Paid"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/reports/checks_to_date_xlsx.py:0
+msgid "Partner"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -1551,6 +1600,12 @@ msgid "Payment Date"
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/reports/checks_to_date_xlsx.py:0
+msgid "Payment date"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model,name:l10n_latam_check_ux.model_account_payment_method_line
 msgid "Payment Method Line"
 msgstr ""
@@ -1565,6 +1620,11 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model:ir.model,name:l10n_latam_check_ux.model_l10n_latam_payment_register_check
 msgid "Payment register check"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#: model:ir.model.fields.selection,name:l10n_latam_check_ux.selection__account_check_to_date_report_wizard__report_format__pdf
+msgid "PDF"
 msgstr ""
 
 #. module: l10n_latam_check_ux
@@ -2004,6 +2064,12 @@ msgid ""
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/reports/checks_to_date_xlsx.py:0
+msgid "Third party checks"
+msgstr ""
+
+#. module: l10n_latam_check_ux
 #: model:ir.model.fields,help:l10n_latam_check_ux.field_account_journal__l10n_latam_rejected_checks
 msgid ""
 "Third party checks sitting in this journal are shown as rejected, and the "
@@ -2060,6 +2126,8 @@ msgid ""
 msgstr ""
 
 #. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/reports/checks_to_date_xlsx.py:0
 #: model_terms:ir.ui.view,arch_db:l10n_latam_check_ux.view_account_own_check_tree
 msgid "Total"
 msgstr ""
@@ -2103,6 +2171,12 @@ msgstr ""
 #. module: l10n_latam_check_ux
 #: model:ir.model.fields,field_description:l10n_latam_check_ux.field_l10n_latam_check__user_can_write
 msgid "User Can Write"
+msgstr ""
+
+#. module: l10n_latam_check_ux
+#. odoo-python
+#: code:addons/l10n_latam_check_ux/reports/checks_to_date_xlsx.py:0
+msgid "VAT"
 msgstr ""
 
 #. module: l10n_latam_check_ux
