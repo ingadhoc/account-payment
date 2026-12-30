@@ -32,6 +32,7 @@
         "account_ux",
         "account_internal_transfer",
         "base_bank",
+        "report_xlsx",
     ],
     "data": [
         "data/l10n_latam_check_observation_type_data.xml",
@@ -60,7 +61,13 @@
     },
     "demo": [],
     "installable": True,
-    "auto_install": True,
+    # report_xlsx is left out: it is a tool of the module, not a reason to install it or not
+    "auto_install": [
+        "l10n_latam_check",
+        "account_ux",
+        "account_internal_transfer",
+        "base_bank",
+    ],
     "post_init_hook": "post_init_hook",
     "application": False,
 }

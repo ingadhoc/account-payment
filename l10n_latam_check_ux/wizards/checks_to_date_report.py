@@ -33,6 +33,12 @@ class AccountCheckToDateReportWizard(models.TransientModel):
         required=True,
         default=fields.Date.today,
     )
+    report_format = fields.Selection(
+        [("pdf", "PDF"), ("xlsx", "Excel")],
+        string="Format",
+        required=True,
+        default="pdf",
+    )
 
     @api.depends_context("allowed_company_ids")
     def _compute_company_ids(self):
@@ -51,7 +57,12 @@ class AccountCheckToDateReportWizard(models.TransientModel):
     def action_confirm(self):
         self.ensure_one()
         # force_domain = self.journal_id and [("journal_id", "=", self.journal_id.id)] or []
-        return self.env.ref("l10n_latam_check_ux.checks_to_date_report").report_action(self)
+        if self.report_format == "xlsx":
+            # config=False: the spreadsheet has no document layout to configure
+            action = self.env.ref("l10n_latam_check_ux.checks_to_date_xlsx_report").report_action(self, config=False)
+        else:
+            action = self.env.ref("l10n_latam_check_ux.checks_to_date_report").report_action(self)
+        return {**action, "close_on_report_download": True}
 
     @api.model
     def _get_checks_handed(self, journal_id, to_date):
