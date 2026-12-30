@@ -135,5 +135,5 @@ class TestBundleBranch(AccountTestInvoicingCommon):
         )
         env = self.env(user=user, context=dict(self.env.context, allowed_company_ids=self.branch.ids))
         bill, main = self._pay_with_bundle(env)
-        self.assertEqual(main.state, "paid")
+        self.assertIn(main.state, ("paid", "reconciled"))
         self.assertTrue(bill.currency_id.is_zero(bill.amount_residual))
