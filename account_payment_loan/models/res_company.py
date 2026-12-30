@@ -23,4 +23,7 @@ class ResCompany(models.Model):
         """Loan setting of the closest company in the hierarchy that has it set, so branches use the one of
         their parent company unless they set their own."""
         self.ensure_one()
-        return next((company[fname] for company in reversed(self.parent_ids) if company[fname]), self[fname])
+        # sudo: a user of the branch may not have access to the parent company
+        company = self.sudo()
+        value = next((parent[fname] for parent in reversed(company.parent_ids) if parent[fname]), company[fname])
+        return value.sudo(self.env.su) if isinstance(value, models.BaseModel) else value
