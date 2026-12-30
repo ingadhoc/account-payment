@@ -39,60 +39,31 @@ class ResPartner(models.Model):
         if self.commercial_partner_id.l10n_latam_check_credit_exempt:
             return 0.0
         today = fields.Date.context_today(self)
-        base_domain = [
-            ("payment_id.partner_id.commercial_partner_id", "=", self.commercial_partner_id.id),
-            ("company_id", "child_of", company.root_id.id),
-        ]
+        # on hand: the check is in portfolio. Deposited, endorsed, returned checks and the ones in a rejected
+        # checks journal (even with the third party checks method) are left out.
+        state_domain = [("check_state", "=", "on_hand")]
+        if self.env["ir.config_parameter"].sudo().get_bool(ADD_ENDORSED_CHECK_CREDIT_PARAM):
+            state_domain = [
+                "|",
+                ("check_state", "=", "on_hand"),
+                "&",
+                ("check_state", "=", "endorsed"),
+                ("payment_date", ">=", today - timedelta(days=ENDORSED_CHECK_GRACE_DAYS)),
+            ]
         groups = (
             self.env["l10n_latam.check"]
             .sudo()
             ._read_group(
-                base_domain
-                + [
-                    # on hand: the check sits in a third party checks journal. Deposited, endorsed or
-                    # rejected checks (returned to the customer, who owes them again) leave it.
-                    (
-                        "current_journal_id.inbound_payment_method_line_ids.payment_method_id.code",
-                        "=",
-                        "in_third_party_checks",
-                    ),
-                ],
+                [
+                    ("payment_id.partner_id.commercial_partner_id", "=", self.commercial_partner_id.id),
+                    ("company_id", "child_of", company.root_id.id),
+                ]
+                + state_domain,
                 groupby=["payment_id"],
                 aggregates=["amount:sum"],
             )
         )
         # checks can be in another currency (e.g. USD checks): convert them as the orders to invoice
-        total = sum(
+        return sum(
             payment.currency_id._convert(amount, company.currency_id, company, today) for payment, amount in groups
         )
-        if self.env["ir.config_parameter"].sudo().get_bool(ADD_ENDORSED_CHECK_CREDIT_PARAM):
-            for check in self._get_endorsed_checks(base_domain, today):
-                total += check.payment_id.currency_id._convert(check.amount, company.currency_id, company, today)
-        return total
-
-    def _get_endorsed_checks(self, base_domain, today):
-        """Checks handed over to a vendor that are still within the term to be presented for collection."""
-        # An endorsed check has no current journal (its last operation is outbound), and so does a check
-        # returned to the customer: the last operation tells them apart.
-        candidates = (
-            self.env["l10n_latam.check"]
-            .sudo()
-            .search(
-                base_domain
-                + [
-                    ("current_journal_id", "=", False),
-                    ("payment_id.state", "not in", ("draft", "canceled")),
-                    ("payment_date", ">=", today - timedelta(days=ENDORSED_CHECK_GRACE_DAYS)),
-                ]
-            )
-        )
-
-        def is_endorsed(check):
-            last_operation = check._get_last_operation()
-            return (
-                last_operation.payment_type == "outbound"
-                and last_operation.partner_type == "supplier"
-                and last_operation.payment_method_code == "out_third_party_checks"
-            )
-
-        return candidates.filtered(is_endorsed)
