@@ -29,7 +29,8 @@ class AccountPaymentInvoiceWizard(models.TransientModel):
     available_journal_ids = fields.Many2many(comodel_name="account.journal", compute="_compute_available_journal_ids")
     invoice_date = fields.Date(string="Refund Date", default=fields.Date.context_today, required=True)
     currency_id = fields.Many2one(
-        related="payment_id.currency_id",
+        # the amount is the payment difference, that is in the currency of the debt
+        related="payment_id.destination_currency_id",
     )
     date = fields.Date(string="Accounting Date")
     product_id = fields.Many2one(
@@ -205,6 +206,7 @@ class AccountPaymentInvoiceWizard(models.TransientModel):
             "invoice_date": self.invoice_date,
             "invoice_origin": _("Payment id %s") % payment_group.id,
             "journal_id": self.journal_id.id,
+            "currency_id": self.currency_id.id,
             "invoice_user_id": payment_group.partner_id.user_id.id,
             "partner_id": payment_group.partner_id.id,
             "move_type": invoice_type,
