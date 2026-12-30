@@ -1,6 +1,7 @@
 from odoo import Command
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
-from odoo.tests import tagged
+from odoo.exceptions import RedirectWarning
+from odoo.tests import new_test_user, tagged
 
 
 @tagged("post_install", "-at_install")
@@ -42,10 +43,10 @@ class TestFinancialSurchargeBranch(AccountTestInvoicingCommon):
         )
         cls.method_line.available_card_ids = cls.card
 
-    def test_branch_surcharge_uses_parent_tax(self):
-        """A branch without its own sales tax invoices the surcharge with the tax of its parent company."""
-        payment = (
-            self.env["account.payment"]
+    def _create_payment(self, user=None):
+        env = self.env(user=user or self.env.user)
+        return (
+            env["account.payment"]
             .with_company(self.branch)
             .create(
                 {
@@ -60,6 +61,10 @@ class TestFinancialSurchargeBranch(AccountTestInvoicingCommon):
                 }
             )
         )
+
+    def test_branch_surcharge_uses_parent_tax(self):
+        """A branch without its own sales tax invoices the surcharge with the tax of its parent company."""
+        payment = self._create_payment()
         # reading net_amount first must not leave the surcharge negative
         payment.invalidate_recordset()
         self.assertAlmostEqual(payment.net_amount, 100_000, places=2)
@@ -74,3 +79,39 @@ class TestFinancialSurchargeBranch(AccountTestInvoicingCommon):
         self.assertEqual(debit_note.journal_id, self.branch_sale_journal)
         self.assertEqual(debit_note.invoice_line_ids.tax_ids, self.tax_sale_a)
         self.assertAlmostEqual(debit_note.amount_total, 10_000, places=2)
+
+    def test_branch_uses_the_surcharge_product_of_the_parent(self):
+        """The branch uses the product of its parent unless it has its own, even for a user without access to the
+        parent company."""
+        own_product = self.surcharge_product.copy({"name": "Own surcharge"})
+        self.parent.product_surcharge_id = self.surcharge_product
+        self.branch.product_surcharge_id = own_product
+        self.assertEqual(self.branch._get_product_surcharge(), own_product)
+        self.branch.product_surcharge_id = False
+
+        user = new_test_user(
+            self.env,
+            login="branch_only",
+            groups="account.group_account_invoice",
+            company_id=self.branch.id,
+            company_ids=[Command.set(self.branch.ids)],
+        )
+        self.card.company_id = False
+        self.env = self.env(context=dict(self.env.context, allowed_company_ids=self.branch.ids))
+        self.env.invalidate_all()
+        payment = self._create_payment(user=user)
+        self.assertAlmostEqual(payment.financing_surcharge, 10_000, places=2)
+        payment.action_post()
+        debit_note = self.env["account.move"].search(
+            [("company_id", "=", self.branch.id), ("invoice_line_ids.product_id", "=", self.surcharge_product.id)]
+        )
+        self.assertAlmostEqual(debit_note.amount_total, 10_000, places=2)
+
+    def test_branch_without_sales_journal(self):
+        """The debit note of a branch is never numbered in a journal of its parent: the user is asked for one."""
+        payment = self._create_payment()
+        self.env["account.journal"].search([("company_id", "=", self.branch.id), ("type", "=", "sale")]).active = False
+        with self.assertRaises(RedirectWarning) as error:
+            payment.action_post()
+        self.assertIn(self.branch.name, error.exception.args[0])
+        self.assertEqual(payment.state, "draft")

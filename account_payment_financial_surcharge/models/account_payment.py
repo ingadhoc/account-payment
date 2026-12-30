@@ -2,8 +2,8 @@
 # For copyright and license notices, see __manifest__.py file in module root
 # directory
 ##############################################################################
-from odoo import api, fields, models
-from odoo.exceptions import UserError
+from odoo import _, api, fields, models
+from odoo.exceptions import RedirectWarning, UserError
 
 
 class AccountPayment(models.Model):
@@ -42,15 +42,13 @@ class AccountPayment(models.Model):
 
     @api.depends("card_id.installment_ids")
     def _compute_installment(self):
-        if len(self.card_id.installment_ids.ids) > 0:
-            self.installment_id = self.card_id.installment_ids.ids[0]
-        else:
-            self.installment_id = False
+        for rec in self:
+            rec.installment_id = rec.card_id.installment_ids[:1]
 
     @api.depends("amount")
     def _compute_net_amount(self):
         for rec in self:
-            product = rec.company_id.product_surcharge_id
+            product = rec.company_id._get_product_surcharge()
             taxes = product.taxes_id._filter_taxes_by_company(rec.company_id)
             net_amount = rec.amount / (rec.installment_id.surcharge_coefficient or 1)
 
@@ -75,7 +73,7 @@ class AccountPayment(models.Model):
     @api.onchange("net_amount")
     def _inverse_net_amount(self):
         for rec in self:
-            product = rec.company_id.product_surcharge_id
+            product = rec.company_id._get_product_surcharge()
             taxes = product.taxes_id._filter_taxes_by_company(rec.company_id)
             amount = rec.net_amount * (rec.installment_id.surcharge_coefficient or 1) - rec.net_amount
             total_excluded = (
@@ -99,10 +97,35 @@ class AccountPayment(models.Model):
         for rec in self:
             rec.financing_surcharge = rec.amount - rec.net_amount
 
+    def _get_surcharge_in_debt_currency(self):
+        self.ensure_one()
+        if self.counterpart_currency_id == self.destination_currency_id:
+            amount = self.financing_surcharge * (self.counterpart_rate or 1.0)
+        else:
+            amount = self.financing_surcharge / (self.accounting_rate or 1.0)
+        return self.destination_currency_id.round(amount)
+
+    def _get_surcharge_journal(self):
+        self.ensure_one()
+        journal = self.env["account.journal"].search(
+            [("type", "=", "sale"), ("company_id", "=", self.company_id.id)], limit=1
+        )
+        if not journal:
+            raise RedirectWarning(
+                _(
+                    'The company "%(company)s" has no active sales journal; it is needed to create the debit note of '
+                    "the financial surcharge. Create or activate one.",
+                    company=self.company_id.name,
+                ),
+                self.env.ref("account.action_account_journal_form").id,
+                _("Go to the journals"),
+            )
+        return journal
+
     def action_post(self):
         """If we have a financial surcharge in the payments we need to auto create a debit note with the surcharge"""
         for rec in self.filtered(lambda p: p.financing_surcharge > 0):
-            product = rec.company_id.product_surcharge_id
+            product = rec.company_id._get_product_surcharge()
             if not product:
                 raise UserError(
                     "To validate payment with financing plan is necessary to have a product surcharge in the "
@@ -117,7 +140,8 @@ class AccountPayment(models.Model):
             surchage_products_total = sum(
                 related_debit_note.mapped("line_ids").filtered(lambda x: x.product_id == product).mapped("price_total")
             )
-            financing_surcharge_to_invoice = rec.financing_surcharge - (
+            financing_surcharge = rec._get_surcharge_in_debt_currency()
+            financing_surcharge_to_invoice = financing_surcharge - (
                 min(surchage_products_total, sum(related_debit_note.mapped("amount_residual")))
             )
 
@@ -144,7 +168,7 @@ class AccountPayment(models.Model):
                     amount_total = (
                         taxes.filtered(lambda x: not x.price_include)
                         .with_context(force_price_include=True)
-                        .compute_all(rec.financing_surcharge, currency=self.currency_id)["total_excluded"]
+                        .compute_all(financing_surcharge, currency=rec.destination_currency_id)["total_excluded"]
                     )
                     # we add the financing surcharge to the first draft invoice
                     draft_invoices[0].write(
@@ -164,9 +188,7 @@ class AccountPayment(models.Model):
                     #         lambda aml: aml.move_id in draft_invoices
                     #     )
                 else:
-                    journal = self.env["account.journal"].search(
-                        [("type", "=", "sale"), ("company_id", "=", rec.company_id.id)], limit=1
-                    )
+                    journal = rec._get_surcharge_journal()
                     surcharge_vals = rec._prepare_financing_surcharge_vals(
                         product, taxes, amount=financing_surcharge_to_invoice
                     )
