@@ -25,6 +25,12 @@ class AccountPayment(models.Model):
         self.ensure_one()
         return bool(self.main_payment_id)
 
+    def _get_breakdown_unavailable_reason(self):
+        self.ensure_one()
+        if self.main_payment_id:
+            return _("This payment is part of a multiple payment: the amount is broken down in the main payment.")
+        return super()._get_breakdown_unavailable_reason()
+
     def _get_amount_to_break_down(self):
         self.ensure_one()
         if not self.is_main_payment:
@@ -53,7 +59,12 @@ class AccountPayment(models.Model):
                         "%(payment)s has a breakdown, but these payments go the other way: %(links)s. "
                         "Remove them or remove the breakdown.",
                         payment=main._get_breakdown_label(),
-                        links=", ".join(opposite.mapped("display_name")),
+                        links=", ".join(
+                            link.name
+                            if link.name and link.name != "/"
+                            else f"{link.journal_id.name} ({link.currency_id.format(link.amount)})"
+                            for link in opposite
+                        ),
                     )
                 )
         return super()._check_breakdown()

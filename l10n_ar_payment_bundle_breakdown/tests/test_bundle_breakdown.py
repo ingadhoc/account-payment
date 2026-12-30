@@ -70,7 +70,7 @@ class TestBundleBreakdown(BreakdownCommon):
         main = self._bundle(debts, [60000])
         linked = main.link_payment_ids
         self.assertFalse(linked.breakdown_available)
-        with self.assertRaisesRegex(UserError, "Multiple payments"):
+        with self.assertRaisesRegex(UserError, "broken down in the main payment"):
             linked.action_start_breakdown()
 
     def test_money_of_each_payment_is_split(self):
