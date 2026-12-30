@@ -235,7 +235,7 @@ class AccountLoanRegister(models.TransientModel):
         debit_note_id = self.env["account.move"]
 
         if self.is_invoiceable and not self.refinancial_loan_move_ids:
-            product = self.company_id.product_surcharge_id
+            product = self.company_id._get_loan_setting("product_surcharge_id")
             taxes = product.taxes_id._filter_taxes_by_company(self.company_id)
             total_excluded = taxes.with_context(force_price_include=True).compute_all(
                 price_unit=amount_total - self.amount,

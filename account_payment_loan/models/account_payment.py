@@ -28,7 +28,7 @@ class AccountPayment(models.Model):
                 continue
 
             loan_surcharge = 0.0
-            daily_interest = rec.company_id.late_payment_interest / 30
+            daily_interest = rec.company_id._get_loan_setting("late_payment_interest") / 30
             loan_account_id = rec.company_id._get_loan_setting("loan_journal_id").default_account_id
 
             lines = rec.to_pay_move_line_ids.filtered(

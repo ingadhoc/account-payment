@@ -36,7 +36,7 @@ class AccountMove(models.Model):
         date = date if date else fields.Date.today()
         loan_surcharge = 0.0
         for rec in self.filtered(lambda x: not x.loan_move_ids):
-            late_payment_interest = rec.company_id.late_payment_interest
+            late_payment_interest = rec.company_id._get_loan_setting("late_payment_interest")
             daily_interest = late_payment_interest / 30
             loan_account_id = rec.company_id._get_loan_setting("loan_journal_id").default_account_id
 
