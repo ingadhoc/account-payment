@@ -1,4 +1,4 @@
-from odoo import Command, _, fields, models
+from odoo import Command, _, api, fields, models
 
 
 class AccountMove(models.Model):
@@ -20,7 +20,19 @@ class AccountMove(models.Model):
     def action_register_loan(self):
         return self.line_ids.action_register_loan()
 
-    def _get_total_debit(self, date=False):
+    @api.model
+    def _prepare_loan_line_vals(self, company, currency, amount, **vals):
+        """Values of a loan journal item. A positive amount is a debit, in the given currency."""
+        amount = currency.round(amount)
+        return {
+            "currency_id": currency.id,
+            "amount_currency": amount,
+            "balance": currency._convert(amount, company.currency_id, company, fields.Date.today()),
+            **vals,
+        }
+
+    def _get_total_debit(self, date=False, currency=None):
+        """Late payment interest at the given date, in company currency unless the currency of the loans is given."""
         date = date if date else fields.Date.today()
         loan_surcharge = 0.0
         for rec in self.filtered(lambda x: not x.loan_move_ids):
@@ -44,7 +56,10 @@ class AccountMove(models.Model):
                     if (date - last_interest_date_calculation).days > 0
                     else 0
                 )
-                loan_surcharge += daily_interest * diff_days * line_id.amount_residual
+                residual = (
+                    line_id.amount_residual_currency if line_id.currency_id == currency else line_id.amount_residual
+                )
+                loan_surcharge += daily_interest * diff_days * residual
 
         return loan_surcharge
 
@@ -52,7 +67,7 @@ class AccountMove(models.Model):
         date = date if date else fields.Date.today()
         interest_move = self.env["account.move"]
         for rec in self:
-            loan_surcharge = rec._get_total_debit(date)
+            loan_surcharge = rec._get_total_debit(date, currency=rec.currency_id)
             # intereses ganado  y perdidos
             loan_account_id = rec.company_id._get_loan_setting("loan_journal_id").default_account_id
             late_payment_interest_account_id = rec.company_id._get_loan_setting("account_late_payment_interest")
@@ -60,24 +75,27 @@ class AccountMove(models.Model):
             interest_move_data = {
                 "partner_id": rec.partner_id.id,
                 "journal_id": rec.company_id._get_loan_setting("loan_journal_id").id,
+                "currency_id": rec.currency_id.id,
                 "ref": _("Interest for %s") % move_names,
                 "loan_move_ids": [Command.set(rec.ids)],
                 "line_ids": [
                     Command.create(
-                        {
-                            "account_id": late_payment_interest_account_id.id,
-                            "credit": loan_surcharge,
-                            "name": _("Late payment interest"),
-                            "currency_id": self.currency_id.id,
-                        }
+                        self._prepare_loan_line_vals(
+                            rec.company_id,
+                            rec.currency_id,
+                            -loan_surcharge,
+                            account_id=late_payment_interest_account_id.id,
+                            name=_("Late payment interest"),
+                        )
                     ),
                     Command.create(
-                        {
-                            "account_id": loan_account_id.id,
-                            "debit": loan_surcharge,
-                            "name": _("Late payment interest"),
-                            "currency_id": self.currency_id.id,
-                        }
+                        self._prepare_loan_line_vals(
+                            rec.company_id,
+                            rec.currency_id,
+                            loan_surcharge,
+                            account_id=loan_account_id.id,
+                            name=_("Late payment interest"),
+                        )
                     ),
                 ],
             }

@@ -20,7 +20,7 @@ class AccountPayment(models.Model):
                 lambda x: x.account_id == loan_account_id and not x.move_id.loan_move_ids
             ).exists()
 
-    @api.depends("date", "to_pay_move_line_ids", "state")
+    @api.depends("date", "to_pay_move_line_ids", "state", "currency_id")
     def _compute_loan_surcharge(self):
         for rec in self:
             if rec.state != "draft":
@@ -42,7 +42,10 @@ class AccountPayment(models.Model):
                 last_calc = line.move_id.last_interest_date_calculation
                 base_date = max(line.date_maturity, last_calc) if last_calc else line.date_maturity
                 diff_days = max((rec.date - base_date).days, 0)
-                loan_surcharge += daily_interest * diff_days * line.amount_residual
+                residual = line.currency_id._convert(
+                    line.amount_residual_currency, rec.currency_id, rec.company_id, rec.date
+                )
+                loan_surcharge += daily_interest * diff_days * residual
 
             rec.loan_surcharge = loan_surcharge
 
@@ -61,27 +64,35 @@ class AccountPayment(models.Model):
                     .mapped("move_id")
                     .filtered(lambda x: not x.loan_move_ids)
                 )
+                # the interest has to be in the currency of the loan to be paid along with it
+                loan_currency = rec.to_pay_move_line_ids.filtered(
+                    lambda x: x.account_id == loan_account_id
+                ).currency_id[:1]
+                loan_surcharge = rec.currency_id._convert(rec.loan_surcharge, loan_currency, rec.company_id, rec.date)
                 interest_move_data = {
+                    "currency_id": loan_currency.id,
                     "partner_id": rec.partner_id.id,
                     "loan_move_ids": [Command.set(loan_base_move_ids.ids)],
                     "journal_id": rec.company_id._get_loan_setting("loan_journal_id").id,
                     "ref": _("Interest for %s") % move_names,
                     "line_ids": [
                         Command.create(
-                            {
-                                "account_id": late_payment_interest_account_id.id,
-                                "credit": rec.loan_surcharge,
-                                "name": _("Late payment interest"),
-                                "currency_id": self.currency_id.id,
-                            }
+                            self.env["account.move"]._prepare_loan_line_vals(
+                                rec.company_id,
+                                loan_currency,
+                                -loan_surcharge,
+                                account_id=late_payment_interest_account_id.id,
+                                name=_("Late payment interest"),
+                            )
                         ),
                         Command.create(
-                            {
-                                "account_id": loan_account_id.id,
-                                "debit": rec.loan_surcharge,
-                                "name": _("Late payment interest"),
-                                "currency_id": self.currency_id.id,
-                            }
+                            self.env["account.move"]._prepare_loan_line_vals(
+                                rec.company_id,
+                                loan_currency,
+                                loan_surcharge,
+                                account_id=loan_account_id.id,
+                                name=_("Late payment interest"),
+                            )
                         ),
                     ],
                 }

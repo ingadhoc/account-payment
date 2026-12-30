@@ -136,6 +136,12 @@ class AccountLoanRegister(models.TransientModel):
                 record.installment_id = False
 
     @api.model
+    def _get_loan_currency(self, lines):
+        if len(lines.currency_id) > 1:
+            raise UserError(_("All the lines must have the same currency. Select one loan at a time."))
+        return lines.currency_id
+
+    @api.model
     def default_get(self, fields):
         res = super().default_get(fields)
         if self.env.context.get("refinancial_loan_move_ids"):
@@ -143,7 +149,10 @@ class AccountLoanRegister(models.TransientModel):
             res["refinancial_loan_move_ids"] = [Command.set(loan_move_ids.ids)]
             amls = loan_move_ids.mapped("line_ids").filtered(lambda x: x.debit and not x.reconciled)
             res["move_line_ids"] = [Command.set(amls.ids)]
-            res["amount"] = loan_move_ids._get_total_debit() + sum(amls.mapped("amount_residual"))
+            currency = self._get_loan_currency(amls)
+            res["amount"] = loan_move_ids._get_total_debit(currency=currency) + sum(
+                amls.mapped("amount_residual_currency")
+            )
 
         elif self.env.context.get("active_ids"):
             amls = (
@@ -152,7 +161,8 @@ class AccountLoanRegister(models.TransientModel):
                 .filtered(lambda x: x.debit and not x.reconciled and x.account_id.account_type == "asset_receivable")
             )
             res["move_line_ids"] = [Command.set(amls.ids)]
-            res["amount"] = sum(amls.mapped("amount_residual"))
+            self._get_loan_currency(amls)
+            res["amount"] = sum(amls.mapped("amount_residual_currency"))
         if not res.get("move_line_ids") or res.get("amount", 0) <= 0:
             raise UserError(_("No valid lines or amount found."))
         return res
@@ -173,78 +183,46 @@ class AccountLoanRegister(models.TransientModel):
             "partner_id": self.partner_id.id,
             "journal_id": self.company_id._get_loan_setting("loan_journal_id").id,
             "company_id": self.company_id.id,
+            "currency_id": self.currency_id.id,
             "ref": ref,
             "loan_description": "%s %s <p>%s</p>" % (self.loan_description, self.loan_terms or "", self.note or ""),
             "line_ids": [],
         }
-        debit_total = credit_total = 0.0
+        receivable_account = self.move_line_ids[0].account_id
+        lines = []
+
+        def add_line(account, amount, name, **vals):
+            lines.append(
+                self.env["account.move"]._prepare_loan_line_vals(
+                    self.company_id, self.currency_id, amount, account_id=account.id, name=name, **vals
+                )
+            )
+
         if self.is_invoiceable:
-            credit_total += self.currency_id.round(amount_total)
-            loan_move_data["line_ids"].append(
-                Command.create(
-                    {
-                        "account_id": self.move_line_ids[0].account_id.id,
-                        "credit": amount_total,
-                        "name": _("credit"),
-                        "currency_id": self.currency_id.id,
-                    }
-                ),
-            )
+            add_line(receivable_account, -amount_total, _("credit"))
         else:
-            credit_total += self.currency_id.round(self.amount)
-            loan_move_data["line_ids"].append(
-                Command.create(
-                    {
-                        "account_id": self.move_line_ids[0].account_id.id,
-                        "credit": self.amount,
-                        "name": _("credit"),
-                        "currency_id": self.currency_id.id,
-                    }
-                )
+            add_line(receivable_account, -self.amount, _("credit"))
+            add_line(
+                self.company_id._get_loan_setting("account_late_payment_interest"),
+                self.amount - amount_total,
+                _("Financial Surcharge"),
             )
-            late_payment_interest_account_id = self.company_id._get_loan_setting("account_late_payment_interest")
-            credit_total += self.currency_id.round(amount_total - self.amount)
-            loan_move_data["line_ids"].append(
-                Command.create(
-                    {
-                        "account_id": late_payment_interest_account_id.id,
-                        "credit": amount_total - self.amount,
-                        "name": _("Financial Surcharge"),
-                        "currency_id": self.currency_id.id,
-                    }
-                )
-            )
-
         for installment in self._get_loan_installemnts():
-            debit_total += self.currency_id.round(installment["amount"])
-            loan_move_data["line_ids"].append(
-                Command.create(
-                    {
-                        "account_id": loan_account.id,
-                        "debit": installment["amount"],
-                        "name": _(
-                            "%(origin)s | Installment %(number)s", origin=move_names, number=installment["divisor"]
-                        )
-                        if move_names
-                        else _("Installment %s", installment["divisor"]),
-                        "date_maturity": installment["date_maturity"],
-                        "currency_id": self.currency_id.id,
-                    }
-                )
+            add_line(
+                loan_account,
+                installment["amount"],
+                _("%(origin)s | Installment %(number)s", origin=move_names, number=installment["divisor"])
+                if move_names
+                else _("Installment %s", installment["divisor"]),
+                date_maturity=installment["date_maturity"],
             )
-        compare_amounts = self.currency_id.compare_amounts(debit_total, credit_total)
-        if compare_amounts:
-            loan_move_data["line_ids"].append(
-                Command.create(
-                    {
-                        "account_id": loan_account.id,
-                        "balance": credit_total - debit_total,
-                        "name": _("Rounding"),
-                        "currency_id": self.currency_id.id,
-                    }
-                )
-            )
-
+        last_installment = lines[-1]
+        difference = self.currency_id.round(sum(line["amount_currency"] for line in lines))
+        if difference:
+            add_line(loan_account, -difference, _("Rounding"))
+        # converting line by line can leave the entry unbalanced by some cents in company currency
+        last_installment["balance"] -= self.company_id.currency_id.round(sum(line["balance"] for line in lines))
+        loan_move_data["line_ids"] = [Command.create(line) for line in lines]
         return loan_move_data
 
     def action_register_loan(self):
