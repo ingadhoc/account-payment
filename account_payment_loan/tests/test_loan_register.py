@@ -110,6 +110,29 @@ class TestLoanRegister(AccountTestInvoicingCommon):
         self.assertEqual((action["res_model"], action["res_id"]), ("account.card", self.card.id))
         self.assertEqual(self.env["account.move"].search_count([]), moves_before)
 
+    def test_only_loan_cards_are_suggested(self):
+        self.card.active = False
+        self.env["account.card"].create({"name": "Credit card", "company_id": self.company.id})
+        loan_card = self.card.copy({"active": True})
+        wizard = self.env["account.loan.register"].with_context(
+            active_ids=self.invoice.line_ids.filtered(
+                lambda line: line.account_id.account_type == "asset_receivable"
+            ).ids
+        )
+        self.assertEqual(wizard.new({}).card_id, loan_card)
+
+    def test_card_without_due_day_blocks_the_loan_and_points_to_the_card(self):
+        self.card.loan_due_method = "next_day_number"
+        with self.assertRaises(RedirectWarning) as error:
+            self._new_wizard({"installment_id": self.card.installment_ids.id}).action_register_loan()
+        message, action = error.exception.args[:2]
+        self.assertIn(self.card.name, message)
+        self.assertEqual((action["res_model"], action["res_id"]), ("account.card", self.card.id))
+
+        self.card.due_day = 31
+        installments = self._new_wizard({"installment_id": self.card.installment_ids.id})._get_loan_installemnts()
+        self.assertEqual(len(installments), 3)
+
     def _foreign_currency_loan(self, **vals):
         """Loan of an invoice of 100.0 issued at 2 units per company currency unit, registered at 4."""
         today = fields.Date.today()

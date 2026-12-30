@@ -74,8 +74,28 @@ class AccountLoanRegister(models.TransientModel):
                 _("Go to the card"),
             )
 
+    def _check_due_day(self):
+        card = self.card_id
+        if card.loan_due_method == "next_day_number" and card.due_day < 1:
+            raise RedirectWarning(
+                _(
+                    'The card "%(card)s" has no Due Day; it is needed because its installments are due every month '
+                    "on the same day number. Set it on the card.",
+                    card=card.name,
+                ),
+                {
+                    "type": "ir.actions.act_window",
+                    "res_model": "account.card",
+                    "res_id": card.id,
+                    "view_mode": "form",
+                    "views": [(False, "form")],
+                },
+                _("Go to the card"),
+            )
+
     def _get_loan_installemnts(self):
         self._check_installment_divisor()
+        self._check_due_day()
         installments = []
         amount_total = self.amount * self.installment_id.surcharge_coefficient
         for divisor in range(1, self.installment_id.divisor + 1):
@@ -122,10 +142,12 @@ class AccountLoanRegister(models.TransientModel):
         for record in self:
             record.company_id = record.move_line_ids[0].company_id
 
-    @api.depends("card_id")
+    @api.depends("company_id")
     def _compute_card_id(self):
         for record in self:
-            record.card_id = self.env["account.card"].search([], limit=1)
+            record.card_id = self.env["account.card"].search(
+                [("is_loan", "=", True), ("company_id", "in", [False, *record.company_id.parent_ids.ids])], limit=1
+            )
 
     @api.depends("card_id.installment_ids")
     def _compute_installment_id(self):
