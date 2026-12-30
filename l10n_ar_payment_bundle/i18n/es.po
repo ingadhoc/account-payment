@@ -22,12 +22,12 @@ msgstr ""
 #. module: l10n_ar_payment_bundle
 #: model_terms:ir.ui.view,arch_db:l10n_ar_payment_bundle.report_payment_receipt_document
 msgid "<strong><span>Total Imputed</span></strong>"
-msgstr ""
+msgstr "<strong><span>Total Imputado</span></strong>"
 
 #. module: l10n_ar_payment_bundle
 #: model_terms:ir.ui.view,arch_db:l10n_ar_payment_bundle.report_payment_receipt_document
 msgid "<strong><span>Total Paid</span></strong>"
-msgstr ""
+msgstr "<strong><span>Total Pagado</span></strong>"
 
 #. module: l10n_ar_payment_bundle
 #: model:ir.model,name:l10n_ar_payment_bundle.model_account_chart_template
