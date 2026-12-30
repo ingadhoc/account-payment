@@ -95,6 +95,7 @@ class TestReceiptbookBackgroundSend(TransactionCase):
             {
                 "name": "Receiptbook Portal",
                 "login": "receiptbook.portal",
+                "email": "receiptbook.portal@example.com",
                 "groups_id": [(6, 0, [self.env.ref("base.group_portal").id])],
             }
         )
