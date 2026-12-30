@@ -23,5 +23,4 @@ class AccountPaymentRegister(models.TransientModel):
     def _compute_available_journal_ids(self):
         super()._compute_available_journal_ids()
         for rec in self.filtered(lambda x: x.company_id and not x.use_payment_pro):
-            bundle_journal_id = rec.company_id._get_bundle_journal(rec.payment_type)
-            rec.available_journal_ids = rec.available_journal_ids.filtered(lambda x: x._origin.id != bundle_journal_id)
+            rec.available_journal_ids = rec.available_journal_ids.filtered(lambda j: not j._is_bundle_journal())
