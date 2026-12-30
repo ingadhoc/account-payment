@@ -1,0 +1,63 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* l10n_ar_payment_bundle_breakdown
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0+e\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-30 18:00+0000\n"
+"PO-Revision-Date: 2026-12-30 18:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n != 0 && n % 1000000 == 0) ? 1 : 2);\n"
+"Language: es\n"
+
+#. module: l10n_ar_payment_bundle_breakdown
+#: model:ir.module.module,description:base.module_l10n_ar_payment_bundle_breakdown
+msgid ""
+"# Argentinean Payment Bundle Breakdown\n"
+"\n"
+"## Description\n"
+"\n"
+"Technical bridge module between **Argentinean Payment bundle** and **Account Payment Pro Breakdown**. On a payment bundle, the amount is broken down once, on the main payment, and the money of each linked payment follows that breakdown.\n"
+"\n"
+"It is installed automatically when both modules are installed.\n"
+"\n"
+"## Main Features\n"
+"\n"
+"- **Where it is typed**: the amounts are typed in the debts of the main payment, as in a single payment. The linked payments have no breakdown of their own.\n"
+"- **What adds up**: the breakdown adds up to the total of the bundle: the linked payments, the withholdings and the write-off.\n"
+"- **Split of each payment**: when posted, the entry of the main payment (withholdings and write-off) and the entry of each linked payment are split between the debts, in proportion to what each debt still has to receive. Each debt receives the amount typed.\n"
+"- **Checks before the number**: the checks run before the main payment gets its number. A linked payment changed after breaking down shows a difference and the bundle can't be posted.\n"
+"\n"
+"## Usage\n"
+"\n"
+"1. Register a payment from the debts and select the **Multiple payments** journal.\n"
+"2. Add the linked payments.\n"
+"3. In the debts of the main payment, use **Break Down Amount** and type how much goes to each debt.\n"
+"4. Post the main payment.\n"
+"\n"
+"## Limitations\n"
+"\n"
+"- A bundle with a linked payment that goes the other way (for example, a rounding adjustment or a returned check paid on the spot) can't be broken down.\n"
+msgstr ""
+
+#. module: l10n_ar_payment_bundle_breakdown
+#. odoo-python
+#: code:addons/l10n_ar_payment_bundle_breakdown/models/account_payment.py:0
+msgid "%(payment)s has a breakdown, but these payments go the other way: %(links)s. Remove them or remove the breakdown."
+msgstr "%(payment)s tiene un reparto, pero estos pagos van en sentido contrario: %(links)s. Quítelos o quite el reparto."
+
+#. module: l10n_ar_payment_bundle_breakdown
+#: model:ir.module.module,shortdesc:base.module_l10n_ar_payment_bundle_breakdown
+msgid "Argentinean Payment Bundle Breakdown"
+msgstr "Reparto del importe en Pago Múltiple argentino"
+
+#. module: l10n_ar_payment_bundle_breakdown
+#: model:ir.module.module,summary:base.module_l10n_ar_payment_bundle_breakdown
+msgid "Technical bridge module for l10n_ar_payment_bundle and account_payment_pro_breakdown"
+msgstr "Módulo puente técnico para l10n_ar_payment_bundle y account_payment_pro_breakdown"
