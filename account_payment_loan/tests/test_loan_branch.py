@@ -137,7 +137,7 @@ class TestLoanBranch(AccountTestInvoicingCommon):
 
     def test_branch_loan_by_user_without_access_to_the_parent(self):
         receivable = self._branch_invoice_receivable(1000)
-        self.card.company_id = False
+        self.card.company_id = self.parent
         user = new_test_user(
             self.env,
             login="branch_only",
