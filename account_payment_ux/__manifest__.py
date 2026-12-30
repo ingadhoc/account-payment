@@ -18,5 +18,10 @@
         "account_payment",
     ],
     "data": [],
+    "assets": {
+        "web.assets_frontend": [
+            "account_payment_ux/static/src/interactions/payment_form.js",
+        ],
+    },
     "demo": [],
 }
