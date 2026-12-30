@@ -41,9 +41,45 @@ msgid "Journal Entry"
 msgstr "Asiento Contable"
 
 #. module: account_payment_ux
+#. odoo-javascript
+#: code:addons/account_payment_ux/static/src/interactions/payment_form.js:0
+msgid "Pay anyway"
+msgstr "Pagar igual"
+
+#. module: account_payment_ux
 #: model:ir.model,name:account_payment_ux.model_payment_transaction
 msgid "Payment Transaction"
 msgstr "Transacción de pago"
+
+#. module: account_payment_ux
+#. odoo-javascript
+#: code:addons/account_payment_ux/static/src/interactions/payment_form.js:0
+msgid "Similar payment found"
+msgstr "Ya hay un pago similar"
+
+#. module: account_payment_ux
+#. odoo-python
+#: code:addons/account_payment_ux/controllers/payment.py:0
+msgid "The access token is invalid."
+msgstr "El token de acceso no es válido."
+
+#. module: account_payment_ux
+#. odoo-python
+#: code:addons/account_payment_ux/controllers/payment.py:0
+msgid ""
+"There is already a payment of %(amount)s from %(date)s in process, and it "
+"can take a few days to be confirmed. Do you want to pay again?"
+msgstr ""
+"Ya hay un pago de %(amount)s del %(date)s en proceso, y puede tardar unos "
+"días en confirmarse. ¿Desea continuar igual?"
+
+#. module: account_payment_ux
+#. odoo-python
+#: code:addons/account_payment_ux/controllers/payment.py:0
+msgid ""
+"You already made a payment of %(amount)s on %(date)s. Do you want to pay "
+"again?"
+msgstr "Ya hizo un pago de %(amount)s el %(date)s. ¿Desea continuar igual?"
 
 #~ msgid "Payments"
 #~ msgstr "Pagos"
