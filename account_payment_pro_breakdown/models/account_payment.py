@@ -207,11 +207,15 @@ class AccountPayment(models.Model):
             return self.breakdown_ids.filtered(
                 lambda line: currency.compare_amounts(line.amount, line.amount_residual) > 0
             )
-        # A cent is just rounding.
+        # The total to break down is rounded to a cent of its currency, so up to that cent, converted, is rounding.
+        tolerance = max(
+            company_currency.round(currency.rounding * self.payment_total / self._get_amount_to_break_down()),
+            company_currency.rounding,
+        )
         return self.breakdown_ids.filtered(
             lambda line: company_currency.compare_amounts(
                 self._get_breakdown_company_amount(line),
-                abs(line.move_line_id.amount_residual) + company_currency.rounding,
+                abs(line.move_line_id.amount_residual) + tolerance,
             )
             > 0
         )

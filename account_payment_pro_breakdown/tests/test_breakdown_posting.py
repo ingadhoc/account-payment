@@ -320,6 +320,16 @@ class TestBreakdownCompanyCurrency(BreakdownCommon):
         payment.action_post()
         self.assertResiduals(debts, [20000, 980000])
 
+    def test_amount_that_does_not_convert_exactly(self):
+        """1000000 at 1200 are USD 833.33, so each dollar of the breakdown is worth a bit more than 1200."""
+        debts = self._debt(333.33, currency=self.foreign_currency) + self._debt(1000, currency=self.foreign_currency)
+        payment = self._pay(1000000, debts)
+        self._break_down(payment, [333.33, 500])
+        payment.action_post()
+        # The first debt is settled and what the rounding leaves over goes to the other one.
+        self.assertResiduals(debts, [0, 599996])
+        self.assertTrue(all(self._counterparts(payment).mapped("reconciled")))
+
     def test_the_column_is_in_the_debt_currency_of_the_payment(self):
         debts = self._foreign_debts()
         payment = self._payment(1200000, debts, counterpart_currency_id=self.currency.id)
