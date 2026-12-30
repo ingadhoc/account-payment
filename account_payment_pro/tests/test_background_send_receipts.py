@@ -117,6 +117,7 @@ class TestBackgroundSendReceipts(AccountTestInvoicingCommon):
             {
                 "name": "Background Send Sender",
                 "login": "background.send.sender",
+                "email": "background.send.sender@example.com",
                 "groups_id": [(6, 0, [self.env.ref("account.group_account_invoice").id])],
             }
         )
