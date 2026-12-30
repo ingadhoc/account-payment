@@ -4,7 +4,7 @@
     "website": "https://www.adhoc.inc",
     "category": "Payment",
     "version": "19.0.1.3.0",
-    "depends": ["account_payment"],
+    "depends": ["account_payment_ux"],
     "license": "LGPL-3",
     "images": [],
     "installable": True,
