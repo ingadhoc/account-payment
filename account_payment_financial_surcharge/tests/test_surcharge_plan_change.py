@@ -91,3 +91,75 @@ class TestSurchargePlanChange(AccountTestInvoicingCommon):
             form.installment_id = plan_ten
             self.assertAlmostEqual(form.net_amount, 41000, places=2)
             self.assertAlmostEqual(form.amount, 45100, places=2)
+
+    def test_payments_created_together_use_their_own_plan(self):
+        self.plan_b.surcharge_coefficient = 1.50
+        payments = self.env["account.payment"].create(
+            [
+                {
+                    "payment_type": "inbound",
+                    "partner_type": "customer",
+                    "partner_id": self.partner_a.id,
+                    "journal_id": line.journal_id.id,
+                    "payment_method_line_id": line.id,
+                    "card_id": card.id,
+                    "amount": amount,
+                }
+                for line, card, amount in ((self.line_a, self.card_a, 105), (self.line_b, self.card_b, 150))
+            ]
+        )
+        self.assertEqual(payments[0].installment_id, self.plan_a)
+        self.assertEqual(payments[1].installment_id, self.plan_b)
+        self.assertAlmostEqual(payments[0].net_amount, 100, places=2)
+        self.assertAlmostEqual(payments[1].net_amount, 100, places=2)
+
+    def test_debit_note_in_the_currency_of_the_debt(self):
+        """The debit note is in the currency of the invoice, whatever the currency of the payment is."""
+        self.plan_a.surcharge_coefficient = 1.10
+        self.company.use_payment_pro = True
+        company_currency = self.company.currency_id
+        # 1 company currency unit = 2 units of the foreign currency
+        foreign_currency = self.setup_other_currency("EUR", rates=[("2016-01-01", 2.0)])
+        foreign_journal = self.env["account.journal"].create(
+            {
+                "name": "Foreign Card",
+                "type": "bank",
+                "code": "CARDF",
+                "company_id": self.company.id,
+                "currency_id": foreign_currency.id,
+            }
+        )
+        foreign_line = foreign_journal.inbound_payment_method_line_ids.filtered(lambda line: line.code == "manual")
+        foreign_line.available_card_ids = self.card_a
+        for invoice_currency, line, amount, surcharge in (
+            (foreign_currency, foreign_line, 110, 10),
+            (foreign_currency, self.line_a, 55, 10),
+            (company_currency, foreign_line, 220, 10),
+            (company_currency, self.line_a, 110, 10),
+        ):
+            with self.subTest(invoice=invoice_currency.name, payment=line.journal_id.name):
+                invoice = self.init_invoice(
+                    "out_invoice", partner=self.partner_a, amounts=[100], currency=invoice_currency, post=True
+                )
+                debt = invoice.line_ids.filtered(lambda aml: aml.account_id.account_type == "asset_receivable")
+                payment = self.env["account.payment"].create(
+                    {
+                        "payment_type": "inbound",
+                        "partner_type": "customer",
+                        "partner_id": self.partner_a.id,
+                        "journal_id": line.journal_id.id,
+                        "currency_id": (line.journal_id.currency_id or company_currency).id,
+                        "payment_method_line_id": line.id,
+                        "card_id": self.card_a.id,
+                        "installment_id": self.plan_a.id,
+                        "amount": amount,
+                        "to_pay_move_line_ids": [Command.set(debt.ids)],
+                    }
+                )
+                payment.action_post()
+
+                debit_note = payment.to_pay_move_line_ids.move_id - invoice
+                self.assertEqual(debit_note.currency_id, invoice_currency)
+                self.assertAlmostEqual(debit_note.amount_total, surcharge, places=2)
+                self.assertAlmostEqual(invoice.amount_residual, 0, places=2)
+                self.assertAlmostEqual(debit_note.amount_residual, 0, places=2)
