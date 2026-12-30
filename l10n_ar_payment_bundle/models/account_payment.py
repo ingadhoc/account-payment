@@ -186,6 +186,10 @@ class AccountPayment(models.Model):
 
         return res
 
+    def _send_receiptbook_mail(self):
+        # Linked payments are listed on the main payment receipt, which is the only one sent.
+        return super(AccountPayment, self.filtered(lambda x: not x.main_payment_id))._send_receiptbook_mail()
+
     def _reconcile_after_post(self):
         """Conciliamos las contrapartidas del bundle entre sí, además de contra la deuda.
 
