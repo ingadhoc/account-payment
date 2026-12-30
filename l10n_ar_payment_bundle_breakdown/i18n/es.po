@@ -58,6 +58,12 @@ msgid "Argentinean Payment Bundle Breakdown"
 msgstr "Reparto del importe en Pago Múltiple argentino"
 
 #. module: l10n_ar_payment_bundle_breakdown
+#. odoo-python
+#: code:addons/l10n_ar_payment_bundle_breakdown/models/account_payment.py:0
+msgid "This payment is part of a multiple payment: the amount is broken down in the main payment."
+msgstr "Este pago es parte de un pago múltiple: el importe se reparte en el pago principal."
+
+#. module: l10n_ar_payment_bundle_breakdown
 #: model:ir.module.module,summary:base.module_l10n_ar_payment_bundle_breakdown
 msgid "Technical bridge module for l10n_ar_payment_bundle and account_payment_pro_breakdown"
 msgstr "Módulo puente técnico para l10n_ar_payment_bundle y account_payment_pro_breakdown"
