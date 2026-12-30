@@ -214,36 +214,6 @@ class TestBreakdownBlocks(BreakdownCommon):
         refund = self._payment(100000, self.debts, payment_type="outbound", partner_type="customer")
         self.assertFalse(refund.breakdown_available)
 
-    def _bundle_method_line(self):
-        if "is_main_payment" not in self.env["account.payment"]._fields:
-            self.skipTest("l10n_ar_payment_bundle is not installed")
-        journal = self.env["account.journal"].browse(self.company._get_bundle_journal("inbound"))
-        if not journal:
-            self.skipTest("the company has no journal for multiple payments")
-        return journal.inbound_payment_method_line_ids.filtered(lambda line: line.code == "payment_bundle")
-
-    def test_multiple_payments_cant_be_broken_down(self):
-        method_line = self._bundle_method_line()
-        main = self._payment(0, self.debts, journal_id=method_line.journal_id.id, payment_method_line_id=method_line.id)
-        self.assertTrue(main.is_main_payment)
-        self.assertFalse(main.breakdown_available)
-        with self.assertRaisesRegex(UserError, "Multiple payments"):
-            main.action_start_breakdown()
-        linked = self._payment(100000, self.debts, main_payment_id=main.id)
-        self.assertFalse(linked.breakdown_available)
-
-    def test_payment_turned_into_a_multiple_one(self):
-        method_line = self._bundle_method_line()
-        self.payment.write({"journal_id": method_line.journal_id.id, "payment_method_line_id": method_line.id})
-        self._payment(100000, self.debts, main_payment_id=self.payment.id)
-        with self.assertRaisesRegex(UserError, "multiple payments"):
-            self.payment.action_post()
-        self.assertFalse(self.payment.name)
-        self.payment.action_remove_breakdown()
-        self.payment.action_post()
-        # Without the breakdown one debt is settled and the other takes the rest, as always.
-        self.assertEqual(sorted(self.debts.mapped("amount_residual")), [0, 60000])
-
 
 @tagged("post_install", "-at_install")
 class TestBreakdownCompanyCurrency(BreakdownCommon):

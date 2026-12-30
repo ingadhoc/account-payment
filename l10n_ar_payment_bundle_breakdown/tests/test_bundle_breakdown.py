@@ -65,6 +65,14 @@ class TestBundleBreakdown(BreakdownCommon):
             lambda line: line.account_id.account_type in ("asset_receivable", "liability_payable")
         )
 
+    def test_linked_payments_cant_be_broken_down(self):
+        debts = self._debt(80000) + self._debt(80000)
+        main = self._bundle(debts, [60000])
+        linked = main.link_payment_ids
+        self.assertFalse(linked.breakdown_available)
+        with self.assertRaisesRegex(UserError, "Multiple payments"):
+            linked.action_start_breakdown()
+
     def test_money_of_each_payment_is_split(self):
         debts = self._debt(80000) + self._debt(80000)
         main = self._bundle(debts, [60000, 40000])
