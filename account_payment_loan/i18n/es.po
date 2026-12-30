@@ -1002,3 +1002,21 @@ msgid ""
 msgstr ""
 "El plan de cuotas \"%(plan)s\" tiene el Divisor en 0; para un crédito tiene "
 "que ser 1 o más. Corregilo en la tarjeta."
+
+#. module: account_payment_loan
+#. odoo-python
+#: code:addons/account_payment_loan/wizards/account_loan_register.py:0
+msgid "All the lines must have the same currency. Select one loan at a time."
+msgstr ""
+"Todas las líneas tienen que tener la misma moneda. Seleccione un préstamo a "
+"la vez."
+
+#. module: account_payment_loan
+#. odoo-python
+#: code:addons/account_payment_loan/wizards/account_loan_register.py:0
+msgid ""
+"The card \"%(card)s\" has no Due Day; it is needed because its installments "
+"are due every month on the same day number. Set it on the card."
+msgstr ""
+"La tarjeta \"%(card)s\" no tiene Día de vencimiento; hace falta porque sus "
+"cuotas vencen todos los meses el mismo día. Cárguelo en la tarjeta."
