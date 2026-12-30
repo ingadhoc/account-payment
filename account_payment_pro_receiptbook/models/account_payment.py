@@ -58,8 +58,32 @@ class AccountPayment(models.Model):
         return res
 
     def _send_receiptbook_mail(self):
-        for rec in self.filtered("receiptbook_id.mail_template_id"):
-            rec.message_post_with_source(rec.receiptbook_id.mail_template_id, subtype_xmlid="mail.mt_comment")
+        # Rendering the receipt is slow: the cron sends it so the user request is not blocked.
+        payments = self.filtered("receiptbook_id.mail_template_id")
+        cron = self.env.ref("account_payment_pro.ir_cron_background_send_payment_receipts", raise_if_not_found=False)
+        if not cron or not cron.sudo().active:
+            # Without the cron, posting must not fail: send right away as before.
+            for rec in payments:
+                rec.message_post_with_source(rec.receiptbook_id.mail_template_id, subtype_xmlid="mail.mt_comment")
+            return
+        for template, recs in payments.grouped(lambda x: x.receiptbook_id.mail_template_id).items():
+            recs._queue_background_send({"author_user_id": self.env.user.id, "receiptbook_template_id": template.id})
+
+    def _background_send_receipt(self):
+        template_id = (self.background_send_data or {}).get("receiptbook_template_id")
+        if not template_id:
+            return super()._background_send_receipt()
+        # Same post as sending right away: the message keeps its recipients, so a failed delivery is flagged on it.
+        author = self.env["res.users"].browse(self.background_send_data.get("author_user_id")).exists()
+        payment = self.with_user(author) if author else self
+        if not (author and author._is_internal()):
+            # Online payments are posted by the public or portal user, who cannot render the receipt.
+            payment = payment.sudo()
+        # Crons leave notification mails for the hourly mail queue: send the receipt right away instead.
+        payment = payment.with_context(mail_notify_force_send=True)
+        payment.message_post_with_source(
+            payment.env["mail.template"].browse(template_id), subtype_xmlid="mail.mt_comment"
+        )
 
     @api.depends("company_id", "partner_type", "is_internal_transfer")
     def _compute_receiptbook(self):
