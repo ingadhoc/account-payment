@@ -223,7 +223,26 @@
                 <button name="remove_all" string="Remove All" invisible="state != 'draft'" type="object"/>
                 <button name="%(action_account_payment_invoice_wizard)d" string="+ Debit Note" invisible="state != 'draft'" type="action" context="{'internal_type': 'debit_note'}"/>
                 <button name="%(action_account_payment_invoice_wizard)d" string="+ Credit Note" invisible="state != 'draft'" context="{'refund': True}" type="action"/>
-                <field name="to_pay_move_line_ids" readonly="state != 'draft'" context="{'list_view_ref': 'account_payment_pro.view_move_line_tree'}" domain="['|',('partner_id.commercial_partner_id', '=', commercial_partner_id),('partner_id', '=', False if not partner_id else commercial_partner_id),('account_id.reconcile', '=', True),('reconciled', '=', False), ('full_reconcile_id', '=', False), ('company_id', '=', company_id), ('move_id.state', '=', 'posted'), ('account_id.account_type', '=', 'asset_receivable' if partner_type == 'customer' else 'liability_payable')]" help="Payment will be automatically matched with the oldest lines of this list (by maturity date). You can remove any line you dont want to be matched."/>
+                <field name="to_pay_move_line_ids" readonly="state != 'draft'" context="{'list_view_ref': 'account_payment_pro.view_move_line_tree'}" domain="['|',('partner_id.commercial_partner_id', '=', commercial_partner_id),('partner_id', '=', False if not partner_id else commercial_partner_id),('account_id.reconcile', '=', True),('reconciled', '=', False), ('full_reconcile_id', '=', False), ('company_id', '=', company_id), ('move_id.state', '=', 'posted'), ('account_id.account_type', '=', 'asset_receivable' if partner_type == 'customer' else 'liability_payable')]" help="Payment will be automatically matched with the oldest lines of this list (by maturity date). You can remove any line you dont want to be matched.">
+                    <!-- Inline so other modules add their columns here; the add line dialog uses the list of the context -->
+                    <list string="Journal Items" edit="0" create="0" editable="bottom">
+                        <field name="date" readonly="True"/>
+                        <field name="date_maturity" optional="hide" readonly="True"/>
+                        <field name="move_name" string="Journal Entry" widget="open_move_widget" readonly="True"/>
+                        <field name="journal_id" options='{"no_open":True}' readonly="True" optional="hide"/>
+                        <field name="name" readonly="True" optional="hide"/>
+                        <field name="ref" optional="show" readonly="True"/>
+                        <field name="statement_id" column_invisible="True" readonly="True"/>
+                        <field name="account_id" options='{"no_open":True}' domain="[('company_ids', '=', company_id)]" readonly="True" optional="hide"/>
+                        <field name="amount_residual_currency" readonly="True" string="Residual"/>
+                        <field name="amount_residual" optional="hide" readonly="True" string="Residual CC" help="Residual amount in company currency"/>
+                        <field name="amount_currency" readonly="True" string="Amount" help="Total debt"/>
+                        <field name="balance" optional="hide" string="Amount CC" help="Total debt amount in company currency" readonly="True"/>
+                        <field name="currency_id" column_invisible="True" readonly="True"/>
+                        <field name="company_currency_id" column_invisible="True" readonly="True"/>
+                        <field name="company_id" column_invisible="True" readonly="True"/>
+                    </list>
+                </field>
             </page>
             <page string="Paid" name="paid" invisible="state == 'draft' or is_internal_transfer or not use_payment_pro">
                 <group>
