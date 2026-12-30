@@ -327,10 +327,16 @@ class AccountLoanRegister(models.TransientModel):
         loan_move_data = self._prepare_loan_move_data()
         loan_move = self.env["account.move"].create(loan_move_data)
         loan_move.action_post()
-        counterpart_line = loan_move.line_ids.filtered(
-            lambda x: x.account_id == self.move_line_ids[0].account_id and x.credit > 0
+        loan_account = self.move_line_ids[0].account_id
+        counterpart_line = loan_move.line_ids.filtered(lambda x: x.account_id == loan_account and x.credit > 0)
+        # the refinanced amount includes the late payment interest that was not registered yet
+        overdue_loans = self.refinancial_loan_move_ids.filtered(
+            lambda x: not x.currency_id.is_zero(x._get_total_debit(currency=x.currency_id))
         )
-        (counterpart_line + self.move_line_ids).reconcile()
+        interest_lines = overdue_loans.create_financial_surchage_move().line_ids.filtered(
+            lambda x: x.account_id == loan_account
+        )
+        (counterpart_line + self.move_line_ids + interest_lines).reconcile()
         body = _(
             """This %(loan_move)s is refinancial
         %(loan_description)s

@@ -74,6 +74,7 @@ class AccountPayment(models.Model):
                     "partner_id": rec.partner_id.id,
                     "loan_move_ids": [Command.set(loan_base_move_ids.ids)],
                     "journal_id": rec.company_id._get_loan_setting("loan_journal_id").id,
+                    "company_id": rec.company_id.id,
                     "ref": _("Interest for %s") % move_names,
                     "line_ids": [
                         Command.create(

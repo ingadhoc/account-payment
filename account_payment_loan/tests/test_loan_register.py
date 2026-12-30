@@ -133,6 +133,34 @@ class TestLoanRegister(AccountTestInvoicingCommon):
         installments = self._new_wizard({"installment_id": self.card.installment_ids.id})._get_loan_installemnts()
         self.assertEqual(len(installments), 3)
 
+    def test_refinance_registers_the_pending_interest(self):
+        """The refinanced interest is registered as a debt, so the customer does not get a credit for it."""
+        self.company.late_payment_interest = 0.1
+        amount = self.invoice.amount_total * 1.2
+        self._new_wizard({"installment_id": self.card.installment_ids.id}).action_register_loan()
+        loan_journal = self.company._get_loan_setting("loan_journal_id")
+        loan = self.env["account.move"].search([("journal_id", "=", loan_journal.id)], order="id desc", limit=1)
+        # first installment 15 days late: 5%
+        self._loan_installments(loan)[0].date_maturity = fields.Date.today() - relativedelta(days=15)
+        interest = self.company.currency_id.round(amount / 3 * 0.05)
+
+        refinance = (
+            self.env["account.loan.register"]
+            .with_context(refinancial_loan_move_ids=loan.ids)
+            .create({"card_id": self.card.id, "installment_id": self.card.installment_ids.id})
+        )
+        self.assertAlmostEqual(refinance.amount, amount + interest, places=2)
+        refinance.action_refinancial_loan()
+
+        interest_move = self.env["account.move"].search([("loan_move_ids", "in", loan.ids)])
+        self.assertAlmostEqual(interest_move.amount_total, interest, places=2)
+        new_loan = self.env["account.move"].search([("journal_id", "=", loan_journal.id)], order="id desc", limit=2)
+        new_loan -= interest_move
+        credit = new_loan.line_ids.filtered(lambda line: line.name == "credit")
+        self.assertTrue(credit.reconciled)
+        self.assertTrue(all(loan.line_ids.filtered("date_maturity").mapped("reconciled")))
+        self.assertAlmostEqual(loan._get_total_debit(), 0.0, places=2)
+
     def _foreign_currency_loan(self, **vals):
         """Loan of an invoice of 100.0 issued at 2 units per company currency unit, registered at 4."""
         today = fields.Date.today()

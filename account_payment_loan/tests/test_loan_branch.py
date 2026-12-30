@@ -130,3 +130,7 @@ class TestLoanBranch(AccountTestInvoicingCommon):
 
         self.branch.late_payment_interest = 0.20
         self.assertAlmostEqual(loan._get_total_debit(date=date), 40.0, places=2)
+
+        # the entries of the loan stay in the branch even if the parent company is the active one
+        interest = loan.with_company(self.parent).create_financial_surchage_move(date)
+        self.assertEqual(interest.company_id, self.branch)

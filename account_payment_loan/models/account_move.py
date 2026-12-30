@@ -75,6 +75,7 @@ class AccountMove(models.Model):
             interest_move_data = {
                 "partner_id": rec.partner_id.id,
                 "journal_id": rec.company_id._get_loan_setting("loan_journal_id").id,
+                "company_id": rec.company_id.id,
                 "currency_id": rec.currency_id.id,
                 "ref": _("Interest for %s") % move_names,
                 "loan_move_ids": [Command.set(rec.ids)],
