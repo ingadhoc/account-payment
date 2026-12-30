@@ -5,6 +5,11 @@ from odoo.exceptions import ValidationError
 class AccountJournal(models.Model):
     _inherit = "account.journal"
 
+    def _is_bundle_journal(self):
+        self.ensure_one()
+        lines = self.inbound_payment_method_line_ids + self.outbound_payment_method_line_ids
+        return "payment_bundle" in lines.mapped("code")
+
     @api.constrains("currency_id")
     def _currency_in_bundle_journal(self):
         if self.filtered(
@@ -32,11 +37,12 @@ class AccountJournal(models.Model):
                 journal.default_account_id.code = (
                     self.env["account.account"].with_company(journal.company_id)._search_new_account_code(start_code)
                 )
+            self.env.transaction.invalidate_ormcache()
         return journals
 
     def write(self, vals):
         res = super().write(vals)
-        if "inbound_payment_method_line_ids" in vals or "outbound_payment_method_line_ids" in vals:
+        if {"inbound_payment_method_line_ids", "outbound_payment_method_line_ids", "shared_to_branches"} & vals.keys():
             self.env.transaction.invalidate_ormcache()
         return res
 

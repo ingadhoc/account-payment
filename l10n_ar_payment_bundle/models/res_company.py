@@ -47,25 +47,19 @@ class ResCompany(models.Model):
 
     @tools.ormcache("self.id", "payment_type")
     def _get_bundle_journal(self, payment_type: str) -> int:
-        if payment_type == "inbound":
-            return (
-                self.env["account.journal"]
-                .search(
-                    [
-                        ("inbound_payment_method_line_ids.payment_method_id.code", "=", "payment_bundle"),
-                        ("company_id", "=", self.id),
-                    ]
-                )
-                .id
+        """Bundle journal of the company or, if it has none, the one its closest parent shares with it."""
+        # sudo: the result is cached for every user
+        journals = (
+            self.env["account.journal"]
+            .sudo()
+            .search(
+                [
+                    *self.env["account.journal"]._shared_to_branches_domain(self),
+                    (f"{payment_type}_payment_method_line_ids.payment_method_id.code", "=", "payment_bundle"),
+                ]
             )
-        else:
-            return (
-                self.env["account.journal"]
-                .search(
-                    [
-                        ("outbound_payment_method_line_ids.payment_method_id.code", "=", "payment_bundle"),
-                        ("company_id", "=", self.id),
-                    ]
-                )
-                .id
-            )
+        )
+        for company in reversed(self.sudo().parent_ids):
+            if journal := journals.filtered(lambda j, company=company: j.company_id == company)[:1]:
+                return journal.id
+        return False

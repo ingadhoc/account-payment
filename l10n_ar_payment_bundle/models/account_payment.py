@@ -176,12 +176,13 @@ class AccountPayment(models.Model):
                 continue
 
             bundle_journal_id = rec.company_id._get_bundle_journal(rec.payment_type)
-            journals = rec.available_journal_ids
-            # If it's a linked payment remove only the bundle journal (any currency allowed)
-            if rec.main_payment_id or rec.is_internal_transfer or not rec.use_payment_pro:
-                journals = journals.filtered(lambda j: j._origin.id != bundle_journal_id)
+            bundle_journals = rec.available_journal_ids.filtered(lambda j: j._is_bundle_journal())
+            # A linked payment can use any journal but the bundle ones (any currency allowed)
+            if not (rec.main_payment_id or rec.is_internal_transfer or not rec.use_payment_pro):
+                bundle_company = self.env["account.journal"].browse(bundle_journal_id).sudo().company_id
+                bundle_journals = bundle_journals.filtered(lambda j: j.sudo().company_id != bundle_company)
 
-            rec.available_journal_ids = journals
+            rec.available_journal_ids -= bundle_journals
 
     def _compute_destination_journal_domain(self):
         super()._compute_destination_journal_domain()
