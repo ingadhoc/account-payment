@@ -25,3 +25,4 @@ from . import test_receipt_branch_debt_no_access
 from . import test_currency_round_trip
 from . import test_check_return
 from . import test_currency_difference_precision
+from . import test_payment_entry_reset_to_draft
